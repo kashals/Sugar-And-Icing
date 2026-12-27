@@ -1,4 +1,4 @@
-import { MotionValue, motion, useSpring, useTransform } from 'motion/react';
+import { MotionValue, motion, useSpring, useTransform } from 'framer-motion';
 import type React from 'react';
 import { useEffect } from 'react';
 
@@ -10,8 +10,8 @@ interface NumberProps {
     height: number;
 }
 
-function Number({ mv, number, height }: NumberProps) {
-    const y = useTransform(mv, latest => {
+function RollingNumber({ mv, number, height }: NumberProps) {
+    const y = useTransform(mv, (latest) => {
         const placeValue = latest % 10;
         const offset = (10 + number - placeValue) % 10;
         let memo = offset * height;
@@ -26,31 +26,20 @@ function Number({ mv, number, height }: NumberProps) {
         inset: 0,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center'
+        justifyContent: 'center',
     };
 
     return <motion.span style={{ ...baseStyle, y }}>{number}</motion.span>;
 }
 
-interface DigitProps {
-    place: PlaceValue;
+interface NumericDigitProps {
+    place: number;
     value: number;
     height: number;
     digitStyle?: React.CSSProperties;
 }
 
-function Digit({ place, value, height, digitStyle }: DigitProps) {
-    if (place === '.') {
-        return (
-            <span
-                className="relative inline-flex items-center justify-center"
-                style={{ height, width: 'fit-content', ...digitStyle }}
-            >
-                .
-            </span>
-        );
-    }
-
+function NumericDigit({ place, value, height, digitStyle }: NumericDigitProps) {
     const valueRoundedToPlace = Math.floor(value / place);
     const animatedValue = useSpring(valueRoundedToPlace);
 
@@ -62,16 +51,41 @@ function Digit({ place, value, height, digitStyle }: DigitProps) {
         height,
         position: 'relative',
         width: '1ch',
-        fontVariantNumeric: 'tabular-nums'
+        fontVariantNumeric: 'tabular-nums',
     };
 
     return (
         <span className="relative inline-flex overflow-hidden" style={{ ...defaultStyle, ...digitStyle }}>
             {Array.from({ length: 10 }, (_, i) => (
-                <Number key={i} mv={animatedValue} number={i} height={height} />
+                <RollingNumber key={i} mv={animatedValue} number={i} height={height} />
             ))}
         </span>
     );
+}
+
+function Digit({
+    place,
+    value,
+    height,
+    digitStyle,
+}: {
+    place: PlaceValue;
+    value: number;
+    height: number;
+    digitStyle?: React.CSSProperties;
+}) {
+    if (place === '.') {
+        return (
+            <span
+                className="relative inline-flex items-center justify-center"
+                style={{ height, width: 'fit-content', ...digitStyle }}
+            >
+                .
+            </span>
+        );
+    }
+
+    return <NumericDigit place={place} value={value} height={height} digitStyle={digitStyle} />;
 }
 
 interface CounterProps {
@@ -102,12 +116,9 @@ export default function Counter({
         if (ch === '.') {
             return '.';
         }
-
         const dotIndex = a.indexOf('.');
         const isInteger = dotIndex === -1;
-
         const exponent = isInteger ? a.length - i - 1 : i < dotIndex ? dotIndex - i - 1 : -(i - dotIndex);
-
         return 10 ** exponent;
     }),
     gap = 8,
@@ -122,13 +133,13 @@ export default function Counter({
     gradientFrom = 'black',
     gradientTo = 'transparent',
     topGradientStyle,
-    bottomGradientStyle
+    bottomGradientStyle,
 }: CounterProps) {
     const height = fontSize + padding;
 
     const defaultContainerStyle: React.CSSProperties = {
         position: 'relative',
-        display: 'inline-block'
+        display: 'inline-block',
     };
 
     const defaultCounterStyle: React.CSSProperties = {
@@ -141,7 +152,7 @@ export default function Counter({
         paddingRight: horizontalPadding,
         lineHeight: 1,
         color: textColor,
-        fontWeight
+        fontWeight,
     };
 
     const gradientContainerStyle: React.CSSProperties = {
@@ -150,24 +161,24 @@ export default function Counter({
         inset: 0,
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between'
+        justifyContent: 'space-between',
     };
 
     const defaultTopGradientStyle: React.CSSProperties = {
         height: gradientHeight,
-        background: `linear-gradient(to bottom, ${gradientFrom}, ${gradientTo})`
+        background: `linear-gradient(to bottom, ${gradientFrom}, ${gradientTo})`,
     };
 
     const defaultBottomGradientStyle: React.CSSProperties = {
         height: gradientHeight,
-        background: `linear-gradient(to top, ${gradientFrom}, ${gradientTo})`
+        background: `linear-gradient(to top, ${gradientFrom}, ${gradientTo})`,
     };
 
     return (
         <span style={{ ...defaultContainerStyle, ...containerStyle }}>
             <span style={{ ...defaultCounterStyle, ...counterStyle }}>
-                {places.map(place => (
-                    <Digit key={place} place={place} value={value} height={height} digitStyle={digitStyle} />
+                {places.map((place) => (
+                    <Digit key={String(place)} place={place} value={value} height={height} digitStyle={digitStyle} />
                 ))}
             </span>
             <span style={gradientContainerStyle}>

@@ -1,58 +1,104 @@
-
 import { NextResponse } from 'next/server';
+import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe';
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { paymentVerifySchema } from '@/lib/validations';
+import { isSameOrigin } from '@/lib/security/origin';
+
+function extractReceiptUrl(intent: Stripe.PaymentIntent): string | null {
+    const latestCharge = intent.latest_charge;
+    if (latestCharge && typeof latestCharge !== 'string') {
+        return latestCharge.receipt_url ?? null;
+    }
+    return null;
+}
 
 export async function POST(req: Request) {
     try {
-        const { orderId, paymentIntentId } = await req.json();
-
-        if (!orderId && !paymentIntentId) {
-            return NextResponse.json({ error: "Missing Order ID or Payment Intent ID" }, { status: 400 });
+        if (!isSameOrigin(req)) {
+            return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
         }
 
-        let intent;
-        if (paymentIntentId) {
-            intent = await stripe.paymentIntents.retrieve(paymentIntentId);
-        } else {
-            return NextResponse.json({ error: "Payment Intent ID required for verification" }, { status: 400 });
+        const supabase = await createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
 
-        if (intent.status === 'succeeded') {
-            const derivedOrderId = intent.metadata.order_id || orderId;
-            const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-            const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        const rawBody: unknown = await req.json().catch(() => null);
+        const parsed = paymentVerifySchema.safeParse(rawBody);
 
-            if (!supabaseServiceKey) {
-                console.error("Missing Service Role Key for Verification");
-                return NextResponse.json({ error: "Server Configuration Error" }, { status: 500 });
-            }
-
-            const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-                auth: { persistSession: false, autoRefreshToken: false }
-            });
-
-            const { error } = await supabase
-                .from('orders')
-                .update({
-                    status: 'paid',
-                    receipt_url: (intent as any).charges?.data[0]?.receipt_url || null
-                })
-                .eq('id', derivedOrderId);
-
-            if (error) throw error;
-
-            if (intent.metadata.user_id) {
-                await supabase.from('cart_items').delete().eq('user_id', intent.metadata.user_id);
-            }
-
-            return NextResponse.json({ success: true, status: 'paid' });
+        if (!parsed.success) {
+            return NextResponse.json({ error: 'Invalid verification request.' }, { status: 400 });
         }
 
-        return NextResponse.json({ success: false, status: intent.status });
+        const { orderId, paymentIntentId } = parsed.data;
+        const intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+            expand: ['latest_charge'],
+        });
 
-    } catch (error: any) {
-        console.error("Verification Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        const derivedOrderId = intent.metadata.order_id;
+        if (!derivedOrderId || (orderId && orderId !== derivedOrderId)) {
+            return NextResponse.json({ error: 'Payment does not match this order.' }, { status: 400 });
+        }
+
+        if (intent.metadata.user_id && intent.metadata.user_id !== user.id) {
+            return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
+        }
+
+        const admin = createAdminClient();
+        const { data: order, error: orderError } = await admin
+            .from('orders')
+            .select('id, user_id, status, total_amount')
+            .eq('id', derivedOrderId)
+            .single();
+
+        if (orderError || !order || order.user_id !== user.id) {
+            return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+        }
+
+        if (intent.status !== 'succeeded') {
+            return NextResponse.json({ success: false, status: intent.status });
+        }
+
+        const expectedAmount = Math.round(Number(order.total_amount) * 100);
+        if (intent.currency !== 'myr' || intent.amount_received !== expectedAmount) {
+            console.error('Payment amount mismatch for order:', order.id);
+            return NextResponse.json({ error: 'Payment verification mismatch.' }, { status: 400 });
+        }
+
+        if (order.status !== 'pending_payment') {
+            return NextResponse.json({ success: true, status: order.status });
+        }
+
+        const receiptUrl = extractReceiptUrl(intent);
+        const { data: transitioned, error: updateError } = await admin
+            .from('orders')
+            .update({
+                status: 'paid',
+                receipt_url: receiptUrl,
+                stripe_payment_intent_id: intent.id,
+                updated_at: new Date().toISOString(),
+            })
+            .eq('id', order.id)
+            .eq('status', 'pending_payment')
+            .select('id');
+
+        if (updateError) {
+            console.error('Order update error during verify:', updateError.message);
+            return NextResponse.json({ error: 'Unable to update order status.' }, { status: 500 });
+        }
+
+        if (transitioned && transitioned.length > 0) {
+            await admin.rpc('increment_times_sold_atomic', { p_order_id: order.id });
+            await admin.from('cart_items').delete().eq('user_id', user.id);
+        }
+
+        return NextResponse.json({ success: true, status: 'paid' });
+    } catch (error) {
+        console.error('Payment verification error:', error instanceof Error ? error.message : 'unknown');
+        return NextResponse.json({ error: 'Unable to verify payment.' }, { status: 500 });
     }
 }

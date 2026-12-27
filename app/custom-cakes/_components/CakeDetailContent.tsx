@@ -260,7 +260,7 @@ export default function CakeDetailContent({
                 {/* Footer */}
                 <div className="p-6 border-t border-gray-100 bg-white flex-shrink-0 pb-32 md:pb-6">
                     <p className="text-xs text-gray-500 mb-3 text-center">
-                        Pricing depends on design complexity. We'll confirm the final price on WhatsApp.
+                        Pricing depends on design complexity. We&apos;ll confirm the final price on WhatsApp.
                     </p>
                     <Button
                         onClick={handleRequestQuote}

@@ -1,46 +1,85 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { Menu } from "lucide-react";
-import { AdminSidebar } from "./AdminSidebar";
+import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import Image from 'next/image';
+import { AdminSidebar, type AdminIdentity } from './AdminSidebar';
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+export function AdminShell({
+    admin,
+    children,
+}: {
+    admin: AdminIdentity;
+    children: React.ReactNode;
+}) {
+    const [isDesktopOpen, setIsDesktopOpen] = useState(true);
+    const [isMobileOpen, setIsMobileOpen] = useState(false);
 
     return (
-        <div className="flex h-screen bg-neutral-50 overflow-hidden relative">
-
-            {/* Desktop Sidebar Spacer (Animates Width to push content) */}
-            <div
-                className={`transition-all duration-300 ease-in-out shrink-0 z-30 ${isSidebarOpen ? 'w-[260px]' : 'w-0'
-                    }`}
-            />
-
-            {/* Actual Sidebar Panel (Absolute, Animates Transform for smooth sliding) */}
-            <div
-                className={`absolute top-0 left-0 h-full w-[260px] bg-white border-r shadow-[1px_0_10px_rgba(0,0,0,0.02)] z-40 transition-transform duration-300 ease-in-out flex flex-col ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-                    }`}
+        <div className="flex min-h-screen bg-neutral-50">
+            <aside
+                className={`hidden lg:flex flex-col shrink-0 bg-white border-r border-neutral-200 transition-[width] duration-200 overflow-hidden sticky top-0 h-screen ${
+                    isDesktopOpen ? 'w-[260px]' : 'w-0 border-r-0'
+                }`}
             >
-                <AdminSidebar onClose={() => setIsSidebarOpen(false)} />
-            </div>
-
-            {/* Floating button when closed (Animates Fade/Slide) */}
-            <button
-                onClick={() => setIsSidebarOpen(true)}
-                className={`absolute top-6 left-6 z-20 p-2.5 bg-white border border-neutral-200 shadow-sm rounded-xl text-sai-charcoal hover:bg-neutral-50 transition-all duration-300 ease-in-out ${isSidebarOpen ? 'opacity-0 pointer-events-none -translate-x-8' : 'opacity-100 translate-x-0'
-                    }`}
-                aria-label="Open Sidebar"
-            >
-                <Menu className="w-5 h-5" />
-            </button>
-
-            {/* Main Content Area */}
-            <main className="flex-1 overflow-auto p-6 sm:p-8 w-full">
-                {/* Dynamic padding pushes content gently away from floating button - REMOVED to keep content centered */}
-                <div className="transition-all duration-300 ease-in-out">
-                    {children}
+                <div className="w-[260px] h-full">
+                    <AdminSidebar admin={admin} onClose={() => setIsDesktopOpen(false)} />
                 </div>
-            </main>
+            </aside>
+
+            {isMobileOpen && (
+                <div className="fixed inset-0 z-50 lg:hidden flex">
+                    <div
+                        className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+                        onClick={() => setIsMobileOpen(false)}
+                        aria-hidden="true"
+                    />
+                    <aside className="relative z-10 w-[260px] max-w-[85vw] h-full bg-white shadow-xl">
+                        <AdminSidebar
+                            admin={admin}
+                            onClose={() => setIsMobileOpen(false)}
+                            onNavigate={() => setIsMobileOpen(false)}
+                        />
+                    </aside>
+                </div>
+            )}
+
+            <div className="flex-1 min-w-0 flex flex-col">
+                <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-neutral-200 px-4 sm:px-6 h-16 flex items-center justify-between lg:hidden">
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setIsMobileOpen((prev) => !prev)}
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-sai-charcoal hover:bg-neutral-100 transition-colors"
+                            aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                        >
+                            {isMobileOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+                        </button>
+                        <div className="flex items-center gap-2">
+                            <Image src="/images/logo/icon-pink.svg" alt="Sugar And Icing" width={28} height={28} />
+                            <span className="font-serif font-bold text-base text-sai-charcoal">Admin</span>
+                        </div>
+                    </div>
+                </header>
+
+                {!isDesktopOpen && (
+                    <div className="hidden lg:flex items-center px-6 pt-5">
+                        <button
+                            type="button"
+                            onClick={() => setIsDesktopOpen(true)}
+                            className="inline-flex items-center gap-2 min-h-[40px] px-3 bg-white border border-neutral-200 rounded-xl text-sm font-medium text-sai-charcoal hover:bg-neutral-50 transition-colors"
+                            aria-label="Open sidebar"
+                        >
+                            <Menu className="w-4 h-4" aria-hidden="true" />
+                            Menu
+                        </button>
+                    </div>
+                )}
+
+                <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
+                    {children}
+                </main>
+            </div>
         </div>
     );
 }

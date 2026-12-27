@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import CakeDetailContent from './CakeDetailContent';
@@ -18,28 +18,32 @@ export default function CakeDetailModal({
     onClose,
     cakeName,
     imageUrl,
-    description
+    description,
 }: CakeDetailModalProps) {
-
-    // lock body scroll
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
+        if (!isOpen) return;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+
         return () => {
             document.body.style.overflow = 'unset';
+            window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isOpen]);
-
-    if (!isOpen) return null;
+    }, [isOpen, onClose]);
 
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-                    {/* Backdrop */}
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={cakeName || 'Cake details'}
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+                >
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -48,19 +52,19 @@ export default function CakeDetailModal({
                         onClick={onClose}
                     />
 
-                    {/* Modal Content */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        initial={{ opacity: 0, scale: 0.96, y: 16 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        exit={{ opacity: 0, scale: 0.96, y: 16 }}
                         className="relative bg-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] md:h-[600px]"
                     >
-                        {/* Mobile Close Button */}
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur rounded-full md:hidden text-gray-800"
+                            aria-label="Close modal"
+                            className="absolute top-4 right-4 z-10 min-w-[40px] min-h-[40px] flex items-center justify-center bg-white/90 rounded-full md:hidden text-neutral-800"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-5 h-5" aria-hidden="true" />
                         </button>
 
                         <CakeDetailContent

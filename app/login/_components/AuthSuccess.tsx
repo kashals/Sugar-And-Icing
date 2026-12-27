@@ -18,7 +18,7 @@ export default function AuthSuccess({ email, onClose }: AuthSuccessProps) {
                 </h2>
 
                 <p className="text-gray-600 mb-2">
-                    We've sent a confirmation link to:
+                    We&apos;ve sent a confirmation link to:
                 </p>
                 <p className="font-semibold text-sai-pink mb-6">
                     {email}
@@ -43,7 +43,7 @@ export default function AuthSuccess({ email, onClose }: AuthSuccessProps) {
                 </button>
 
                 <p className="text-xs text-gray-500 mt-4">
-                    Didn't receive the email? Check your spam folder
+                    Didn&apos;t receive the email? Check your spam folder
                 </p>
             </div>
         </div>

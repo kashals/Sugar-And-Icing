@@ -32,7 +32,7 @@ export async function uploadAvatar(
                 .remove(filesToDelete);
         }
 
-        const { data, error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(fileName, file, {
                 cacheControl: '3600',
@@ -51,9 +51,9 @@ export async function uploadAvatar(
         await updateUserProfile(userId, { avatar_url: publicUrl });
 
         return { success: true, url: publicUrl };
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error uploading avatar:', error);
-        return { success: false, error: error.message || 'Failed to upload avatar' };
+        return { success: false, error: error instanceof Error ? error.message : 'Failed to upload avatar' };
     }
 }
 
@@ -77,8 +77,8 @@ export async function deleteAvatar(userId: string): Promise<{ success: boolean; 
         await updateUserProfile(userId, { avatar_url: null });
 
         return { success: true };
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error deleting avatar:', error);
-        return { success: false, error: error.message || 'Failed to delete avatar' };
+        return { success: false, error: error instanceof Error ? error.message : 'Failed to delete avatar' };
     }
 }

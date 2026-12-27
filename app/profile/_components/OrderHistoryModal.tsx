@@ -6,7 +6,7 @@ import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 
-import { Order, OrderItem } from '@/types';
+import { CartItem, Order, OrderItem } from '@/types';
 import dynamic from 'next/dynamic';
 import RateOrderModal from '@/app/components/RateOrderModal';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
@@ -65,10 +65,13 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
 
         const searchMatch =
             order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.order_items?.some((item) => {
-                const pName = item.products?.name || (item as any).product_name || '';
-                return pName.toLowerCase().includes(searchQuery.toLowerCase());
-            });
+            Boolean(
+                order.order_items?.some((item) => {
+                    const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+                    const pName = prod?.name ?? item.product_name ?? '';
+                    return pName.toLowerCase().includes(searchQuery.toLowerCase());
+                })
+            );
 
         return statusMatch && searchMatch;
     }).sort((a, b) => {
@@ -220,20 +223,15 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
 
     const checkRated = async () => {
         try {
-            const productIds = (order.order_items || []).map((it: any) => {
-                // Try multiple ways to extract product_id (matching RateOrderModal logic)
-                let productId: string | null = null;
-                if (Array.isArray(it.products) && it.products[0]?.id) {
-                    productId = it.products[0].id;
-                } else if (it.products?.id) {
-                    productId = it.products.id;
-                } else if (it.product_id) {
-                    productId = it.product_id;
-                } else if (it.productId) {
-                    productId = it.productId;
-                }
-                return productId;
-            }).filter((id): id is string => id !== null);
+            const productIds = (order.order_items ?? [])
+                .map((it) => {
+                    if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
+                    if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
+                    if (it.product_id) return it.product_id;
+                    if (it.productId) return it.productId;
+                    return null;
+                })
+                .filter((id): id is string => id !== null);
 
             if (productIds.length === 0) {
                 setIsRated(false);
@@ -247,30 +245,28 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
                 .eq('order_id', order.id);
 
             if (error) {
-                console.error('Failed to fetch reviews for order:', error);
                 setIsRated(false);
                 return;
             }
 
-            const reviewedProductIds = (data || []).map((r: any) => r.product_id);
+            const reviewedProductIds = (data ?? [])
+                .map((r) => r.product_id)
+                .filter((id): id is string => Boolean(id));
 
-            const allReviewed = productIds.length > 0 && productIds.every(pid => reviewedProductIds.includes(pid));
+            const allReviewed = productIds.length > 0 && productIds.every((pid) => reviewedProductIds.includes(pid));
             setIsRated(allReviewed);
-        } catch (e) {
-            console.error(e);
+        } catch {
             setIsRated(false);
         }
     };
 
-    // check rated status on mount and when reviews update
     useEffect(() => {
-        checkRated();
+        void checkRated();
         const handler = () => {
-            console.log('reviews-updated event received, rechecking rated status...');
-            checkRated();
+            void checkRated();
         };
-        window.addEventListener('reviews-updated', handler as EventListener);
-        return () => window.removeEventListener('reviews-updated', handler as EventListener);
+        window.addEventListener('reviews-updated', handler);
+        return () => window.removeEventListener('reviews-updated', handler);
     }, [order.id, supabase]);
 
 
@@ -291,78 +287,59 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
 
     const statusConfig = getStatusLabel(order.status);
 
-    // get image url   
-    const getImageUrl = (item: any) => {
-        // check joined product data
-        const p = item.products;
-
-        const product = Array.isArray(p) ? p[0] : p;
-
-        if (product) {
-            if (product.image_url) return product.image_url;
-            if (product.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
-        }
-
-        // metadata fallback
-        if (item.metadata?.image_url) return item.metadata.image_url;
-        if (item.metadata?.image) return item.metadata.image;
-
+    const getImageUrl = (item: OrderItem): string | null => {
+        const product = Array.isArray(item.products) ? item.products[0] : item.products;
+        if (product?.image_url) return product.image_url;
+        if (product?.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
+        if (typeof item.metadata?.image_url === 'string') return item.metadata.image_url;
+        if (typeof item.metadata?.image === 'string') return item.metadata.image;
         return null;
     };
 
-    const getItemName = (item: any) => {
-        const p = Array.isArray(item.products) ? item.products[0] : item.products;
-        return p?.name || item.product_name || 'Unknown Item';
+    const getItemName = (item: OrderItem): string => {
+        const product = Array.isArray(item.products) ? item.products[0] : item.products;
+        return product?.name ?? item.product_name ?? 'Unknown Item';
     };
 
     const handleContactSeller = () => {
         const message = `Hey i wanted to enquire about my purchase with the order id : Order #${order.id.slice(0, 8).toUpperCase()}`;
         const encodedMessage = encodeURIComponent(message);
-        // Replace with actual phone number
-        const phoneNumber = '60123456789';
+        const phoneNumber = '60108091351';
         window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank');
     };
 
     const handleBuyAgain = async () => {
         setIsBuyingAgain(true);
         try {
-            const itemsToAdd: any[] = [];
+            const itemsToAdd: CartItem[] = [];
 
-            order.order_items?.forEach(item => {
+            (order.order_items ?? []).forEach((item) => {
                 const product = Array.isArray(item.products) ? item.products[0] : item.products;
-                if (!product) return;
+                const prodId = product?.id ?? item.product_id;
+                if (!prodId) return;
 
-                const metadataStr = JSON.stringify(item.metadata || {});
-                const uniqueId = `${product.id}-${btoa(metadataStr).slice(0, 8)}`;
+                const metadataStr = JSON.stringify(item.metadata ?? {});
+                const uniqueId = `${prodId}::${encodeURIComponent(metadataStr).slice(0, 24)}`;
 
                 itemsToAdd.push({
                     id: uniqueId,
-                    productId: product.id,
-                    name: product.name,
+                    productId: prodId,
+                    name: product?.name ?? item.product_name ?? 'Bakery Item',
                     price: Number(item.price_at_purchase),
-                    image_url: product.image_url,
+                    image_url: product?.image_url ?? null,
                     quantity: item.quantity,
-                    description: product.description,
-                    category: product.product_type,
-                    metadata: item.metadata || {}
+                    description: product?.description ?? null,
+                    category: product?.product_type ?? 'treat',
+                    metadata: item.metadata ?? {},
                 });
             });
 
             if (itemsToAdd.length > 0) {
                 await addItems(itemsToAdd);
-                router.push('/cart'); // Or open drawer
-                // For this app, maybe just open drawer? But user asked for redirect to cart
-                // If /cart page exists, push there. If not, open drawer.
-                // Assuming drawer is main cart view, we might just open it.
-                // But user specifically said "redirect to my cart", so let's push to /cart if it exists,
-                // or just open the drawer if that's how the app works.
-                // Given previous context, there is a useCart drawer.
-                // Let's try opening drawer AND pushing to a cart page if it exists.
-                // Actually, the user prompts "shud redirect to my cart".
-                // I'll stick to router.push('/cart') as requested.
+                router.push('/cart');
             }
         } catch (error) {
-            console.error("Failed to buy again:", error);
+            console.error('Failed to buy again:', error);
         } finally {
             setIsBuyingAgain(false);
         }
@@ -440,7 +417,15 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
     );
 }
 
-function OrderItemRow({ item, getImageUrl, getItemName }: { item: any, getImageUrl: (item: any) => string | null, getItemName: (item: any) => string }) {
+function OrderItemRow({
+    item,
+    getImageUrl,
+    getItemName,
+}: {
+    item: OrderItem;
+    getImageUrl: (item: OrderItem) => string | null;
+    getItemName: (item: OrderItem) => string;
+}) {
     const [showDetails, setShowDetails] = useState(false);
 
     const metadata = item.metadata || {};

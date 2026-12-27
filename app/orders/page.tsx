@@ -12,7 +12,7 @@ import LoginRequired from './_components/LoginRequired';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
-import { Order } from '@/types';
+import { CartItem, Order, OrderItem } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Constants
@@ -52,11 +52,10 @@ export default function OrdersPage() {
     const filteredOrders = useMemo(() => {
         if (!orders) return [];
 
-        let result = orders.filter(order => {
-            // Filter by Tab (Status)
+        const result = orders.filter((order) => {
             let statusMatch = true;
             if (activeTab !== 'all') {
-                const currentTab = TABS.find(t => t.id === activeTab);
+                const currentTab = TABS.find((t) => t.id === activeTab);
                 if (currentTab?.status) {
                     if (Array.isArray(currentTab.status)) {
                         statusMatch = currentTab.status.includes(order.status);
@@ -68,14 +67,16 @@ export default function OrdersPage() {
                 }
             }
 
-            // Filter by Search
             const searchLower = searchQuery.toLowerCase();
             const searchMatch =
                 order.id.toLowerCase().includes(searchLower) ||
-                order.order_items?.some((item: any) => {
-                    const pName = item.products?.name || item.product_name || '';
-                    return pName.toLowerCase().includes(searchLower);
-                });
+                Boolean(
+                    order.order_items?.some((item) => {
+                        const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+                        const pName = prod?.name ?? item.product_name ?? '';
+                        return pName.toLowerCase().includes(searchLower);
+                    })
+                );
 
             return statusMatch && searchMatch;
         });
@@ -96,16 +97,11 @@ export default function OrdersPage() {
         });
     }, [orders, activeTab, searchQuery, sortOption]);
 
-    // Derived State: Pagination
-    const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
+    const safePage = Math.min(page, totalPages);
     const paginatedOrders = useMemo(() => {
-        return filteredOrders.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
-    }, [filteredOrders, page]);
-
-    // Reset pagination on filter change
-    useEffect(() => {
-        setPage(1);
-    }, [activeTab, searchQuery, sortOption]);
+        return filteredOrders.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
+    }, [filteredOrders, safePage]);
 
 
     if (isCheckingAuth || (isLoadingData && !user) || (isLoadingOrders && orders.length === 0)) {
@@ -161,7 +157,7 @@ export default function OrdersPage() {
                     <div className="flex gap-3 items-center">
                         <SharedSearchBar
                             searchQuery={searchQuery}
-                            setSearchQuery={setSearchQuery}
+                            setSearchQuery={(v) => { setSearchQuery(v); setPage(1); }}
                             placeholder="Search orders..."
                             className="bg-white border-gray-200 shadow-sm"
                         />
@@ -173,7 +169,7 @@ export default function OrdersPage() {
                                 { label: 'Price: Low to High', value: 'price_low' },
                             ]}
                             activeValue={sortOption}
-                            onFilterChange={setSortOption}
+                            onFilterChange={(v) => { setSortOption(v); setPage(1); }}
                         />
                     </div>
 
@@ -182,7 +178,7 @@ export default function OrdersPage() {
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
+                                onClick={() => { setActiveTab(tab.id); setPage(1); }}
                                 className={`
                                     px-4 py-2 rounded-full border transition-all whitespace-nowrap text-sm font-medium
                                     ${activeTab === tab.id
@@ -204,7 +200,7 @@ export default function OrdersPage() {
                                 <ShoppingBag className="w-8 h-8 text-gray-300" />
                             </div>
                             <h3 className="text-lg font-medium text-gray-900">No orders found</h3>
-                            <p className="text-gray-500 mt-1 max-w-xs mx-auto">Try adjusting your filters or search to find what you're looking for.</p>
+                            <p className="text-gray-500 mt-1 max-w-xs mx-auto">Try adjusting your filters or search to find what you&apos;re looking for.</p>
                             <button
                                 onClick={() => { setActiveTab('all'); setSearchQuery(''); }}
                                 className="mt-6 px-4 py-2 text-sai-pink font-medium hover:underline"
@@ -262,16 +258,20 @@ function MobileOrderCard({ order }: { order: Order }) {
             if (!['delivered', 'completed'].includes(order.status)) return;
 
             try {
-                const productIds = (order.order_items || []).map((it: any) => {
-                    let productId: string | null = null;
-                    if (Array.isArray(it.products) && it.products[0]?.id) productId = it.products[0].id;
-                    else if (it.products?.id) productId = it.products.id;
-                    else if (it.product_id) productId = it.product_id;
-                    else if (it.productId) productId = it.productId;
-                    return productId;
-                }).filter((id): id is string => id !== null);
+                const productIds = (order.order_items ?? [])
+                    .map((it) => {
+                        if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
+                        if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
+                        if (it.product_id) return it.product_id;
+                        if (it.productId) return it.productId;
+                        return null;
+                    })
+                    .filter((id): id is string => id !== null);
 
-                if (productIds.length === 0) { setIsRated(false); return; }
+                if (productIds.length === 0) {
+                    setIsRated(false);
+                    return;
+                }
 
                 const { data, error } = await supabase
                     .from('reviews')
@@ -281,10 +281,9 @@ function MobileOrderCard({ order }: { order: Order }) {
 
                 if (error) throw error;
 
-                const reviewedProductIds = (data || []).map((r: any) => r.product_id);
-                // Simple logic: if ANY items are reviewed, verify if ALL distinct items are reviewed
+                const reviewedProductIds = (data ?? []).map((r) => r.product_id).filter((id): id is string => Boolean(id));
                 const distinctProductIds = Array.from(new Set(productIds));
-                const allReviewed = distinctProductIds.length > 0 && distinctProductIds.every(pid => reviewedProductIds.includes(pid));
+                const allReviewed = distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.includes(pid));
                 setIsRated(allReviewed);
             } catch (e) {
                 console.error(e);
@@ -298,22 +297,18 @@ function MobileOrderCard({ order }: { order: Order }) {
         return () => window.removeEventListener('reviews-updated', handler);
     }, [order.id, order.status, order.order_items, supabase]);
 
-    // Helpers
-    const getImageUrl = (item: any) => {
-        const p = item.products;
-        const product = Array.isArray(p) ? p[0] : p;
-        if (product) {
-            if (product.image_url) return product.image_url;
-            if (product.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
-        }
-        if (item.metadata?.image_url) return item.metadata.image_url;
-        if (item.metadata?.image) return item.metadata.image;
+    const getImageUrl = (item: OrderItem): string | null => {
+        const product = Array.isArray(item.products) ? item.products[0] : item.products;
+        if (product?.image_url) return product.image_url;
+        if (product?.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
+        if (typeof item.metadata?.image_url === 'string') return item.metadata.image_url;
+        if (typeof item.metadata?.image === 'string') return item.metadata.image;
         return null;
     };
 
-    const getItemName = (item: any) => {
-        const p = Array.isArray(item.products) ? item.products[0] : item.products;
-        return p?.name || item.product_name || 'Unknown Item';
+    const getItemName = (item: OrderItem): string => {
+        const product = Array.isArray(item.products) ? item.products[0] : item.products;
+        return product?.name ?? item.product_name ?? 'Unknown Item';
     };
 
 
@@ -336,7 +331,7 @@ function MobileOrderCard({ order }: { order: Order }) {
     const handleContactSeller = (e: React.MouseEvent) => {
         e.stopPropagation();
         const message = `Hi! I have a question about my order #${order.id.slice(0, 8).toUpperCase()}`;
-        const phoneNumber = '60123456789'; // Replace with actual
+        const phoneNumber = '60108091351';
         window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
     };
 
@@ -344,22 +339,23 @@ function MobileOrderCard({ order }: { order: Order }) {
         e.stopPropagation();
         setIsBuyingAgain(true);
         try {
-            const itemsToAdd: any[] = [];
-            order.order_items?.forEach((item: any) => {
+            const itemsToAdd: CartItem[] = [];
+            (order.order_items ?? []).forEach((item) => {
                 const product = Array.isArray(item.products) ? item.products[0] : item.products;
-                if (!product) return;
-                const metadataStr = JSON.stringify(item.metadata || {});
-                const uniqueId = `${product.id}-${btoa(metadataStr).slice(0, 8)}`;
+                const prodId = product?.id ?? item.product_id;
+                if (!prodId) return;
+                const metadataStr = JSON.stringify(item.metadata ?? {});
+                const uniqueId = `${prodId}::${encodeURIComponent(metadataStr).slice(0, 24)}`;
                 itemsToAdd.push({
                     id: uniqueId,
-                    productId: product.id,
-                    name: product.name,
+                    productId: prodId,
+                    name: product?.name ?? item.product_name ?? 'Bakery Item',
                     price: Number(item.price_at_purchase),
-                    image_url: product.image_url,
+                    image_url: product?.image_url ?? null,
                     quantity: item.quantity,
-                    description: product.description,
-                    category: product.product_type,
-                    metadata: item.metadata || {}
+                    description: product?.description ?? null,
+                    category: product?.product_type ?? 'treat',
+                    metadata: item.metadata ?? {},
                 });
             });
 
@@ -434,10 +430,9 @@ function MobileOrderCard({ order }: { order: Order }) {
             `}>
                 <div className="p-5 pt-4 pl-[1rem] sm:pl-[5rem]"> {/* Adjusted padding for mobile */}
 
-                    {/* Items List with details */}
                     <div className="space-y-4 mb-6">
-                        {order.order_items?.map((item: any, idx: number) => (
-                            <MobileOrderItemRow key={idx} item={item} getImageUrl={getImageUrl} getItemName={getItemName} />
+                        {(order.order_items ?? []).map((item, idx) => (
+                            <MobileOrderItemRow key={item.id ?? idx} item={item} getImageUrl={getImageUrl} getItemName={getItemName} />
                         ))}
                     </div>
 
@@ -511,7 +506,15 @@ function MobileOrderCard({ order }: { order: Order }) {
     );
 }
 
-function MobileOrderItemRow({ item, getImageUrl, getItemName }: { item: any, getImageUrl: (item: any) => string | null, getItemName: (item: any) => string }) {
+function MobileOrderItemRow({
+    item,
+    getImageUrl,
+    getItemName,
+}: {
+    item: OrderItem;
+    getImageUrl: (item: OrderItem) => string | null;
+    getItemName: (item: OrderItem) => string;
+}) {
     const [showDetails, setShowDetails] = useState(false);
     const metadata = item.metadata || {};
 
@@ -604,7 +607,7 @@ function MobileOrderItemRow({ item, getImageUrl, getItemName }: { item: any, get
 }
 
 // Fallback icon
-function CheckIcon(props: any) {
+function CheckIcon(props: React.SVGProps<SVGSVGElement>) {
     return (
         <svg
             {...props}

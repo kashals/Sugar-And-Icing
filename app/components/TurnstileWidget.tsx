@@ -14,18 +14,13 @@ export default function TurnstileWidget({ onVerify, theme = 'auto', retry = 'nev
 
     useEffect(() => {
         if (document.getElementById('turnstile-script')) {
-            if (window.turnstile) {
-                setScriptLoaded(true);
-            } else {
-                const checkInterval = setInterval(() => {
-                    if (window.turnstile) {
-                        clearInterval(checkInterval);
-                        setScriptLoaded(true);
-                    }
-                }, 100);
-                return () => clearInterval(checkInterval);
-            }
-            return;
+            const checkInterval = setInterval(() => {
+                if (window.turnstile) {
+                    clearInterval(checkInterval);
+                    setScriptLoaded(true);
+                }
+            }, 50);
+            return () => clearInterval(checkInterval);
         }
 
         const script = document.createElement('script');

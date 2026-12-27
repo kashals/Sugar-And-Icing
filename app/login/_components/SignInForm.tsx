@@ -1,10 +1,14 @@
+'use client';
+
+import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
-import { IconBrandGoogle, IconBrandFacebookFilled } from '@tabler/icons-react';
+import { IconBrandFacebookFilled } from '@tabler/icons-react';
 import { useState } from 'react';
 import { signIn, signInWithOAuth } from '@/lib/auth';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/hooks/useCart';
+import { getSafeRedirectPath } from '@/lib/auth/safeRedirect';
 import TurnstileWidget from '@/app/components/TurnstileWidget';
 
 interface SignInFormProps {
@@ -14,14 +18,13 @@ interface SignInFormProps {
 }
 
 export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFormProps) {
-    const router = useRouter();
     const searchParams = useSearchParams();
-    const redirect = searchParams.get('redirect');
+    const rawRedirect = searchParams.get('redirect') ?? searchParams.get('next');
+    const redirectPath = getSafeRedirectPath(rawRedirect, '/profile');
     const [loading, setLoading] = useState(false);
     const [signInEmail, setSignInEmail] = useState('');
     const [signInPassword, setSignInPassword] = useState('');
     const [showSignInPassword, setShowSignInPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(true);
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
     const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -30,21 +33,20 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
         setErrors({});
 
         const formData = new FormData(e.currentTarget);
-        const email = (formData.get('email') as string) || signInEmail;
-        const password = (formData.get('password') as string) || signInPassword;
+        const email = String(formData.get('email') ?? signInEmail);
+        const password = String(formData.get('password') ?? signInPassword);
 
         if (!email || !password) {
-            setErrors({ general: 'Please enter both email and password' });
+            setErrors({ general: 'Please enter both email and password.' });
             setLoading(false);
             return;
         }
 
         try {
-            const result = await signIn(email, password, rememberMe, turnstileToken || undefined);
+            const result = await signIn(email, password, turnstileToken ?? undefined);
 
             if (!result.success) {
-                setErrors({ general: result.error || 'Failed to sign in' });
-                // Reset turnstile token on failure so the form forces them to get a new one
+                setErrors({ general: result.error ?? 'Failed to sign in.' });
                 if (window.turnstile) {
                     window.turnstile.reset();
                 }
@@ -52,20 +54,15 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                 return;
             }
 
-            // Get user and merge cart
             const supabase = createClient();
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
                 await useCart.getState().mergeLocalCart(user.id);
             }
 
-            if (redirect) {
-                window.location.href = redirect;
-            } else {
-                window.location.href = '/profile';
-            }
-        } catch (err: any) {
-            setErrors({ general: 'Server error. Please try again later.' });
+            window.location.assign(redirectPath);
+        } catch {
+            setErrors({ general: 'Unable to sign in right now. Please try again.' });
         } finally {
             setLoading(false);
         }
@@ -77,8 +74,9 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                 <h1>Welcome Back</h1>
                 <span className="auth-subtitle">Sign in to your account</span>
 
-                <label className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Email</label>
+                <label htmlFor="signin-email" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Email</label>
                 <input
+                    id="signin-email"
                     name="email"
                     type="email"
                     placeholder="Enter your email"
@@ -89,9 +87,10 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                     autoComplete="email"
                 />
 
-                <label className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Password</label>
+                <label htmlFor="signin-password" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Password</label>
                 <div className="password-input-group">
                     <input
+                        id="signin-password"
                         name="password"
                         type={showSignInPassword ? 'text' : 'password'}
                         placeholder="Enter your password"
@@ -104,37 +103,22 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                     <button
                         type="button"
                         className="password-toggle"
+                        aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
                         onClick={() => setShowSignInPassword(!showSignInPassword)}
-                        tabIndex={-1}
                     >
-                        {showSignInPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        {showSignInPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                     </button>
                 </div>
 
-                <div className="remember-me-container">
-                    <label className="remember-me-label">
-                        <input
-                            type="checkbox"
-                            checked={rememberMe}
-                            onChange={(e) => setRememberMe(e.target.checked)}
-                            className="remember-me-checkbox"
-                        />
-                        <span className="remember-me-text">Remember me for 30 days</span>
-                    </label>
-                </div>
-
-                <a
-                    href="/forgot-password"
-                    className="forgot-password-link"
-                >
+                <Link href="/forgot-password" className="forgot-password-link mt-3">
                     Forgot password?
-                </a>
+                </Link>
 
                 <div className="flex justify-center w-full my-4">
                     <TurnstileWidget
                         onVerify={(token) => {
                             setTurnstileToken(token);
-                            if (errors.general && errors.general.includes('timeout-or-duplicate')) {
+                            if (errors.general?.includes('timeout-or-duplicate')) {
                                 setErrors({});
                             }
                         }}
@@ -143,7 +127,7 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                     />
                 </div>
 
-                {errors.general && <div className="error-message">{errors.general}</div>}
+                {errors.general && <div className="error-message" role="alert">{errors.general}</div>}
 
                 <button type="submit" disabled={loading || !turnstileToken}>
                     {loading ? 'Signing in...' : 'Sign In'}
@@ -151,7 +135,7 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
 
                 <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200"></div>
+                        <div className="w-full border-t border-gray-200" />
                     </div>
                     <div className="relative flex justify-center text-sm">
                         <span className="px-4 bg-white text-gray-500 font-medium">Or</span>
@@ -159,18 +143,34 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                 </div>
 
                 <div className="flex flex-row justify-center sm:justify-start gap-4 mb-6 w-full">
-                    <button type="button" className="social-btn" onClick={async () => {
-                        try { await signInWithOAuth('facebook'); }
-                        catch (err: any) { setErrors({ general: 'Failed to initialize Facebook login' }); }
-                    }}>
-                        <IconBrandFacebookFilled className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2 text-[#1877F2]" />
+                    <button
+                        type="button"
+                        className="social-btn"
+                        aria-label="Sign in with Facebook"
+                        onClick={async () => {
+                            try {
+                                await signInWithOAuth('facebook');
+                            } catch {
+                                setErrors({ general: 'Failed to initialize Facebook login.' });
+                            }
+                        }}
+                    >
+                        <IconBrandFacebookFilled className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2 text-[#1877F2]" aria-hidden="true" />
                         <span className="hidden sm:inline">Facebook</span>
                     </button>
-                    <button type="button" className="social-btn" onClick={async () => {
-                        try { await signInWithOAuth('google'); }
-                        catch (err: any) { setErrors({ general: 'Failed to initialize Google login' }); }
-                    }}>
-                        <svg className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <button
+                        type="button"
+                        className="social-btn"
+                        aria-label="Sign in with Google"
+                        onClick={async () => {
+                            try {
+                                await signInWithOAuth('google');
+                            } catch {
+                                setErrors({ general: 'Failed to initialize Google login.' });
+                            }
+                        }}
+                    >
+                        <svg className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                             <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
                             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -181,7 +181,7 @@ export default function SignInForm({ setIsSignUp, setErrors, errors }: SignInFor
                 </div>
 
                 <div className="auth-bottom-link">
-                    <span>Don't have an account? </span>
+                    <span>Don&apos;t have an account? </span>
                     <button type="button" onClick={() => { setIsSignUp(true); setErrors({}); }}>
                         Sign up
                     </button>

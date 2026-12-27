@@ -35,7 +35,7 @@ export default function ProductPage() {
 
     if (loading) {
         return (
-            <main className="min-h-screen bg-white md:pt-28">
+            <div className="min-h-screen bg-white md:pt-28">
                 <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 md:hidden">
                     <Link href="/other-treats" className="inline-flex items-center gap-2 text-sai-charcoal">
                         <ArrowLeft className="w-5 h-5" />
@@ -45,7 +45,7 @@ export default function ProductPage() {
                 <div className="max-w-4xl mx-auto p-4 pb-8">
                     <ProductSkeleton />
                 </div>
-            </main>
+            </div>
         );
     }
 
@@ -54,12 +54,12 @@ export default function ProductPage() {
     }
 
     const images = [
-        product?.image_url,
-        ...(product?.gallery_images || [])
-    ].filter(Boolean);
+        product.image_url,
+        ...(product.gallery_images ?? []),
+    ].filter((u): u is string => Boolean(u));
 
     return (
-        <main className="min-h-screen bg-white md:pt-28">
+        <div className="min-h-screen bg-white md:pt-28">
             {/* mobile header */}
             <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 md:hidden">
                 <Link href="/other-treats" className="inline-flex items-center gap-2 text-sai-charcoal">
@@ -80,6 +80,6 @@ export default function ProductPage() {
                     <AddToCartForm product={product} options={options} />
                 </div>
             </div>
-        </main>
+        </div>
     );
 }

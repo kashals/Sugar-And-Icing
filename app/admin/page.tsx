@@ -1,94 +1,162 @@
-import { createClient } from "@/lib/supabase/server";
-import { formatCurrency } from "@/lib/utils";
-import { Package, ShoppingBag, Users, DollarSign, CloudDownload, Plus, MoreHorizontal, User, Filter, ArrowUpRight, ArrowDownRight } from "lucide-react";
-import Link from "next/link";
-import { format } from "date-fns";
+import Link from 'next/link';
+import Image from 'next/image';
+import { Package, Plus, ArrowUpRight, ArrowDownRight, ClipboardList, AlertTriangle, Settings } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { formatCurrency } from '@/lib/utils';
+import { REVENUE_ORDER_STATUSES } from '@/lib/pricing';
+import { ExcelExportButton } from './_components/ExcelExportButton';
+import { DashboardCharts } from './_components/DashboardCharts';
 
-import { ExcelExportButton } from "./_components/ExcelExportButton";
-import { DashboardCharts } from "./_components/DashboardCharts";
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function calcDelta(current: number, previous: number): number | null {
+    if (previous <= 0) {
+        return current > 0 ? 100 : null;
+    }
+    return ((current - previous) / previous) * 100;
+}
+
+function DeltaBadge({ delta, suffix }: { delta: number | null; suffix: string }) {
+    if (delta === null) {
+        return <span className="text-xs font-medium text-neutral-500">No prior month data</span>;
+    }
+    const positive = delta >= 0;
+    return (
+        <div className="flex items-center gap-2 text-xs font-semibold">
+            <span
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full ${
+                    positive ? 'text-emerald-700 bg-emerald-50' : 'text-red-700 bg-red-50'
+                }`}
+            >
+                {positive ? (
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                    <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
+                )}
+                {Math.abs(delta).toFixed(0)}%
+            </span>
+            <span className="text-neutral-500">{suffix}</span>
+        </div>
+    );
+}
+
+interface TopProductAgg {
+    id: string;
+    name: string;
+    categoryName: string;
+    imageUrl: string | null;
+    quantity: number;
+    totalAmount: number;
+}
 
 export default async function AdminDashboardPage() {
+    await requireAdminPage();
     const supabase = await createClient();
 
-    // Fetch all Orders for Top Metrics and Charts
-    const { data: allOrders } = await supabase
-        .from("orders")
-        .select("id, total_amount, status, created_at");
+    const [ordersRes, productsRes, customersRes, settingsRes, orderItemsRes] = await Promise.all([
+        supabase.from('orders').select('id, total_amount, status, created_at'),
+        supabase.from('products').select('id, stock_quantity, is_available'),
+        supabase.from('profiles').select('id, created_at').eq('role', 'customer'),
+        supabase.from('store_settings').select('monthly_revenue_target').eq('id', 1).maybeSingle(),
+        supabase
+            .from('order_items')
+            .select('quantity, price_at_purchase, product_id, product_name, products(name, image_url, categories(name)), orders!inner(status)')
+            .in('orders.status', [...REVENUE_ORDER_STATUSES]),
+    ]);
 
-    // Fetch Total Products
-    const { count: productsCount } = await supabase
-        .from("products")
-        .select("*", { count: "exact", head: true });
+    const allOrders = ordersRes.data ?? [];
+    const allProducts = productsRes.data ?? [];
+    const allCustomers = customersRes.data ?? [];
+    const targetGoal = Number(settingsRes.data?.monthly_revenue_target ?? 25000);
 
-    // Fetch Total Customers
-    const { count: customersCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true });
-
-    // Perform Metrics Calculations
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
+    const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
+    const prevMonth = prevMonthDate.getMonth();
+    const prevYear = prevMonthDate.getFullYear();
+    const todayKey = now.toISOString().split('T')[0];
 
-    let totalSales = 0; // All-time completed revenue
+    const revenueSet = new Set<string>(REVENUE_ORDER_STATUSES);
+
+    let totalSales = 0;
     let currentMonthRevenue = 0;
     let lastMonthRevenue = 0;
+    let currentMonthOrders = 0;
+    let lastMonthOrders = 0;
+    let todayEarned = 0;
+    let pendingActionOrders = 0;
 
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const monthlyData = months.map(m => ({ name: m, revenue: 0 }));
+    const monthlyData = MONTHS.map((name) => ({ name, revenue: 0 }));
 
-    if (allOrders) {
-        allOrders.forEach(order => {
-            const isCompleted = ["completed", "delivered", "paid"].includes(order.status?.toLowerCase() || "");
-            if (isCompleted) {
-                const amount = order.total_amount || 0;
+    for (const order of allOrders) {
+        const status = order.status?.toLowerCase() ?? '';
+        const amount = Number(order.total_amount) || 0;
+        const createdAt = order.created_at ? new Date(order.created_at) : null;
+
+        if (status === 'paid' || status === 'preparing' || status === 'pending_payment' || status === 'pending') {
+            pendingActionOrders += 1;
+        }
+
+        if (createdAt && !Number.isNaN(createdAt.getTime())) {
+            const m = createdAt.getMonth();
+            const y = createdAt.getFullYear();
+            if (y === currentYear && m === currentMonth) currentMonthOrders += 1;
+            if (y === prevYear && m === prevMonth) lastMonthOrders += 1;
+
+            if (revenueSet.has(status)) {
                 totalSales += amount;
-
-                if (order.created_at) {
-                    const orderDate = new Date(order.created_at);
-                    if (orderDate.getFullYear() === currentYear) {
-                        monthlyData[orderDate.getMonth()].revenue += amount;
-                        if (orderDate.getMonth() === currentMonth) {
-                            currentMonthRevenue += amount;
-                        } else if (orderDate.getMonth() === currentMonth - 1 || (currentMonth === 0 && orderDate.getMonth() === 11 && orderDate.getFullYear() === currentYear - 1)) {
-                            lastMonthRevenue += amount;
-                        }
-                    }
+                if (y === currentYear) {
+                    monthlyData[m].revenue += amount;
+                }
+                if (y === currentYear && m === currentMonth) {
+                    currentMonthRevenue += amount;
+                } else if (y === prevYear && m === prevMonth) {
+                    lastMonthRevenue += amount;
+                }
+                if (order.created_at?.startsWith(todayKey)) {
+                    todayEarned += amount;
                 }
             }
-        });
+        } else if (revenueSet.has(status)) {
+            totalSales += amount;
+        }
     }
 
-    const totalOrderCount = allOrders?.length || 0;
+    let currentMonthCustomers = 0;
+    let lastMonthCustomers = 0;
+    for (const customer of allCustomers) {
+        if (!customer.created_at) continue;
+        const d = new Date(customer.created_at);
+        if (d.getFullYear() === currentYear && d.getMonth() === currentMonth) currentMonthCustomers += 1;
+        if (d.getFullYear() === prevYear && d.getMonth() === prevMonth) lastMonthCustomers += 1;
+    }
 
-    // Calculate Monthly Revenue Trend
-    const revenueGrowth = lastMonthRevenue > 0
-        ? ((currentMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
-        : currentMonthRevenue > 0 ? 100 : 0;
+    const lowStockCount = allProducts.filter(
+        (p) => p.stock_quantity !== null && p.stock_quantity < 5
+    ).length;
 
-    // Top Selling Products Fetch & Map
-    const { data: orderItemsData } = await supabase
-        .from("order_items")
-        .select(`
-            quantity,
-            price_at_purchase,
-            product_id,
-            products(name, category_id, image_url),
-            orders!inner(status)
-        `)
-        .in("orders.status", ["paid", "completed", "delivered"]);
-
-    const productSalesMap = new Map();
-    if (orderItemsData) {
-        orderItemsData.forEach((item: any) => {
-            const pid = item.product_id;
-            if (!productSalesMap.has(pid)) {
-                productSalesMap.set(pid, { ...item.products, quantity: 0, totalAmount: 0 });
-            }
-            const product = productSalesMap.get(pid);
-            product.quantity += (item.quantity || 0);
-            product.totalAmount += (item.quantity * item.price_at_purchase) || 0;
-        });
+    const productSalesMap = new Map<string, TopProductAgg>();
+    for (const item of orderItemsRes.data ?? []) {
+        const key = item.product_id ?? item.product_name;
+        const prodObj = Array.isArray(item.products) ? item.products[0] : item.products;
+        const catObj = prodObj?.categories
+            ? Array.isArray(prodObj.categories)
+                ? prodObj.categories[0]
+                : prodObj.categories
+            : null;
+        const existing = productSalesMap.get(key) ?? {
+            id: key,
+            name: prodObj?.name ?? item.product_name,
+            categoryName: catObj?.name ?? 'Uncategorized',
+            imageUrl: prodObj?.image_url ?? null,
+            quantity: 0,
+            totalAmount: 0,
+        };
+        existing.quantity += item.quantity || 0;
+        existing.totalAmount += (item.quantity || 0) * (Number(item.price_at_purchase) || 0);
+        productSalesMap.set(key, existing);
     }
 
     const topSellingProducts = Array.from(productSalesMap.values())
@@ -99,177 +167,122 @@ export default async function AdminDashboardPage() {
         <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-4xl font-serif font-bold text-sai-charcoal">Dashboard Overview</h1>
-                    <p className="text-sai-gray mt-1 text-sm font-medium">Welcome back, here&apos;s what&apos;s happening at Sugar and Icing today.</p>
+                    <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Dashboard Overview</h1>
+                    <p className="text-neutral-600 mt-1 text-sm">
+                        Live sales, orders, inventory alerts, and store performance.
+                    </p>
                 </div>
                 <div className="flex items-center gap-3">
                     <ExcelExportButton
-                        data={allOrders?.map(order => ({
-                            OrderID: order.id || '',
-                            TotalAmount: order.total_amount || 0,
-                            Status: order.status || '',
-                        })) || []}
+                        data={allOrders.map((order) => ({
+                            OrderID: order.id,
+                            TotalAmount: Number(order.total_amount) || 0,
+                            Status: order.status,
+                            CreatedAt: order.created_at,
+                        }))}
                         columns={[
-                            { header: "Order ID", key: "OrderID", width: 36, type: "text" },
-                            { header: "Total Amount", key: "TotalAmount", width: 15, type: "currency" },
-                            { header: "Status", key: "Status", width: 15, type: "text" }
+                            { header: 'Order ID', key: 'OrderID', width: 38, type: 'text' },
+                            { header: 'Total Amount', key: 'TotalAmount', width: 16, type: 'currency' },
+                            { header: 'Status', key: 'Status', width: 18, type: 'text' },
+                            { header: 'Created At', key: 'CreatedAt', width: 22, type: 'date' },
                         ]}
                         filename="Dashboard_Orders_Report"
                         sheetName="Orders"
                     />
-                    <button className="flex items-center justify-center gap-2 px-4 py-2 bg-sai-pink rounded-lg text-sm font-semibold text-white hover:bg-[#e67fa0] transition-colors shadow-sm">
-                        <Plus className="w-4 h-4" />
+                    <Link
+                        href="/admin/orders/new"
+                        className="inline-flex items-center justify-center gap-2 px-4 h-[42px] bg-sai-charcoal rounded-xl text-sm font-semibold text-white hover:bg-black transition-colors"
+                    >
+                        <Plus className="w-4 h-4" aria-hidden="true" />
                         New Order
-                    </button>
+                    </Link>
                 </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                {/* Metric Cards */}
-                {/* 1. Total Sales */}
-                <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm p-6 relative overflow-hidden">
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-[13px] font-semibold text-sai-gray">Total Sales</p>
-                        <MoreHorizontal className="w-5 h-5 text-neutral-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(totalSales)}</h3>
-                        <div className="flex items-center gap-2 text-xs font-semibold">
-                            <span className="flex items-center gap-1 text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full">
-                                <ArrowUpRight className="w-3 h-3" /> 14%
-                            </span>
-                            <span className="text-sai-gray">in the last month</span>
-                        </div>
-                    </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
+                    <p className="text-xs font-semibold text-neutral-500 mb-3">All-Time Sales</p>
+                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(totalSales)}</p>
+                    <p className="text-xs text-neutral-500">Across all paid and fulfilled orders</p>
                 </div>
 
-                {/* 2. Total Order */}
-                <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm p-6 relative overflow-hidden">
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-[13px] font-semibold text-sai-gray">Total Order</p>
-                        <MoreHorizontal className="w-5 h-5 text-neutral-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{totalOrderCount}</h3>
-                        <div className="flex items-center gap-2 text-xs font-semibold">
-                            <span className="flex items-center gap-1 text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full">
-                                <ArrowDownRight className="w-3 h-3" /> 17%
-                            </span>
-                            <span className="text-sai-gray">in the last month</span>
-                        </div>
-                    </div>
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
+                    <p className="text-xs font-semibold text-neutral-500 mb-3">Total Orders</p>
+                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{allOrders.length}</p>
+                    <DeltaBadge delta={calcDelta(currentMonthOrders, lastMonthOrders)} suffix="vs last month" />
                 </div>
 
-                {/* 3. Total Revenue */}
-                <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm p-6 relative overflow-hidden">
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-[13px] font-semibold text-sai-gray">Total Revenue</p>
-                        <MoreHorizontal className="w-5 h-5 text-neutral-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(currentMonthRevenue)}</h3>
-                        <div className="flex items-center gap-2 text-xs font-semibold">
-                            <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full ${revenueGrowth >= 0 ? 'text-emerald-600 bg-emerald-50' : 'text-red-500 bg-red-50'}`}>
-                                {revenueGrowth >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                                {Math.abs(revenueGrowth).toFixed(0)}%
-                            </span>
-                            <span className="text-sai-gray">in the last month</span>
-                        </div>
-                    </div>
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
+                    <p className="text-xs font-semibold text-neutral-500 mb-3">This Month Revenue</p>
+                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(currentMonthRevenue)}</p>
+                    <DeltaBadge delta={calcDelta(currentMonthRevenue, lastMonthRevenue)} suffix="vs last month" />
                 </div>
 
-                {/* 4. Total Customers */}
-                <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm p-6 relative overflow-hidden">
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-[13px] font-semibold text-sai-gray">Total Customer</p>
-                        <MoreHorizontal className="w-5 h-5 text-neutral-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{customersCount || 0}</h3>
-                        <div className="flex items-center gap-2 text-xs font-semibold">
-                            <span className="flex items-center gap-1 text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full">
-                                <ArrowDownRight className="w-3 h-3" /> 11%
-                            </span>
-                            <span className="text-sai-gray">in the last month</span>
-                        </div>
-                    </div>
+                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
+                    <p className="text-xs font-semibold text-neutral-500 mb-3">Total Customers</p>
+                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{allCustomers.length}</p>
+                    <DeltaBadge delta={calcDelta(currentMonthCustomers, lastMonthCustomers)} suffix="new vs last month" />
                 </div>
             </div>
 
-            {/* Recharts - Line Chart & Donut */}
             <DashboardCharts
                 monthlyData={monthlyData}
-                targetGoal={25000}
+                targetGoal={targetGoal}
                 currentRevenue={currentMonthRevenue}
+                todayEarned={todayEarned}
+                lastMonthRevenue={lastMonthRevenue}
             />
 
-            {/* Top Selling Products Table */}
-            <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm mt-6">
+            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between p-6 border-b border-neutral-100">
-                    <h3 className="text-xl font-serif font-bold text-sai-charcoal">Top Selling Products</h3>
-                    <div className="flex gap-2">
-                        <button className="flex items-center gap-2 px-3 py-1.5 border border-neutral-200 rounded-lg text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors">
-                            <Filter className="w-4 h-4" /> Filter
-                        </button>
-                        <button className="px-3 py-1.5 border border-neutral-200 rounded-lg text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors">
-                            See All
-                        </button>
-                    </div>
+                    <h2 className="text-xl font-serif font-bold text-sai-charcoal">Top Selling Products</h2>
+                    <Link
+                        href="/admin/products"
+                        className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 border border-neutral-200 rounded-lg text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors"
+                    >
+                        Manage Products
+                    </Link>
                 </div>
                 <div className="w-full overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[800px]">
+                    <table className="w-full text-left border-collapse min-w-[640px]">
                         <thead>
-                            <tr className="border-b border-neutral-100">
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">
-                                    <div className="flex items-center gap-2">
-                                        <input type="checkbox" className="rounded border-neutral-300 text-sai-pink focus:ring-sai-pink" />
-                                        Product Name
-                                    </div>
-                                </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Price</th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Category</th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Quantity</th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Amount</th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap text-center">Action</th>
+                            <tr className="border-b border-neutral-100 bg-neutral-50/60">
+                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Product</th>
+                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Category</th>
+                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Avg Price</th>
+                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Units Sold</th>
+                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Revenue</th>
                             </tr>
                         </thead>
                         <tbody>
                             {topSellingProducts.length === 0 ? (
-                                <tr><td colSpan={6} className="py-8 text-center text-sm text-sai-gray">No product data found.</td></tr>
+                                <tr>
+                                    <td colSpan={5} className="py-10 text-center text-sm text-neutral-500">
+                                        No completed sales data yet.
+                                    </td>
+                                </tr>
                             ) : (
-                                topSellingProducts.map((product, idx) => {
-                                    const price = product.quantity > 0 ? product.totalAmount / product.quantity : 0;
+                                topSellingProducts.map((product) => {
+                                    const avgPrice = product.quantity > 0 ? product.totalAmount / product.quantity : 0;
                                     return (
-                                        <tr key={idx} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50 transition-colors">
-                                            <td className="py-4 px-6 whitespace-nowrap">
+                                        <tr key={product.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50 transition-colors">
+                                            <td className="py-4 px-6">
                                                 <div className="flex items-center gap-3">
-                                                    <input type="checkbox" className="rounded border-neutral-300 text-sai-pink focus:ring-sai-pink" />
-                                                    <div className="w-10 h-10 rounded-lg bg-neutral-100 overflow-hidden flex items-center justify-center shrink-0">
-                                                        {product.image_url ? (
-                                                            <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                                                    <div className="w-10 h-10 rounded-lg bg-neutral-100 overflow-hidden flex items-center justify-center shrink-0 relative">
+                                                        {product.imageUrl ? (
+                                                            <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
                                                         ) : (
-                                                            <Package className="w-4 h-4 text-neutral-400" />
+                                                            <Package className="w-4 h-4 text-neutral-400" aria-hidden="true" />
                                                         )}
                                                     </div>
-                                                    <span className="text-sm font-semibold text-sai-charcoal">{product.name || "Unknown Product"}</span>
+                                                    <span className="text-sm font-semibold text-sai-charcoal">{product.name}</span>
                                                 </div>
                                             </td>
-                                            <td className="py-4 px-6 text-sm font-medium text-sai-charcoal whitespace-nowrap">
-                                                {formatCurrency(price)}
-                                            </td>
-                                            <td className="py-4 px-6 text-sm font-medium text-sai-gray whitespace-nowrap capitalize">
-                                                {product.category_id?.replace(/_/g, ' ') || "Uncategorized"}
-                                            </td>
-                                            <td className="py-4 px-6 text-sm font-semibold text-sai-charcoal whitespace-nowrap">
-                                                {product.quantity}
-                                            </td>
-                                            <td className="py-4 px-6 text-sm font-serif font-bold text-sai-charcoal whitespace-nowrap">
+                                            <td className="py-4 px-6 text-sm text-neutral-600">{product.categoryName}</td>
+                                            <td className="py-4 px-6 text-sm text-neutral-700 text-right">{formatCurrency(avgPrice)}</td>
+                                            <td className="py-4 px-6 text-sm font-semibold text-sai-charcoal text-right">{product.quantity}</td>
+                                            <td className="py-4 px-6 text-sm font-serif font-bold text-sai-charcoal text-right">
                                                 {formatCurrency(product.totalAmount)}
-                                            </td>
-                                            <td className="py-4 px-6 whitespace-nowrap text-center">
-                                                <button className="text-neutral-400 hover:text-sai-charcoal transition-colors">
-                                                    <MoreHorizontal className="w-5 h-5 mx-auto" />
-                                                </button>
                                             </td>
                                         </tr>
                                     );
@@ -280,34 +293,49 @@ export default async function AdminDashboardPage() {
                 </div>
             </div>
 
-            {/* Bottom Utility Row */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-2xl border border-neutral-100 bg-[#FAF7F7] shadow-sm p-6 flex items-center justify-between col-span-1 lg:col-span-2">
+            <div className="grid gap-4 md:grid-cols-3">
+                <Link
+                    href="/admin/orders"
+                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                >
                     <div>
-                        <h4 className="text-lg font-serif font-bold text-sai-charcoal mb-0.5">Need Help?</h4>
-                        <p className="text-sm font-medium text-sai-gray">Check our documentation or <a href="#" className="text-sai-charcoal underline">contact support</a>.</p>
+                        <p className="text-xs font-semibold text-neutral-500 mb-1">Orders Needing Attention</p>
+                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{pendingActionOrders}</p>
+                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Open order queue</p>
                     </div>
-                    <div className="w-12 h-12 bg-white rounded-xl shadow-sm border border-neutral-100 flex items-center justify-center text-sai-pink">
-                        {/* Placeholder Chat Icon */}
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                    <div className="w-11 h-11 rounded-xl bg-sai-pink-light flex items-center justify-center text-sai-pink-dark">
+                        <ClipboardList className="w-5 h-5" aria-hidden="true" />
                     </div>
-                </div>
+                </Link>
 
-                <div className="rounded-2xl border border-neutral-100 bg-white shadow-sm p-6 col-span-1">
-                    <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-lg font-serif font-bold text-sai-charcoal">System Status</h4>
-                        <div className="flex flex-col gap-1">
-                            <div className="w-6 h-2 bg-neutral-200 rounded-sm"></div>
-                            <div className="w-6 h-2 bg-neutral-200 rounded-sm"></div>
-                        </div>
+                <Link
+                    href="/admin/inventory"
+                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                >
+                    <div>
+                        <p className="text-xs font-semibold text-neutral-500 mb-1">Low Stock Alerts</p>
+                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{lowStockCount}</p>
+                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Review inventory levels</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-emerald-400"></div>
-                        <span className="text-sm font-medium text-sai-gray">All systems operational</span>
+                    <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700">
+                        <AlertTriangle className="w-5 h-5" aria-hidden="true" />
                     </div>
-                </div>
+                </Link>
+
+                <Link
+                    href="/admin/settings"
+                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                >
+                    <div>
+                        <p className="text-xs font-semibold text-neutral-500 mb-1">Monthly Goal</p>
+                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{formatCurrency(targetGoal)}</p>
+                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Update store settings</p>
+                    </div>
+                    <div className="w-11 h-11 rounded-xl bg-neutral-100 flex items-center justify-center text-sai-charcoal">
+                        <Settings className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                </Link>
             </div>
-
         </div>
     );
 }

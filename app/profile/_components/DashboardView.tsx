@@ -24,23 +24,26 @@ export default function DashboardView({ user, profile, occasions, recentlyViewed
     const [isMobile, setIsMobile] = useState(false);
 
     const searchParams = useSearchParams();
+    const shouldAutoOpenOrders = searchParams.get('open') === 'orders';
+    const [dismissedAutoOpen, setDismissedAutoOpen] = useState(false);
 
     useEffect(() => {
-        const checkMobile = () => setIsMobile(window.innerWidth < 1024);
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
+        const mediaQuery = window.matchMedia('(max-width: 1023px)');
+        const update = () => setIsMobile(mediaQuery.matches);
+        update();
+        mediaQuery.addEventListener('change', update);
+        return () => mediaQuery.removeEventListener('change', update);
+    }, []);
 
-        // Check for deep link to open orders
-        if (searchParams.get('open') === 'orders' && window.innerWidth >= 1024) {
-            setIsHistoryModalOpen(true);
-            // Clear the query param so it doesn't reopen on refresh
+    useEffect(() => {
+        if (shouldAutoOpenOrders && !isMobile && !dismissedAutoOpen) {
             const newUrl = new URL(window.location.href);
             newUrl.searchParams.delete('open');
             window.history.replaceState({}, '', newUrl.toString());
         }
+    }, [shouldAutoOpenOrders, isMobile, dismissedAutoOpen]);
 
-        return () => window.removeEventListener('resize', checkMobile);
-    }, [searchParams]);
+    const modalOpen = isHistoryModalOpen || (shouldAutoOpenOrders && !isMobile && !dismissedAutoOpen);
     const latestOrder = orders.length > 0 ? orders[0] : null;
 
     const handleViewOrders = () => {
@@ -54,8 +57,11 @@ export default function DashboardView({ user, profile, occasions, recentlyViewed
     return (
         <div className="space-y-6">
             <OrderHistoryModal
-                isOpen={isHistoryModalOpen}
-                onClose={() => setIsHistoryModalOpen(false)}
+                isOpen={modalOpen}
+                onClose={() => {
+                    setIsHistoryModalOpen(false);
+                    setDismissedAutoOpen(true);
+                }}
                 orders={orders}
             />
 
@@ -88,7 +94,7 @@ export default function DashboardView({ user, profile, occasions, recentlyViewed
                                 </div>
                             </>
                         ) : (
-                            <p className="text-center text-gray-400 text-sm">You haven't placed any orders yet.</p>
+                            <p className="text-center text-gray-400 text-sm">You haven&apos;t placed any orders yet.</p>
                         )}
                     </div>
                 </div>
@@ -131,7 +137,7 @@ export default function DashboardView({ user, profile, occasions, recentlyViewed
                         </div>
                         <div className="mb-6">
                             <Zap className="w-12 h-12 text-sai-pink mb-2" />
-                            <div className="text-sm text-sai-charcoal/60">get started quickly</div>
+                            <div className="text-sm text-sai-charcoal/60">Quick actions</div>
                         </div>
                     </div>
                     <div className="space-y-3">
@@ -347,7 +353,7 @@ export default function DashboardView({ user, profile, occasions, recentlyViewed
                         </div>
                     ) : (
                         <div className="text-center py-4 text-gray-400 text-sm">
-                            No existing history
+                            No orders yet
                         </div>
                     )}
                 </div>

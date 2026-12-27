@@ -1,19 +1,28 @@
-import { useState, useEffect } from 'react';
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
 import { useCart } from '@/hooks/useCart';
 import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
-import { ProductOption } from '@/hooks/useProductDetails';
+import type { ProductOption } from '@/hooks/useProductDetails';
+import type { Product } from '@/types';
 import Counter from '@/app/components/Counter';
 import { ChevronDown, Check, ShoppingCart } from 'lucide-react';
+import {
+    calculateLineTotal,
+    createStableMetadataKey,
+    normalizeItemMetadata,
+    type PricingOption,
+} from '@/lib/pricing';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 
 interface AddToCartFormProps {
-    product: any;
+    product: Product;
     options: ProductOption[];
 }
 
@@ -21,6 +30,7 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
     const supabase = createClient();
     const { addItem } = useCart();
 
+    const [selectedSize, setSelectedSize] = useState<string>('');
     const [selectedBase, setSelectedBase] = useState<string>('');
     const [selectedFrosting, setSelectedFrosting] = useState<string>('');
     const [quantity, setQuantity] = useState(1);
@@ -29,442 +39,369 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
     const [selectedDietaryOptions, setSelectedDietaryOptions] = useState<string[]>([]);
     const [isAdded, setIsAdded] = useState(false);
 
-    const baseOptions = options.filter(opt => opt.option_category === 'base');
-    const frostingOptions = options.filter(opt => opt.option_category === 'frosting');
-    const toppingOptions = options.filter(opt => opt.option_category === 'topping');
-    const dietaryOptions = options.filter(opt => opt.option_category === 'dietary');
+    const sizeOptions = useMemo(() => options.filter((opt) => opt.option_category === 'size'), [options]);
+    const baseOptions = useMemo(() => options.filter((opt) => opt.option_category === 'base'), [options]);
+    const frostingOptions = useMemo(() => options.filter((opt) => opt.option_category === 'frosting'), [options]);
+    const toppingOptions = useMemo(() => options.filter((opt) => opt.option_category === 'topping'), [options]);
+    const dietaryOptions = useMemo(() => options.filter((opt) => opt.option_category === 'dietary'), [options]);
 
-    // sweet preferences integration: auto-preselect
+    const pricingOptions: PricingOption[] = useMemo(
+        () =>
+            options.map((opt) => ({
+                id: opt.id,
+                product_type: opt.product_type,
+                option_category: opt.option_category,
+                option_name: opt.option_name,
+                is_premium: opt.is_premium,
+                price_modifier: opt.price_modifier,
+            })),
+        [options]
+    );
+
     useEffect(() => {
+        let active = true;
         async function applyPreferences() {
             const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
+            if (!user || !active) return;
 
-            const profile = await fetchUserProfile(user.id);
-            if (!profile) return;
+            const profile = await fetchUserProfile(user.id).catch(() => null);
+            if (!profile || !active) return;
 
-            // extract base flavor (not frosting-related)
-            const baseFlavor = profile.favorite_flavors?.find(f =>
-                !f.includes('Frosting') &&
-                !f.includes('Ganache') &&
-                !f.includes('Rasmalai') &&
-                !f.includes('Gulab') &&
-                !f.includes('Belgian')
-            );
-
-            // extract frosting preference directly from the column
-            const frostingPref = profile.favorite_frosting;
-
-            // helper: find best match between saved flavor and available options (stricter)
-            const findBestFlavorMatch = (options: ProductOption[], favorites: string[]) => {
-                if (!favorites.length || !options.length) return null;
-
-                for (const fav of favorites) {
-                    const favLower = fav.toLowerCase();
-
-                    // exact match (after lowercase) - ONLY THIS FOR FROSTING
-                    const exact = options.find(opt => opt.option_name.toLowerCase() === favLower);
+            const findMatch = (list: ProductOption[], favs: string[]) => {
+                for (const fav of favs) {
+                    const lower = fav.toLowerCase();
+                    const exact = list.find((opt) => opt.option_name.toLowerCase() === lower);
                     if (exact) return exact;
-
-                    // for base flavors: word match - any word in the option name matches the favorite
-                    const wordMatch = options.find(opt => {
+                    const wordMatch = list.find((opt) => {
                         const optWords = opt.option_name.toLowerCase().split(/[\s\-_]/);
-                        const favWords = favLower.split(/[\s\-_]/);
-                        return optWords.some(word => favWords.includes(word));
+                        const favWords = lower.split(/[\s\-_]/);
+                        return optWords.some((w) => favWords.includes(w));
                     });
                     if (wordMatch) return wordMatch;
                 }
-
                 return null;
             };
 
-            // only auto-select base flavor if user has actually saved one
-            if (baseFlavor && baseOptions.length > 0 && !selectedBase) {
-                const match = findBestFlavorMatch(baseOptions, [baseFlavor]);
-                // Prevent auto-selecting premium option for basic product
+            if (profile.favorite_flavors?.length && baseOptions.length > 0) {
+                const match = findMatch(baseOptions, profile.favorite_flavors);
                 if (match && !(product.product_type === 'cupcake_basic' && match.is_premium)) {
-                    setSelectedBase(match.option_name);
+                    setSelectedBase((prev) => prev || match.option_name);
                 }
             }
 
-            // only auto-select frosting if user has actually saved one
-            if (frostingPref && frostingOptions.length > 0 && !selectedFrosting) {
-                const match = findBestFlavorMatch(frostingOptions, [frostingPref]);
-                // Prevent auto-selecting premium option for basic product
+            if (profile.favorite_frosting && frostingOptions.length > 0) {
+                const match = findMatch(frostingOptions, [profile.favorite_frosting]);
                 if (match && !(product.product_type === 'cupcake_basic' && match.is_premium)) {
-                    setSelectedFrosting(match.option_name);
+                    setSelectedFrosting((prev) => prev || match.option_name);
                 }
             }
 
-            // auto-select dietary options
-            const userDietary = profile.dietary_restrictions;
-            if (userDietary && userDietary.length > 0 && dietaryOptions.length > 0) {
+            if (profile.dietary_restrictions?.length && dietaryOptions.length > 0) {
                 const matches = dietaryOptions
-                    .filter(opt => userDietary.includes(opt.option_name))
-                    .map(opt => opt.option_name);
-
+                    .filter((opt) => profile.dietary_restrictions?.includes(opt.option_name))
+                    .map((opt) => opt.option_name);
                 if (matches.length > 0) {
-                    // combine with existing
-                    setSelectedDietaryOptions(prev => Array.from(new Set([...prev, ...matches])));
+                    setSelectedDietaryOptions((prev) => Array.from(new Set([...prev, ...matches])));
                 }
             }
         }
-        applyPreferences();
-    }, [baseOptions, frostingOptions, dietaryOptions]);
+        void applyPreferences();
+        return () => { active = false; };
+    }, [supabase, product.product_type, baseOptions, frostingOptions, dietaryOptions]);
 
-    const calculatePrice = () => {
-        if (!product) return 0;
+    const currentMetadata = useMemo(
+        () =>
+            normalizeItemMetadata({
+                size: selectedSize || undefined,
+                base: selectedBase || undefined,
+                frosting: selectedFrosting || undefined,
+                topping: selectedTopping !== 'None' ? selectedTopping : undefined,
+                dietary: selectedDietaryOptions,
+                notes: designNotes.trim() || undefined,
+            }),
+        [selectedSize, selectedBase, selectedFrosting, selectedTopping, selectedDietaryOptions, designNotes]
+    );
 
-        // for cupcakes with tiered pricing (6pc and 12pc sets)
-        if (product.product_type === 'cupcake_basic' || product.product_type === 'cupcake_premium') {
-            let baseTotal = 0;
-            // quantity 1 = 6 pieces = base_price
-            // quantity 2 = 12 pieces = premium_price (discounted)
-            if (quantity === 1) {
-                baseTotal = product.base_price;
-            } else if (quantity === 2 && product.premium_price) {
-                baseTotal = product.premium_price;
-            } else if (quantity > 2 && product.premium_price) {
-                // for quantities > 2, calculate proportionally from the 12pc price
-                baseTotal = product.premium_price * (quantity / 2);
-            } else {
-                baseTotal = product.base_price * quantity;
-            }
+    const { unitPrice, lineTotal } = useMemo(
+        () =>
+            calculateLineTotal(
+                {
+                    id: product.id,
+                    name: product.name,
+                    product_type: product.product_type,
+                    base_price: product.base_price,
+                    premium_price: product.premium_price,
+                    customizable: product.customizable,
+                },
+                pricingOptions,
+                currentMetadata as unknown as Record<string, unknown>,
+                quantity
+            ),
+        [product, pricingOptions, currentMetadata, quantity]
+    );
 
-            // calculate dietary cost (per piece logic: 6 pieces per quantity unit)
-            const totalPieces = quantity * 6;
-            let dietaryCost = 0;
+    const missingRequired =
+        product.customizable &&
+        ((sizeOptions.length > 0 && !selectedSize) ||
+            (baseOptions.length > 0 && !selectedBase) ||
+            (frostingOptions.length > 0 && !selectedFrosting));
 
-            selectedDietaryOptions.forEach(dietaryName => {
-                const dietaryOption = dietaryOptions.find(opt => opt.option_name === dietaryName);
-                if (dietaryOption) {
-                    dietaryCost += (dietaryOption.price_modifier * totalPieces);
-                }
-            });
+    const handleAddToCart = async () => {
+        if (missingRequired) return;
+        const metaKey = createStableMetadataKey(currentMetadata as unknown as Record<string, unknown>);
+        const customId = `${product.id}::${metaKey}`;
 
-            return baseTotal + dietaryCost;
-        }
-
-        // for brownies (per piece pricing with toppings and dietary options)
-        if (product.product_type === 'brownie') {
-            let pricePerPiece = product.base_price; // RM 3
-
-            // check if premium topping selected (any topping makes it RM 4)
-            if (selectedTopping && selectedTopping !== 'None') {
-                const toppingOption = toppingOptions.find(opt => opt.option_name === selectedTopping);
-                if (toppingOption?.is_premium) {
-                    pricePerPiece = product.premium_price; // RM 4
-                }
-            }
-
-            // add dietary option costs
-            selectedDietaryOptions.forEach(dietaryName => {
-                const dietaryOption = dietaryOptions.find(
-                    opt => opt.option_name === dietaryName
-                );
-                if (dietaryOption) {
-                    pricePerPiece += dietaryOption.price_modifier;
-                }
-            });
-
-            return pricePerPiece * quantity;
-        }
-
-        // for other products (fruitcake, bread, other)
-        // pricing is per unit
-        let basePrice = product.base_price;
-
-        let total = basePrice * quantity;
-
-        // add dietary costs per unit
-        selectedDietaryOptions.forEach(dietaryName => {
-            const dietaryOption = dietaryOptions.find(opt => opt.option_name === dietaryName);
-            if (dietaryOption) {
-                total += (dietaryOption.price_modifier * quantity);
-            }
-        });
-
-        return total;
-    };
-
-    const handleAddToCart = () => {
-        if (!product) return;
-
-        const finalPrice = calculatePrice();
-
-        // For individual items (not bulk sets like cupcakes 6/12), unit price needs to be derived
-        let unitPriceForCart = 0;
-
-        if (product.product_type === 'cupcake_basic' || product.product_type === 'cupcake_premium') {
-            // Basic unit price calculation
-            unitPriceForCart = finalPrice / quantity;
-        } else {
-            // Standard items
-            unitPriceForCart = finalPrice / quantity;
-        }
-
-        const metadata = {
-            base: selectedBase,
-            frosting: selectedFrosting,
-            topping: selectedTopping,
-            dietary: selectedDietaryOptions,
-            design_notes: designNotes
-        };
-
-        // Create a unique ID for this specific customization to separate it in the cart
-        const customId = `${product.id}-${JSON.stringify(metadata)}-${unitPriceForCart}`;
-
-        addItem({
+        await addItem({
             id: customId,
             productId: product.id,
             name: product.name,
-            price: unitPriceForCart,
+            price: unitPrice,
             image_url: product.image_url,
-            quantity: quantity,
+            quantity,
             description: product.description,
-            category: product.category_name,
-            metadata: metadata
+            category: product.product_type,
+            metadata: currentMetadata as unknown as Record<string, unknown>,
         });
 
-        // Visual Feedback
         setIsAdded(true);
-        setTimeout(() => setIsAdded(false), 2000); // Reset after 2 seconds
+        setTimeout(() => setIsAdded(false), 1800);
     };
 
-    if (!product.customizable) {
-        // Simple View for non-customizable products (basic add to cart)
-        return (
-            <div className="border-t border-gray-200 pt-4 space-y-4">
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2">Quantity</label>
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                            className="w-10 h-10 rounded-lg border border-gray-300 hover:bg-gray-50"
-                        >
-                            -
-                        </button>
-                        <span className="w-12 text-center font-semibold text-lg">{quantity}</span>
-                        <button
-                            onClick={() => setQuantity(quantity + 1)}
-                            className="w-10 h-10 rounded-lg border border-gray-300 hover:bg-gray-50"
-                        >
-                            +
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <div className="text-sm text-gray-500 mb-1">Total Price</div>
-                    <div className="flex items-center gap-2">
-                        <span className="text-3xl font-bold font-serif text-sai-charcoal">RM</span>
-                        <Counter
-                            value={parseFloat(calculatePrice().toFixed(2))}
-                            fontSize={32}
-                            padding={0}
-                            gap={2}
-                            textColor="var(--color-sai-charcoal)"
-                            fontWeight="bold"
-                            gradientHeight={8}
-                            gradientFrom="white"
-                            gradientTo="transparent"
-                        />
-                    </div>
-                </div>
-
-                <button
-                    onClick={handleAddToCart}
-                    disabled={isAdded}
-                    className={`w-full py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${isAdded
-                        ? 'bg-green-600 text-white'
-                        : 'bg-sai-pink text-white hover:opacity-90 active:scale-95'
-                        }`}
-                >
-                    {isAdded ? (
-                        <>
-                            <Check className="w-5 h-5" />
-                            <span>Added to Cart!</span>
-                        </>
-                    ) : (
-                        <>
-                            <ShoppingCart className="w-5 h-5" />
-                            <span>Add to Cart</span>
-                        </>
-                    )}
-                </button>
-            </div>
-        );
-    }
+    const isCupcakeSet =
+        product.product_type === 'cupcake' ||
+        product.product_type === 'cupcake_basic' ||
+        product.product_type === 'cupcake_premium';
 
     return (
-        <div className="border-t border-gray-200 pt-4">
-            <h3 className="font-semibold text-lg mb-3">Customize Your Order</h3>
+        <div className="border-t border-neutral-200 pt-4 space-y-4">
+            {product.customizable && (
+                <>
+                    <h3 className="font-semibold text-lg text-sai-charcoal">Customize Your Order</h3>
 
-            {baseOptions.length > 0 && (
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2">Base Flavor *</label>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <button className="w-full px-3 py-2 border border-gray-300 rounded-lg hover:border-gray-400 transition-colors flex justify-between items-center text-left">
-                                <span className="text-sm">{selectedBase || "Select flavor..."}</span>
-                                <ChevronDown className="w-4 h-4 text-gray-500" />
-                            </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                            {baseOptions.map((opt) => (
-                                <DropdownMenuItem
-                                    key={opt.id}
-                                    onSelect={() => setSelectedBase(opt.option_name)}
-                                    className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink cursor-pointer"
-                                >
-                                    {opt.option_name} {opt.is_premium && <span className="text-sai-pink ml-1">(Premium)</span>}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            )}
+                    {sizeOptions.length > 0 && (
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-neutral-700">Size *</label>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="w-full min-h-[44px] px-3 py-2 border border-neutral-300 rounded-lg hover:border-neutral-400 transition-colors flex justify-between items-center text-left"
+                                    >
+                                        <span className="text-sm">{selectedSize || 'Select size...'}</span>
+                                        <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
+                                    {sizeOptions.map((opt) => (
+                                        <DropdownMenuItem
+                                            key={opt.id}
+                                            onSelect={() => setSelectedSize(opt.option_name)}
+                                            className="cursor-pointer"
+                                        >
+                                            <span>{opt.option_name}</span>
+                                            {(opt.price_modifier ?? 0) > 0 && (
+                                                <span className="text-sai-pink-dark ml-1">
+                                                    (+RM {Number(opt.price_modifier).toFixed(2)})
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    )}
 
-            {frostingOptions.length > 0 && (
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2">Frosting *</label>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <button className="w-full px-3 py-2 border border-gray-300 rounded-lg hover:border-gray-400 transition-colors flex justify-between items-center text-left">
-                                <span className="text-sm">{selectedFrosting || "Select frosting..."}</span>
-                                <ChevronDown className="w-4 h-4 text-gray-500" />
-                            </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                            {frostingOptions.map((opt) => (
-                                <DropdownMenuItem
-                                    key={opt.id}
-                                    onSelect={() => setSelectedFrosting(opt.option_name)}
-                                    className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink cursor-pointer"
-                                >
-                                    {opt.option_name} {opt.is_premium && <span className="text-sai-pink ml-1">(Premium)</span>}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            )}
+                    {baseOptions.length > 0 && (
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-neutral-700">Base Flavor *</label>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="w-full min-h-[44px] px-3 py-2 border border-neutral-300 rounded-lg hover:border-neutral-400 transition-colors flex justify-between items-center text-left"
+                                    >
+                                        <span className="text-sm">{selectedBase || 'Select flavor...'}</span>
+                                        <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
+                                    {baseOptions.map((opt) => (
+                                        <DropdownMenuItem
+                                            key={opt.id}
+                                            onSelect={() => setSelectedBase(opt.option_name)}
+                                            className="cursor-pointer"
+                                        >
+                                            {opt.option_name}
+                                            {opt.is_premium && <span className="text-sai-pink-dark ml-1">(Premium)</span>}
+                                            {(opt.price_modifier ?? 0) > 0 && (
+                                                <span className="text-sai-pink-dark ml-1">
+                                                    (+RM {Number(opt.price_modifier).toFixed(2)})
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    )}
 
-            {/* Brownie Topping Selection */}
-            {toppingOptions.length > 0 && (
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2">
-                        Add Topping <span className="text-gray-400 font-normal">(Optional, +RM 1)</span>
-                    </label>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <button className="w-full px-3 py-2 border border-gray-300 rounded-lg hover:border-gray-400 transition-colors flex justify-between items-center text-left">
-                                <span className="text-sm">
-                                    {selectedTopping === 'None' ? 'No topping (RM 3/pc)' :
-                                        selectedTopping ? `${selectedTopping} (+RM 1.00)` : 'Select topping...'}
-                                </span>
-                                <ChevronDown className="w-4 h-4 text-gray-500" />
-                            </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                            <DropdownMenuItem
-                                onSelect={() => setSelectedTopping('None')}
-                                className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink cursor-pointer"
-                            >
-                                No topping (RM 3/pc)
-                            </DropdownMenuItem>
-                            {toppingOptions.map((opt) => (
-                                <DropdownMenuItem
-                                    key={opt.id}
-                                    onSelect={() => setSelectedTopping(opt.option_name)}
-                                    className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink cursor-pointer"
-                                >
-                                    {opt.option_name} <span className="text-sai-pink ml-1">(+RM {opt.price_modifier.toFixed(2)})</span>
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            )}
+                    {frostingOptions.length > 0 && (
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-neutral-700">Frosting *</label>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="w-full min-h-[44px] px-3 py-2 border border-neutral-300 rounded-lg hover:border-neutral-400 transition-colors flex justify-between items-center text-left"
+                                    >
+                                        <span className="text-sm">{selectedFrosting || 'Select frosting...'}</span>
+                                        <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
+                                    {frostingOptions.map((opt) => (
+                                        <DropdownMenuItem
+                                            key={opt.id}
+                                            onSelect={() => setSelectedFrosting(opt.option_name)}
+                                            className="cursor-pointer"
+                                        >
+                                            {opt.option_name}
+                                            {opt.is_premium && <span className="text-sai-pink-dark ml-1">(Premium)</span>}
+                                            {(opt.price_modifier ?? 0) > 0 && (
+                                                <span className="text-sai-pink-dark ml-1">
+                                                    (+RM {Number(opt.price_modifier).toFixed(2)})
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    )}
 
-            {/* Dietary Options (Checkboxes) */}
-            {dietaryOptions.length > 0 && (
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2">Dietary Options</label>
-                    <div className="space-y-2">
-                        {dietaryOptions.map((opt) => (
-                            <label key={opt.id} className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={selectedDietaryOptions.includes(opt.option_name)}
-                                    onChange={(e) => {
-                                        if (e.target.checked) {
-                                            setSelectedDietaryOptions([...selectedDietaryOptions, opt.option_name]);
-                                        } else {
-                                            setSelectedDietaryOptions(selectedDietaryOptions.filter(name => name !== opt.option_name));
-                                        }
-                                    }}
-                                    className="w-4 h-4 text-sai-pink border-gray-300 rounded"
-                                />
-                                <span className="text-sm">
-                                    {opt.option_name}
-                                    {opt.is_premium ? (
-                                        <span className="text-sai-pink ml-1">(+RM {opt.price_modifier.toFixed(2)})</span>
-                                    ) : (
-                                        <span className="text-green-600 ml-1">(Free)</span>
-                                    )}
-                                </span>
+                    {toppingOptions.length > 0 && (
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-neutral-700">
+                                Topping <span className="text-neutral-500 font-normal">(Optional)</span>
                             </label>
-                        ))}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="w-full min-h-[44px] px-3 py-2 border border-neutral-300 rounded-lg hover:border-neutral-400 transition-colors flex justify-between items-center text-left"
+                                    >
+                                        <span className="text-sm">
+                                            {selectedTopping === 'None'
+                                                ? `No topping (RM ${Number(product.base_price).toFixed(2)} each)`
+                                                : selectedTopping}
+                                        </span>
+                                        <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
+                                    <DropdownMenuItem onSelect={() => setSelectedTopping('None')} className="cursor-pointer">
+                                        No topping (RM {Number(product.base_price).toFixed(2)} each)
+                                    </DropdownMenuItem>
+                                    {toppingOptions.map((opt) => (
+                                        <DropdownMenuItem
+                                            key={opt.id}
+                                            onSelect={() => setSelectedTopping(opt.option_name)}
+                                            className="cursor-pointer"
+                                        >
+                                            {opt.option_name}
+                                            {(opt.price_modifier ?? 0) > 0 && (
+                                                <span className="text-sai-pink-dark ml-1">
+                                                    (+RM {Number(opt.price_modifier).toFixed(2)})
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    )}
+
+                    {dietaryOptions.length > 0 && (
+                        <div>
+                            <span className="block text-sm font-medium mb-2 text-neutral-700">Dietary Options</span>
+                            <div className="space-y-2">
+                                {dietaryOptions.map((opt) => (
+                                    <label key={opt.id} className="flex items-center gap-2 cursor-pointer min-h-[36px]">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedDietaryOptions.includes(opt.option_name)}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setSelectedDietaryOptions((prev) => [...prev, opt.option_name]);
+                                                } else {
+                                                    setSelectedDietaryOptions((prev) => prev.filter((name) => name !== opt.option_name));
+                                                }
+                                            }}
+                                            className="w-4 h-4 accent-sai-pink-dark border-neutral-300 rounded"
+                                        />
+                                        <span className="text-sm text-neutral-800">
+                                            {opt.option_name}{' '}
+                                            {(opt.price_modifier ?? 0) > 0 ? (
+                                                <span className="text-sai-pink-dark">(+RM {Number(opt.price_modifier).toFixed(2)})</span>
+                                            ) : (
+                                                <span className="text-emerald-700">(Free)</span>
+                                            )}
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div>
+                        <label htmlFor="product-design-notes" className="block text-sm font-medium mb-2 text-neutral-700">
+                            Notes <span className="text-neutral-500 font-normal">(Optional)</span>
+                        </label>
+                        <textarea
+                            id="product-design-notes"
+                            value={designNotes}
+                            onChange={(e) => setDesignNotes(e.target.value)}
+                            placeholder="Design preferences, colors, or special requests..."
+                            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark min-h-[96px] resize-none outline-none"
+                            maxLength={500}
+                        />
+                        <p className="text-xs text-neutral-500 mt-1">{designNotes.length}/500 characters</p>
                     </div>
-                </div>
+                </>
             )}
 
-
-            <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Quantity</label>
+            <div>
+                <span className="block text-sm font-medium mb-2 text-neutral-700">
+                    {isCupcakeSet ? 'Quantity (sets of 6 pcs)' : 'Quantity'}
+                </span>
                 <div className="flex items-center gap-3">
                     <button
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        className="w-10 h-10 rounded-lg border border-gray-300 hover:bg-gray-50"
+                        type="button"
+                        aria-label="Decrease quantity"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        className="w-11 h-11 rounded-lg border border-neutral-300 hover:bg-neutral-50 font-semibold"
                     >
                         -
                     </button>
-                    <span className="w-12 text-center font-semibold text-lg">{quantity}</span>
+                    <span className="w-10 text-center font-semibold text-lg text-sai-charcoal">{quantity}</span>
                     <button
-                        onClick={() => setQuantity(quantity + 1)}
-                        className="w-10 h-10 rounded-lg border border-gray-300 hover:bg-gray-50"
+                        type="button"
+                        aria-label="Increase quantity"
+                        onClick={() => setQuantity((q) => Math.min(100, q + 1))}
+                        className="w-11 h-11 rounded-lg border border-neutral-300 hover:bg-neutral-50 font-semibold"
                     >
                         +
                     </button>
                 </div>
             </div>
 
-            {/* Design Notes */}
-            <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">
-                    Design Notes <span className="text-gray-400 font-normal">(Optional)</span>
-                </label>
-                <textarea
-                    value={designNotes}
-                    onChange={(e) => setDesignNotes(e.target.value)}
-                    placeholder="Describe your desired design, colors, themes, or any special requests..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sai-pink focus:border-sai-pink min-h-[100px] resize-none"
-                    maxLength={500}
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                    {designNotes.length}/500 characters
-                </p>
-            </div>
-
-            {/* Price and Add to Cart - Inline */}
-            <div className="border-t border-gray-200 pt-4 space-y-4">
+            <div className="border-t border-neutral-200 pt-4 space-y-4">
                 <div>
-                    <div className="text-sm text-gray-500 mb-1">Total Price</div>
+                    <div className="text-sm text-neutral-600 mb-1">Total Price</div>
                     <div className="flex items-center gap-2">
                         <span className="text-3xl font-bold font-serif text-sai-charcoal">RM</span>
                         <Counter
-                            value={parseFloat(calculatePrice().toFixed(2))}
+                            value={lineTotal}
                             fontSize={32}
                             padding={0}
                             gap={2}
@@ -478,31 +415,26 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
                 </div>
 
                 <button
-                    disabled={
-                        (baseOptions.length > 0 && !selectedBase) ||
-                        (frostingOptions.length > 0 && !selectedFrosting) ||
-                        isAdded
-                    }
-                    onClick={handleAddToCart}
-                    className={`w-full py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${(baseOptions.length > 0 && !selectedBase) ||
-                        (frostingOptions.length > 0 && !selectedFrosting)
-                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        : isAdded
-                            ? 'bg-green-600 text-white'
-                            : 'bg-sai-pink text-white hover:opacity-90 active:scale-95'
-                        }`}
+                    type="button"
+                    disabled={Boolean(missingRequired || isAdded)}
+                    onClick={() => void handleAddToCart()}
+                    className={`w-full min-h-[48px] py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
+                        missingRequired
+                            ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
+                            : isAdded
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-sai-charcoal text-white hover:bg-black'
+                    }`}
                 >
                     {isAdded ? (
                         <>
-                            <Check className="w-5 h-5" />
-                            <span>Added to Cart!</span>
+                            <Check className="w-5 h-5" aria-hidden="true" />
+                            <span>Added to Cart</span>
                         </>
                     ) : (
                         <>
-                            <ShoppingCart className="w-5 h-5" />
-                            {(baseOptions.length > 0 && !selectedBase) || (frostingOptions.length > 0 && !selectedFrosting)
-                                ? 'Select Options First'
-                                : 'Add to Cart'}
+                            <ShoppingCart className="w-5 h-5" aria-hidden="true" />
+                            <span>{missingRequired ? 'Select Required Options' : 'Add to Cart'}</span>
                         </>
                     )}
                 </button>

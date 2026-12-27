@@ -7,18 +7,17 @@ import { createClient } from '@/lib/supabase/client';
 
 interface FullReview {
     id: string;
-    product_id: string;
-    user_id: string;
+    product_id: string | null;
+    user_id: string | null;
     rating: number;
-    comment: string;
-    is_anonymous?: boolean;
+    comment: string | null;
+    is_anonymous?: boolean | null;
     images: string[] | null;
     video_urls: string[] | null;
     created_at: string;
-    metadata?: Record<string, any>;
     profiles?: {
-        first_name: string;
-        last_name: string;
+        first_name: string | null;
+        last_name: string | null;
         username?: string | null;
     } | null;
 }
@@ -47,52 +46,71 @@ export default function ReviewsViewerModal({
     const [selectedRatings, setSelectedRatings] = useState<number[]>([1, 2, 3, 4, 5]);
     const [mediaOnly, setMediaOnly] = useState(false);
 
-    // Fetch reviews on mount
     useEffect(() => {
-        if (isOpen) {
-            fetchReviews();
-        }
-    }, [isOpen, productId]);
+        if (!isOpen) return;
+        let active = true;
 
-    const fetchReviews = async () => {
-        setLoading(true);
-        try {
-            const { data, error } = await (supabase as any)
-                .from('reviews')
-                .select(`
-                    id,
-                    product_id,
-                    user_id,
-                    rating,
-                    comment,
-                    is_anonymous,
-                    images,
-                    video_urls,
-                    created_at,
-                    profiles:user_id (first_name, last_name, username)
-                `)
-                .eq('product_id', productId)
-                .order('created_at', { ascending: false });
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
 
-            if (error) {
-                console.error('Failed to fetch reviews:', error);
-                setReviews([]);
-                return;
+        const loadReviews = async () => {
+            setLoading(true);
+            try {
+                const { data, error } = await supabase
+                    .from('reviews')
+                    .select(`
+                        id,
+                        product_id,
+                        user_id,
+                        rating,
+                        comment,
+                        is_anonymous,
+                        images,
+                        video_urls,
+                        created_at,
+                        profiles:user_id (first_name, last_name, username)
+                    `)
+                    .eq('product_id', productId)
+                    .order('created_at', { ascending: false });
+
+                if (!active) return;
+
+                if (error || !data) {
+                    setReviews([]);
+                    return;
+                }
+
+                const normalized: FullReview[] = data.map((row) => {
+                    const prof = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+                    return {
+                        id: row.id,
+                        product_id: row.product_id,
+                        user_id: row.user_id,
+                        rating: row.rating,
+                        comment: row.comment,
+                        is_anonymous: row.is_anonymous,
+                        images: row.images,
+                        video_urls: row.video_urls,
+                        created_at: row.created_at ?? new Date().toISOString(),
+                        profiles: prof ?? null,
+                    };
+                });
+                setReviews(normalized);
+            } catch {
+                if (active) setReviews([]);
+            } finally {
+                if (active) setLoading(false);
             }
+        };
 
-            // Parse reviews and extract unique metadata keys
-            const allReviews = (data || []) as any[];
-            setReviews(allReviews);
-
-            // Metadata keys are pre-configured per product type, so no need to extract from reviews
-            // since metadata isn't stored in reviews table
-        } catch (e) {
-            console.error('Error fetching reviews:', e);
-            setReviews([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+        void loadReviews();
+        return () => {
+            active = false;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen, productId, onClose, supabase]);
 
     // Filter reviews based on active filters
     const filteredReviews = reviews.filter(review => {
@@ -128,12 +146,15 @@ export default function ReviewsViewerModal({
         setCurrentPage(1);
     };
 
-    if (!isOpen) return null;
-
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[125] flex items-center justify-center p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`${productName} reviews`}
+                    className="fixed inset-0 z-[125] flex items-center justify-center p-4"
+                >
                     <motion.div
                         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                         onClick={onClose}
@@ -200,7 +221,7 @@ export default function ReviewsViewerModal({
                                                         : 'bg-white border border-gray-200 text-gray-600'
                                                     }`}
                                             >
-                                                {rating} ★
+                                                {rating} Star{rating === 1 ? '' : 's'}
                                             </button>
                                         ))}
                                     </div>

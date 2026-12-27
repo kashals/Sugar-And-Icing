@@ -1,108 +1,130 @@
-import { type NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { type NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import { accountRatelimit, getClientIp, paymentRatelimit } from '@/lib/ratelimit';
+
+const PROTECTED_PREFIXES = ['/profile', '/orders', '/account', '/checkout', '/inbox', '/rate-order'];
 
 export async function middleware(request: NextRequest) {
     let response = NextResponse.next({
         request: {
             headers: request.headers,
         },
-    })
+    });
 
-    // --- RATE LIMITING ---
-    // Only run on specific routes to save Redis calls
-    if (request.nextUrl.pathname.startsWith('/api/payment')) {
-        const ip = (request as any).ip || request.headers.get('x-forwarded-for') || '127.0.0.1';
+    const pathname = request.nextUrl.pathname;
+
+    if (pathname.startsWith('/api/webhooks') || pathname.startsWith('/auth/callback')) {
+        return response;
+    }
+
+    if (pathname.startsWith('/api/payment') && paymentRatelimit) {
+        const ip = getClientIp(request.headers);
         try {
-            // Create a new ratelimiter, that allows 10 requests per 60 seconds
-            const ratelimit = new Ratelimit({
-                redis: new Redis({
-                    url: process.env.UPSTASH_REDIS_REST_URL!,
-                    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-                }),
-                limiter: Ratelimit.slidingWindow(10, "60 s"),
-                prefix: "@upstash/ratelimit",
-            });
-
-            const { success } = await ratelimit.limit(`ratelimit_payment_${ip}`);
-
+            const { success } = await paymentRatelimit.limit(`payment:${ip}`);
             if (!success) {
-                return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+                return NextResponse.json(
+                    { error: 'Too many requests. Please wait a moment and try again.' },
+                    { status: 429 }
+                );
             }
         } catch (error) {
-            console.error('Rate limit error:', error);
-            // Fail open so we don't block users if Redis is down
+            console.error('Payment rate limit error:', error instanceof Error ? error.message : 'unknown');
         }
     }
-    // ---------------------
 
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return request.cookies.getAll()
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        request.cookies.set(name, value)
-                    })
-                    response = NextResponse.next({
-                        request: {
-                            headers: request.headers,
-                        },
-                    })
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        response.cookies.set(name, value, options)
-                    })
-                },
-            },
+    if (pathname.startsWith('/api/account') && accountRatelimit) {
+        const ip = getClientIp(request.headers);
+        try {
+            const { success } = await accountRatelimit.limit(`account:${ip}`);
+            if (!success) {
+                return NextResponse.json(
+                    { error: 'Too many requests. Please wait a moment and try again.' },
+                    { status: 429 }
+                );
+            }
+        } catch (error) {
+            console.error('Account rate limit error:', error instanceof Error ? error.message : 'unknown');
         }
-    )
+    }
 
-    const { data: { user } } = await supabase.auth.getUser()
+    const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    const isAdminRoute = pathname.startsWith('/admin');
+    const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.startsWith('sb-'));
 
-    // --- SECURITY: Route Guard ---
+    if (!hasAuthCookie) {
+        if (isProtected || isAdminRoute) {
+            const url = request.nextUrl.clone();
+            url.pathname = '/login';
+            url.searchParams.set('redirect', isAdminRoute ? pathname : `${pathname}${request.nextUrl.search}`);
+            return NextResponse.redirect(url);
+        }
+        return response;
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+        return response;
+    }
+
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        cookies: {
+            getAll() {
+                return request.cookies.getAll();
+            },
+            setAll(cookiesToSet) {
+                cookiesToSet.forEach(({ name, value }) => {
+                    request.cookies.set(name, value);
+                });
+                response = NextResponse.next({
+                    request: {
+                        headers: request.headers,
+                    },
+                });
+                cookiesToSet.forEach(({ name, value, options }) => {
+                    response.cookies.set(name, value, options);
+                });
+            },
+        },
+    });
+
+    const { data: { user } } = await supabase.auth.getUser();
+
     const url = request.nextUrl.clone();
-    const path = url.pathname;
 
-    // Protected Routes
-    const protectedPrefixes = ['/profile', '/orders', '/account'];
-    if (protectedPrefixes.some(p => path.startsWith(p)) && !user) {
+    if (isProtected && !user) {
         url.pathname = '/login';
-        url.searchParams.set('redirect', path);
+        url.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
         return NextResponse.redirect(url);
     }
 
-    // Admin Routes
-    if (path.startsWith('/admin')) {
+    if (isAdminRoute) {
         if (!user) {
             url.pathname = '/login';
-            url.searchParams.set('redirect', path);
+            url.searchParams.set('redirect', pathname);
             return NextResponse.redirect(url);
         }
 
-        // Strictly check role from DB or custom claims if available
-        const { data: profile, error } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .single();
 
-        // Allow if they actually have the 'admin' role in DB
-        // @ts-ignore
-        if (profile?.role !== 'admin') {
-            url.pathname = '/'; // Bounce logged-in non-admins to home page
+        if (!profile || profile.role !== 'admin') {
+            url.pathname = '/';
             url.searchParams.delete('redirect');
-            url.searchParams.set('error', 'Unauthorized: Admin access required');
+            url.searchParams.set('error', 'unauthorized');
             return NextResponse.redirect(url);
         }
     }
-    // -----------------------------
 
-    return response
+    return response;
 }
 
 export const config = {
     matcher: [
-        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)',
     ],
-}
+};

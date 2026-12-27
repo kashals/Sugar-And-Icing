@@ -43,10 +43,10 @@ export default function FilterModal({ isOpen, onClose, sortBy, onSortChange }: F
                         <p className="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3">Sort By</p>
 
                         {[
-                            { value: 'newest', label: 'Newest First' },
-                            { value: 'price-low', label: 'Price: Low to High' },
-                            { value: 'price-high', label: 'Price: High to Low' },
-                            { value: 'name', label: 'Name: A-Z' },
+                            { value: 'newest' as const, label: 'Newest First' },
+                            { value: 'price-low' as const, label: 'Price: Low to High' },
+                            { value: 'price-high' as const, label: 'Price: High to Low' },
+                            { value: 'name' as const, label: 'Name: A-Z' },
                         ].map((option) => (
                             <label
                                 key={option.value}
@@ -57,7 +57,7 @@ export default function FilterModal({ isOpen, onClose, sortBy, onSortChange }: F
                                     name="sort"
                                     value={option.value}
                                     checked={tempSort === option.value}
-                                    onChange={() => setTempSort(option.value as any)}
+                                    onChange={() => setTempSort(option.value)}
                                     className="w-5 h-5 text-sai-pink focus:ring-sai-pink"
                                 />
                                 <span className="text-sai-charcoal">{option.label}</span>

@@ -1,24 +1,23 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Loader2 } from 'lucide-react';
+import { ChevronLeft, Loader2, AlertTriangle } from 'lucide-react';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 
 import { useCheckout } from '@/hooks/useCheckout';
-
 import ContactInfo from './_components/ContactInfo';
 import DeliveryOptions from './_components/DeliveryOptions';
 import PaymentForm from './_components/PaymentForm';
 import OrderSummary from './_components/OrderSummary';
 import TurnstileWidget from '@/app/components/TurnstileWidget';
-import { useState } from 'react';
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
-export default function CheckoutPage() {
+function CheckoutContent() {
     const router = useRouter();
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const checkout = useCheckout(turnstileToken);
@@ -29,11 +28,10 @@ export default function CheckoutPage() {
         }
     }, [checkout.loading, checkout.user, router]);
 
-
     if (checkout.loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-sai-white">
-                <Loader2 className="w-8 h-8 animate-spin text-sai-pink" />
+                <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Loading checkout" />
             </div>
         );
     }
@@ -41,14 +39,25 @@ export default function CheckoutPage() {
     if (checkout.error) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-sai-white gap-4 p-4 text-center">
-                <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center text-red-500 mb-2">
-                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center text-red-600 mb-2">
+                    <AlertTriangle className="w-8 h-8" aria-hidden="true" />
                 </div>
-                <h2 className="text-xl font-bold text-gray-800">Something went wrong</h2>
-                <p className="text-gray-500 max-w-md">{checkout.error}</p>
+                <h1 className="text-xl font-bold text-sai-charcoal">Checkout Unavailable</h1>
+                <p className="text-neutral-600 max-w-md">{checkout.error}</p>
                 <div className="flex gap-3 mt-4">
-                    <Link href="/other-treats" className="text-sai-pink hover:underline font-medium">Return to Menu</Link>
-                    <button onClick={() => window.location.reload()} className="px-4 py-2 bg-gray-100 rounded-lg text-gray-700 hover:bg-gray-200 transition-colors">Try Again</button>
+                    <Link
+                        href="/other-treats"
+                        className="inline-flex items-center min-h-[44px] px-4 py-2 text-sai-pink-dark hover:underline font-medium"
+                    >
+                        Return to Menu
+                    </Link>
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="min-h-[44px] px-4 py-2 bg-sai-charcoal text-white rounded-lg hover:bg-black transition-colors"
+                    >
+                        Try Again
+                    </button>
                 </div>
             </div>
         );
@@ -56,18 +65,15 @@ export default function CheckoutPage() {
 
     if (checkout.cartItems.length === 0) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-sai-white gap-4">
-                <p className="text-gray-500">Your cart is empty.</p>
-                <Link href="/other-treats" className="text-sai-pink hover:underline">Go to Menu</Link>
-            </div>
-        );
-    }
-
-    if (!checkout.clientSecret) {
-        // Fallback loader if clientSecret missing but no error (shouldn't happen with new logic, but safe to have)
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-sai-white">
-                <Loader2 className="w-8 h-8 animate-spin text-sai-pink" />
+            <div className="min-h-screen flex flex-col items-center justify-center bg-sai-white gap-4 p-4 text-center">
+                <h1 className="text-2xl font-serif font-bold text-sai-charcoal">Your cart is empty</h1>
+                <p className="text-neutral-600">Add treats to your cart before checking out.</p>
+                <Link
+                    href="/other-treats"
+                    className="inline-flex items-center justify-center min-h-[44px] px-6 py-2 bg-sai-charcoal text-white rounded-xl font-medium hover:bg-black transition-colors"
+                >
+                    Browse Menu
+                </Link>
             </div>
         );
     }
@@ -76,30 +82,41 @@ export default function CheckoutPage() {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-sai-white gap-6 p-4">
                 <div className="text-center">
-                    <h2 className="text-2xl font-serif font-bold text-sai-charcoal mb-2">Security Check</h2>
-                    <p className="text-gray-500">Please verify you are human to proceed to checkout.</p>
+                    <h1 className="text-2xl font-serif font-bold text-sai-charcoal mb-2">Security Check</h1>
+                    <p className="text-neutral-600">Complete verification to continue to payment.</p>
                 </div>
-                <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-100">
+                <div className="p-6 bg-white rounded-xl shadow-sm border border-neutral-200">
                     <TurnstileWidget onVerify={(token) => setTurnstileToken(token)} />
                 </div>
-                <Link href="/other-treats" className="text-sai-pink hover:underline">Return to Menu</Link>
+                <Link href="/cart" className="text-sai-pink-dark hover:underline text-sm font-medium">
+                    Return to Cart
+                </Link>
+            </div>
+        );
+    }
+
+    if (checkout.paymentLoading || !checkout.clientSecret || !stripePromise) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center bg-sai-white gap-3">
+                <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Preparing payment" />
+                <p className="text-sm text-neutral-600">Preparing secure payment...</p>
             </div>
         );
     }
 
     return (
-        <main className="min-h-screen bg-sai-white pb-12">
-            <header className="bg-white border-b border-gray-200 sticky top-0 z-30 lg:hidden">
+        <div className="min-h-screen bg-sai-white pb-24 lg:pb-12">
+            <header className="bg-white border-b border-neutral-200 sticky top-0 z-30 lg:hidden">
                 <div className="max-w-7xl mx-auto px-4 h-16 flex items-center">
-                    <Link href="/other-treats" className="flex items-center text-gray-500 hover:text-sai-pink transition-colors">
-                        <ChevronLeft className="w-5 h-5 mr-1" /> Back
+                    <Link href="/cart" className="flex items-center text-neutral-600 hover:text-sai-charcoal transition-colors">
+                        <ChevronLeft className="w-5 h-5 mr-1" aria-hidden="true" /> Back
                     </Link>
                     <h1 className="ml-auto font-serif text-xl font-bold text-sai-charcoal">Checkout</h1>
                 </div>
             </header>
 
             <div className="max-w-7xl mx-auto px-4 py-8 lg:mt-16 lg:grid lg:grid-cols-12 lg:gap-8">
-                <div className="lg:col-span-8 space-y-8">
+                <div className="lg:col-span-8 space-y-6">
                     <ContactInfo
                         contact={checkout.contact}
                         setContact={checkout.setContact}
@@ -111,9 +128,11 @@ export default function CheckoutPage() {
                         deliveryType={checkout.deliveryType}
                         setDeliveryType={checkout.setDeliveryType}
                         addresses={checkout.addresses}
+                        allowedPostcodes={checkout.allowedPostcodes}
+                        customSlots={checkout.deliverySlots}
                         selectedAddress={checkout.selectedAddress}
                         setSelectedAddress={checkout.setSelectedAddress}
-                        userId={checkout.user?.id}
+                        userId={checkout.user?.id ?? ''}
                         onRefresh={checkout.refreshAddresses}
                         deliveryDate={checkout.deliveryDate}
                         setDeliveryDate={checkout.setDeliveryDate}
@@ -123,8 +142,8 @@ export default function CheckoutPage() {
 
                     <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret }}>
                         <PaymentForm
-                            clientSecret={checkout.clientSecret!}
-                            orderId={checkout.orderId!}
+                            clientSecret={checkout.clientSecret}
+                            orderId={checkout.orderId ?? ''}
                             contact={checkout.contact}
                             cartTotal={checkout.cartTotal}
                             setIsProcessing={checkout.setIsProcessing}
@@ -132,7 +151,7 @@ export default function CheckoutPage() {
                             selectedAddress={checkout.selectedAddress}
                             deliveryDate={checkout.deliveryDate}
                             deliverySlot={checkout.deliverySlot}
-                            addressSnapshot={checkout.addresses.find((a: any) => a.id === checkout.selectedAddress)}
+                            addressSnapshot={checkout.addresses.find((a) => a.id === checkout.selectedAddress)}
                         />
                     </Elements>
                 </div>
@@ -150,6 +169,20 @@ export default function CheckoutPage() {
                     />
                 </div>
             </div>
-        </main>
+        </div>
+    );
+}
+
+export default function CheckoutPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center bg-sai-white">
+                    <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Loading checkout" />
+                </div>
+            }
+        >
+            <CheckoutContent />
+        </Suspense>
     );
 }

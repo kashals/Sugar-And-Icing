@@ -16,27 +16,22 @@ export interface RecentlyViewedProduct {
 }
 
 export async function trackProductView(userId: string, productId: string): Promise<void> {
-
     try {
-        const dataToInsert = {
-            user_id: userId,
-            product_id: productId,
-            viewed_at: new Date().toISOString()
-        };
-
-        const { data: upsertData, error: upsertError } = await supabase
+        const { error: upsertError } = await supabase
             .from('recently_viewed')
-            .upsert(dataToInsert, {
-                onConflict: 'user_id,product_id'
-            })
-            .select();
+            .upsert(
+                {
+                    user_id: userId,
+                    product_id: productId,
+                    viewed_at: new Date().toISOString(),
+                },
+                { onConflict: 'user_id,product_id' }
+            );
 
         if (upsertError) {
-            console.error('[trackProductView] UPSERT ERROR:', upsertError);
+            console.error('Failed to track product view:', upsertError.message);
             return;
         }
-
-        console.log('[trackProductView] Upsert successful, result:', upsertData);
 
         const { data: allViewed, error: fetchError } = await supabase
             .from('recently_viewed')
@@ -44,36 +39,27 @@ export async function trackProductView(userId: string, productId: string): Promi
             .eq('user_id', userId)
             .order('viewed_at', { ascending: false });
 
-        console.log('[trackProductView] Current count:', allViewed?.length);
-
-        if (fetchError) {
-            console.error('[trackProductView] FETCH ERROR:', fetchError);
+        if (fetchError || !allViewed || allViewed.length <= 10) {
             return;
         }
 
-        if (allViewed && allViewed.length > 10) {
-            const toDelete = allViewed.slice(10).map((item: any) => item.id);
-            console.log('[trackProductView] Deleting old items:', toDelete.length);
+        const toDelete = allViewed.slice(10).map((item) => item.id);
+        const { error: deleteError } = await supabase
+            .from('recently_viewed')
+            .delete()
+            .in('id', toDelete);
 
-            const { error: deleteError } = await supabase
-                .from('recently_viewed')
-                .delete()
-                .in('id', toDelete);
-
-            if (deleteError) {
-                console.error('[trackProductView] DELETE ERROR:', deleteError);
-            }
+        if (deleteError) {
+            console.error('Failed to trim recently viewed items:', deleteError.message);
         }
-
-        console.log('[trackProductView] COMPLETE');
     } catch (error) {
-        console.error('[trackProductView] EXCEPTION:', error);
+        console.error('Error tracking product view:', error instanceof Error ? error.message : 'unknown');
     }
 }
 
 export async function getRecentlyViewed(
     userId: string,
-    limit: number = 10
+    limit = 10
 ): Promise<RecentlyViewedProduct[]> {
     try {
         const { data, error } = await supabase
@@ -94,19 +80,29 @@ export async function getRecentlyViewed(
             .order('viewed_at', { ascending: false })
             .limit(limit);
 
-        if (error) {
-            console.error('Error fetching recently viewed:', error);
+        if (error || !data) {
             return [];
         }
 
-        return ((data || []) as any[])
-            .filter(item => item.products !== null)
-            .map(item => ({
-                ...item,
-                products: Array.isArray(item.products) ? item.products[0] : item.products
-            })) as RecentlyViewedProduct[];
-    } catch (error) {
-        console.error('Error in getRecentlyViewed:', error);
+        const results: RecentlyViewedProduct[] = [];
+        for (const item of data) {
+            const product = Array.isArray(item.products) ? item.products[0] : item.products;
+            if (!product || !item.user_id || !item.product_id) continue;
+            results.push({
+                id: item.id,
+                user_id: item.user_id,
+                product_id: item.product_id,
+                viewed_at: item.viewed_at ?? new Date().toISOString(),
+                products: {
+                    id: product.id,
+                    name: product.name,
+                    image_url: product.image_url ?? '',
+                    base_price: Number(product.base_price) || 0,
+                },
+            });
+        }
+        return results;
+    } catch {
         return [];
     }
 }

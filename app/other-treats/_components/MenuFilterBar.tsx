@@ -66,7 +66,7 @@ export default function MenuFilterBar({
                                 { label: 'Name: A-Z', value: 'name' }
                             ]}
                             activeValue={sortBy}
-                            onFilterChange={(val) => setSortBy(val as any)}
+                            onFilterChange={(val) => setSortBy(val as 'newest' | 'price-low' | 'price-high' | 'name')}
                             triggerLabel={
                                 sortBy === 'newest' ? 'Newest First' :
                                     sortBy === 'price-low' ? 'Price: Low to High' :

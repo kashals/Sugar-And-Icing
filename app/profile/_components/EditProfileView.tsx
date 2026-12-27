@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import AvatarUpload from '@/app/components/AvatarUpload';
 import AddressManager from '@/app/components/AddressManager';
 import OccasionsManager from '@/app/components/OccasionsManager';
@@ -35,6 +36,11 @@ export default function EditProfileView({
     occasions,
     initializeProfile
 }: EditProfileViewProps) {
+    const [nowMs] = useState(() => Date.now());
+    const usernameLocked = profile?.last_username_change
+        ? nowMs - new Date(profile.last_username_change).getTime() < 14 * 24 * 60 * 60 * 1000
+        : false;
+
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white rounded-3xl shadow-sm p-8 border border-gray-200 lg:col-span-2">
@@ -76,9 +82,9 @@ export default function EditProfileView({
                                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                                 className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-sai-pink focus:ring-2 focus:ring-sai-pink/20 transition-all outline-none"
                                 placeholder="Enter username"
-                                disabled={profile?.last_username_change ? (Date.now() - new Date(profile.last_username_change).getTime()) < 14 * 24 * 60 * 60 * 1000 : false}
+                                disabled={usernameLocked}
                             />
-                            {profile?.last_username_change && (Date.now() - new Date(profile.last_username_change).getTime()) < 14 * 24 * 60 * 60 * 1000 && (
+                            {usernameLocked && (
                                 <p className="text-xs text-gray-400 mt-2">Username can only be changed once every 14 days.</p>
                             )}
                         </div>
@@ -174,7 +180,7 @@ export default function EditProfileView({
 
             <div className="bg-white rounded-3xl shadow-sm p-8 border border-gray-200 flex flex-col">
                 <AddressManager
-                    addresses={addresses.map(a => ({ ...a, address_line2: a.address_line2 || undefined, is_default: !!a.is_default }))}
+                    addresses={addresses.map(a => ({ ...a, address_line2: a.address_line2 ?? null, is_default: Boolean(a.is_default) }))}
                     onUpdate={initializeProfile}
                     userId={user?.id || ''}
                 />

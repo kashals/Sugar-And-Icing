@@ -4,17 +4,7 @@ import { useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Trash2, MapPin, Plus, Star, Pencil } from 'lucide-react';
 import AlertModal from './AlertModal';
-
-interface Address {
-    id: string;
-    label: string;
-    address_line1: string;
-    address_line2?: string;
-    city: string;
-    state: string;
-    postcode: string;
-    is_default: boolean;
-}
+import type { Address } from '@/lib/services/authService';
 
 interface AddressManagerProps {
     addresses: Address[];
@@ -131,8 +121,8 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                 label: 'Home',
                 address_line1: '',
                 address_line2: '',
-                city: '',
-                state: '',
+                city: FIXED_CITY,
+                state: FIXED_STATE,
                 postcode: '',
                 is_default: false
             });
@@ -178,7 +168,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
             city: addr.city,
             state: addr.state,
             postcode: addr.postcode,
-            is_default: addr.is_default
+            is_default: Boolean(addr.is_default)
         });
         setEditingId(addr.id);
         setIsAdding(true);
@@ -203,7 +193,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
             onUpdate();
         } catch (error) {
             console.error('Error setting default address:', error);
-            alert('Failed to update default address');
+            showAlert('Error', 'Failed to update default address.', 'error');
         }
     }
 
@@ -338,7 +328,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                                 <input
                                     required
                                     className="w-full px-3 py-2 rounded-lg border border-gray-200"
-                                    placeholder="50450"
+                                    placeholder="50470"
                                     value={formData.postcode}
                                     onChange={e => setFormData({ ...formData, postcode: e.target.value })}
                                 />

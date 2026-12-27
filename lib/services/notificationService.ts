@@ -13,7 +13,7 @@ export async function checkAndCreateOccasionReminders(userId: string, occasions:
 
             // Robust date parsing (YYYY-MM-DD) to avoid timezone issues
             const [y, m, d] = occasion.date.split('-').map(Number);
-            let targetDate = new Date(y, m - 1, d); // Local time 00:00:00
+            const targetDate = new Date(y, m - 1, d); // Local time 00:00:00
 
             if (occasion.type === 'Birthday' || occasion.type === 'Anniversary') {
                 // Recurring: Adjust to current or next year
@@ -37,9 +37,6 @@ export async function checkAndCreateOccasionReminders(userId: string, occasions:
                 }
 
                 // CHECK 2: (Legacy/Backup) check if notification already exists for this occasion today
-                // We keep this as a secondary check just in case, but the main driver is now the DB flag.
-                const notificationKey = `occasion_${occasion.id}_${today.getFullYear()}`;
-
                 const { data: existing } = await supabase
                     .from('notifications')
                     .select('id')
@@ -82,7 +79,7 @@ export async function checkAndCreateOccasionReminders(userId: string, occasions:
                         // CRITICAL: Update the occasion to mark it as reminded for this year
                         await supabase
                             .from('special_occasions')
-                            .update({ last_reminded_year: today.getFullYear() } as any)
+                            .update({ last_reminded_year: today.getFullYear() })
                             .eq('id', occasion.id);
 
                         // dispatch event to update notification UI

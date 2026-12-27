@@ -1,38 +1,61 @@
 'use client';
 
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import SuccessCard from './_components/SuccessCard';
 
-export default function SuccessPage() {
+function SuccessContent() {
     const searchParams = useSearchParams();
     const orderId = searchParams.get('orderId');
     const paymentStatus = searchParams.get('redirect_status');
     const paymentIntentId = searchParams.get('payment_intent');
     const { clearCart } = useCart();
+    const [verified, setVerified] = useState(false);
 
     useEffect(() => {
-        clearCart();
+        if (paymentStatus === 'succeeded') {
+            clearCart();
+        }
 
-        if (paymentIntentId) {
+        if (paymentIntentId && paymentStatus !== 'failed') {
             fetch('/api/payment/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    orderId,
-                    paymentIntentId
-                })
+                    orderId: orderId ?? undefined,
+                    paymentIntentId,
+                }),
             })
-                .then(res => res.json())
-                .then(data => console.log("Verification Result:", data))
-                .catch(err => console.error("Verification Missing:", err));
+                .then((res) => res.json())
+                .then((data: { success?: boolean }) => {
+                    if (data.success) {
+                        setVerified(true);
+                        clearCart();
+                    }
+                })
+                .catch((err) => console.error('Verification request failed:', err));
         }
-    }, [clearCart, orderId, paymentIntentId]);
+    }, [clearCart, orderId, paymentIntentId, paymentStatus]);
 
     return (
-        <main className="min-h-screen bg-sai-white flex flex-col items-center justify-start md:justify-center px-4 pt-0 pb-32 md:p-4 lg:pt-20">
-            <SuccessCard orderId={orderId} paymentStatus={paymentStatus} />
-        </main>
+        <div className="min-h-screen bg-sai-white flex flex-col items-center justify-start md:justify-center px-4 pt-8 pb-32 md:p-4 lg:pt-20">
+            <SuccessCard orderId={orderId} paymentStatus={paymentStatus} verified={verified} />
+        </div>
+    );
+}
+
+export default function SuccessPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen bg-sai-white flex items-center justify-center">
+                    <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Loading order confirmation" />
+                </div>
+            }
+        >
+            <SuccessContent />
+        </Suspense>
     );
 }

@@ -21,14 +21,14 @@ export default function OrderSteps() {
                         <NumberBadge number={2} size="lg" className="mx-auto mb-4" />
                         <h4 className="font-semibold text-sai-charcoal mb-2">Get a Quote</h4>
                         <p className="text-sm text-sai-gray">
-                            We'll discuss details like size, design, flavors, and provide pricing
+                            We&apos;ll discuss details like size, design, flavors, and provide pricing
                         </p>
                     </div>
                     <div className="text-center">
                         <NumberBadge number={3} size="lg" className="mx-auto mb-4" />
                         <h4 className="font-semibold text-sai-charcoal mb-2">Enjoy Your Cake</h4>
                         <p className="text-sm text-sai-gray">
-                            We'll bake it fresh and deliver to your location in KL Sentral area
+                            We&apos;ll bake it fresh and deliver to your location in KL Sentral area
                         </p>
                     </div>
                 </div>
@@ -46,7 +46,7 @@ export default function OrderSteps() {
                         <NumberBadge number={2} size="md" className="flex-shrink-0" />
                         <div>
                             <h4 className="font-semibold text-sai-charcoal mb-1">Get a Quote</h4>
-                            <p className="text-sm text-sai-gray">We'll discuss size, design, and pricing</p>
+                            <p className="text-sm text-gray-500">We&apos;ll discuss size, design, and pricing</p>
                         </div>
                     </div>
                     <div className="flex gap-3 items-start">

@@ -1,11 +1,17 @@
-import { useState, useEffect } from 'react';
+'use client';
+
+import { useState, useMemo } from 'react';
 import NumberBadge from '@/components/ui/number-badge';
 import AddressManager from '../../components/AddressManager';
+import type { Address } from '@/lib/services/authService';
+import { MapPin, Calendar } from 'lucide-react';
 
 interface DeliveryOptionsProps {
     deliveryType: 'pickup' | 'delivery';
     setDeliveryType: (type: 'pickup' | 'delivery') => void;
-    addresses: any[];
+    addresses: Address[];
+    allowedPostcodes: string[];
+    customSlots?: string[];
     selectedAddress: string;
     setSelectedAddress: (id: string) => void;
     userId: string;
@@ -16,66 +22,71 @@ interface DeliveryOptionsProps {
     setDeliverySlot: (slot: string) => void;
 }
 
-const ALLOWED_POSTCODES = ['50470'];
+function generateDefaultTimeSlots(): string[] {
+    const slots: string[] = [];
+    for (let i = 10; i < 18; i++) {
+        const hour12 = i > 12 ? i - 12 : i;
+        const ampm = i >= 12 ? 'PM' : 'AM';
+        slots.push(`${hour12}:00 ${ampm}`);
+        slots.push(`${hour12}:30 ${ampm}`);
+    }
+    slots.push('6:00 PM');
+    return slots;
+}
 
 export default function DeliveryOptions({
-    deliveryType, setDeliveryType, addresses, selectedAddress, setSelectedAddress, userId, onRefresh,
-    deliveryDate, setDeliveryDate, deliverySlot, setDeliverySlot
+    deliveryType,
+    setDeliveryType,
+    addresses,
+    allowedPostcodes,
+    customSlots,
+    selectedAddress,
+    setSelectedAddress,
+    userId,
+    onRefresh,
+    deliveryDate,
+    setDeliveryDate,
+    deliverySlot,
+    setDeliverySlot,
 }: DeliveryOptionsProps) {
     const [showAddressManager, setShowAddressManager] = useState(false);
 
-    // Calculate minimum date (tomorrow)
-    const getMinDate = () => {
+    const minDate = useMemo(() => {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
         return tomorrow.toISOString().split('T')[0];
-    };
+    }, []);
 
-    const minDate = getMinDate();
-
-    // Generate time slots
-    const generateTimeSlots = () => {
-        const slots = [];
-        const startHour = 10; // 10 AM
-        const endHour = 18; // 6 PM
-
-        for (let i = startHour; i < endHour; i++) {
-            const hour12 = i > 12 ? i - 12 : i;
-            const ampm = i >= 12 ? 'PM' : 'AM';
-            slots.push(`${hour12}:00 ${ampm}`);
-            slots.push(`${hour12}:30 ${ampm}`);
-        }
-        // Add 6:00 PM if needed, or stop at 5:30 PM. Let's include 6:00 PM as last slot?
-        // Usually bakeries close at 6, so last pickup maybe 5:30 or 6:00. Let's add 6:00 PM.
-        slots.push(`6:00 PM`);
-        return slots;
-    };
-
-    const timeSlots = generateTimeSlots();
+    const timeSlots = useMemo(
+        () => (customSlots && customSlots.length > 0 ? customSlots : generateDefaultTimeSlots()),
+        [customSlots]
+    );
 
     return (
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
+        <section className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 mb-6">
             <h2 className="text-lg font-bold text-sai-charcoal mb-4 flex items-center gap-2">
                 <NumberBadge number={2} size="sm" /> Pickup or Delivery
             </h2>
 
-            <div className="flex gap-4 mb-6">
+            <div className="flex gap-3 mb-6">
                 <button
                     type="button"
-                    className={`flex-1 py-3 px-4 rounded-xl font-semibold border transition-all duration-200 ${deliveryType === 'pickup'
-                        ? 'bg-sai-pink text-white border-sai-pink shadow-md shadow-pink-200'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
-                        }`}
+                    className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl font-semibold border transition-colors ${
+                        deliveryType === 'pickup'
+                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
+                            : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+                    }`}
                     onClick={() => setDeliveryType('pickup')}
                 >
                     Store Pickup
                 </button>
                 <button
                     type="button"
-                    className={`flex-1 py-3 px-4 rounded-xl font-semibold border transition-all duration-200 ${deliveryType === 'delivery'
-                        ? 'bg-sai-pink text-white border-sai-pink shadow-md shadow-pink-200'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
-                        }`}
+                    className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl font-semibold border transition-colors ${
+                        deliveryType === 'delivery'
+                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
+                            : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+                    }`}
                     onClick={() => setDeliveryType('delivery')}
                 >
                     Home Delivery
@@ -83,112 +94,116 @@ export default function DeliveryOptions({
             </div>
 
             {deliveryType === 'delivery' && (
-                <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                            <label className="text-sm font-bold text-gray-700">Delivery Address</label>
-                            {addresses.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="text-xs font-semibold text-sai-pink hover:underline"
-                                    onClick={() => setShowAddressManager(!showAddressManager)}
-                                >
-                                    {showAddressManager ? 'Cancel' : 'Manage Addresses'}
-                                </button>
-                            )}
-                        </div>
-
-                        {showAddressManager ? (
-                            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-                                <AddressManager
-                                    addresses={addresses}
-                                    onUpdate={() => {
-                                        setShowAddressManager(false);
-                                        onRefresh();
-                                    }}
-                                    userId={userId}
-                                    initialIsAdding={addresses.length === 0}
-                                />
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {addresses.length === 0 ? (
-                                    <div className="col-span-full py-8 text-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-200">
-                                        <p className="text-gray-500 text-sm mb-3">No delivery addresses found.</p>
-                                        <button
-                                            type="button"
-                                            className="px-4 py-2 bg-sai-charcoal text-white rounded-lg text-sm font-medium hover:bg-sai-charcoal/90 transition-colors"
-                                            onClick={() => setShowAddressManager(true)}
-                                        >
-                                            Add New Address
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <>
-                                        {addresses.map(addr => {
-                                            const isSelected = selectedAddress === addr.id;
-                                            const isAllowed = ALLOWED_POSTCODES.includes(addr.postcode);
-
-                                            return (
-                                                <div
-                                                    key={addr.id}
-                                                    onClick={() => isAllowed && setSelectedAddress(addr.id)}
-                                                    className={`
-                                                        relative p-4 rounded-xl border-2 transition-all text-left
-                                                        ${!isAllowed
-                                                            ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
-                                                            : 'cursor-pointer hover:shadow-md ' + (isSelected ? 'border-sai-pink bg-pink-50/10' : 'border-gray-200 bg-white hover:border-gray-300')
-                                                        }
-                                                    `}
-                                                >
-                                                    <div className="flex justify-between items-start mb-2">
-                                                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isSelected ? 'bg-sai-pink text-white' : 'bg-gray-100 text-gray-500'}`}>
-                                                            {addr.label || 'Home'}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-sai-charcoal text-sm font-medium leading-snug mb-1">
-                                                        {addr.address_line1}
-                                                    </p>
-                                                    <p className="text-gray-500 text-xs">
-                                                        {addr.postcode} {addr.city}, {addr.state}
-                                                    </p>
-                                                    {!isAllowed && <p className="text-[10px] font-medium text-red-500 mt-2">Out of Delivery Zone</p>}
-                                                </div>
-                                            );
-                                        })}
-                                        {addresses.length < 5 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowAddressManager(true)}
-                                                className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-gray-200 hover:border-sai-pink hover:bg-pink-50/30 transition-all group min-h-[100px]"
-                                            >
-                                                <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center mb-2 group-hover:bg-sai-pink group-hover:text-white transition-colors text-gray-400">
-                                                    <span className="text-xl leading-none mb-0.5">+</span>
-                                                </div>
-                                                <span className="text-xs font-semibold text-gray-500 group-hover:text-sai-pink">Add Address</span>
-                                            </button>
-                                        )}
-                                    </>
-                                )}
-                            </div>
+                <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                        <span className="text-sm font-bold text-neutral-700">
+                            Delivery Address (Postcodes: {allowedPostcodes.join(', ')})
+                        </span>
+                        {addresses.length > 0 && (
+                            <button
+                                type="button"
+                                className="text-xs font-semibold text-sai-pink-dark hover:underline"
+                                onClick={() => setShowAddressManager(!showAddressManager)}
+                            >
+                                {showAddressManager ? 'Cancel' : 'Manage Addresses'}
+                            </button>
                         )}
                     </div>
+
+                    {showAddressManager ? (
+                        <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-200">
+                            <AddressManager
+                                addresses={addresses}
+                                onUpdate={() => {
+                                    setShowAddressManager(false);
+                                    onRefresh();
+                                }}
+                                userId={userId}
+                                initialIsAdding={addresses.length === 0}
+                            />
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {addresses.length === 0 ? (
+                                <div className="col-span-full py-8 text-center bg-neutral-50 rounded-xl border-2 border-dashed border-neutral-200">
+                                    <p className="text-neutral-600 text-sm mb-3">No delivery addresses saved.</p>
+                                    <button
+                                        type="button"
+                                        className="min-h-[44px] px-4 py-2 bg-sai-charcoal text-white rounded-lg text-sm font-medium hover:bg-black transition-colors"
+                                        onClick={() => setShowAddressManager(true)}
+                                    >
+                                        Add New Address
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    {addresses.map((addr) => {
+                                        const isSelected = selectedAddress === addr.id;
+                                        const isAllowed = allowedPostcodes.includes(addr.postcode);
+
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={addr.id}
+                                                disabled={!isAllowed}
+                                                onClick={() => setSelectedAddress(addr.id)}
+                                                className={`relative p-4 rounded-xl border-2 transition-colors text-left ${
+                                                    !isAllowed
+                                                        ? 'border-neutral-100 bg-neutral-50 opacity-60 cursor-not-allowed'
+                                                        : isSelected
+                                                          ? 'border-sai-pink-dark bg-sai-pink-light/30'
+                                                          : 'border-neutral-200 bg-white hover:border-neutral-400'
+                                                }`}
+                                            >
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isSelected ? 'bg-sai-pink-dark text-white' : 'bg-neutral-100 text-neutral-600'}`}>
+                                                        {addr.label || 'Home'}
+                                                    </span>
+                                                </div>
+                                                <p className="text-sai-charcoal text-sm font-medium leading-snug mb-1">
+                                                    {addr.address_line1}
+                                                </p>
+                                                <p className="text-neutral-600 text-xs">
+                                                    {addr.postcode} {addr.city}, {addr.state}
+                                                </p>
+                                                {!isAllowed && (
+                                                    <p className="text-[11px] font-medium text-red-600 mt-2">
+                                                        Outside delivery zone
+                                                    </p>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                    {addresses.length < 5 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowAddressManager(true)}
+                                            className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-neutral-200 hover:border-sai-pink-dark hover:bg-sai-pink-light/20 transition-colors min-h-[100px]"
+                                        >
+                                            <span className="text-xl leading-none mb-1 text-neutral-500">+</span>
+                                            <span className="text-xs font-semibold text-neutral-600">Add Address</span>
+                                        </button>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
 
             {deliveryType === 'pickup' && (
-                <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl p-5 mb-6 animate-in fade-in zoom-in-95 duration-300">
+                <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 mb-6">
                     <div className="flex gap-4">
-                        <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-indigo-600 flex-shrink-0">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <div className="w-11 h-11 bg-white rounded-full border border-neutral-200 flex items-center justify-center text-sai-pink-dark flex-shrink-0">
+                            <MapPin className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
                             <h3 className="font-bold text-sai-charcoal mb-1">Pickup Location</h3>
-                            <p className="text-sm text-gray-600 leading-relaxed mb-1">
+                            <p className="text-sm text-neutral-600 leading-relaxed mb-1">
                                 Lot 633, Jalan Tebing, Brickfields,<br />
                                 50470 Kuala Lumpur
                             </p>
-                            <span className="inline-block px-2 py-0.5 bg-white border border-indigo-100 rounded text-xs font-medium text-indigo-600">
+                            <span className="inline-block px-2 py-0.5 bg-white border border-neutral-200 rounded text-xs font-medium text-neutral-700">
                                 Unit 09-08
                             </span>
                         </div>
@@ -196,53 +211,53 @@ export default function DeliveryOptions({
                 </div>
             )}
 
-            <div className="border-t border-gray-100 pt-6 mt-6">
-                <h3 className="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
-                    <svg className="w-4 h-4 text-sai-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <div className="border-t border-neutral-100 pt-6 mt-6">
+                <h3 className="text-sm font-bold text-neutral-700 mb-4 flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-sai-pink-dark" aria-hidden="true" />
                     Schedule {deliveryType === 'pickup' ? 'Pickup' : 'Delivery'}
                 </h3>
 
                 <div className="space-y-6">
                     <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <label htmlFor="schedule-date" className="block text-xs font-semibold text-neutral-600 mb-2">
                             Select Date
                         </label>
                         <input
+                            id="schedule-date"
                             type="date"
+                            required
                             value={deliveryDate}
                             onChange={(e) => setDeliveryDate(e.target.value)}
                             min={minDate}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-sai-pink/20 focus:border-sai-pink focus:bg-white outline-none transition-all cursor-pointer"
+                            className="w-full min-h-[44px] px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark focus:bg-white outline-none transition-all"
                         />
-                        <p className="text-xs text-gray-400 mt-2 ml-1">
-                            * Please schedule at least 24 hours in advance.
+                        <p className="text-xs text-neutral-500 mt-2">
+                            Schedule at least 24 hours in advance.
                         </p>
                     </div>
 
-                    <div className={!deliveryDate ? 'opacity-50 pointer-events-none grayscale' : ''}>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                            Select Time
-                        </label>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    <div className={!deliveryDate ? 'opacity-50 pointer-events-none' : ''}>
+                        <span className="block text-xs font-semibold text-neutral-600 mb-3">
+                            Select Time Slot
+                        </span>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                             {timeSlots.map((time) => (
                                 <button
                                     key={time}
                                     type="button"
                                     onClick={() => setDeliverySlot(time)}
-                                    className={`
-                                        py-2 px-1 rounded-lg text-sm font-medium border transition-all duration-200 text-center
-                                        ${deliverySlot === time
-                                            ? 'bg-sai-pink text-white border-sai-pink shadow-md shadow-pink-200 transform scale-105'
-                                            : 'bg-white text-gray-600 border-gray-200 hover:border-sai-pink/50 hover:bg-pink-50/50'
-                                        }
-                                    `}
+                                    className={`min-h-[44px] py-2 px-2 rounded-lg text-sm font-medium border transition-colors text-center ${
+                                        deliverySlot === time
+                                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
+                                            : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50'
+                                    }`}
                                 >
                                     {time}
                                 </button>
                             ))}
                         </div>
-                        {deliverySlot && (
-                            <p className="text-xs text-sai-pink font-medium mt-3 text-center bg-pink-50 py-2 rounded-lg border border-pink-100">
+                        {deliverySlot && deliveryDate && (
+                            <p className="text-xs text-sai-pink-dark font-medium mt-3 text-center bg-sai-pink-light/50 py-2 rounded-lg border border-sai-pink/30">
                                 Selected: <span className="font-bold">{deliveryDate}</span> at <span className="font-bold">{deliverySlot}</span>
                             </p>
                         )}

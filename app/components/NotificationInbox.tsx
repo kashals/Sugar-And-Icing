@@ -48,24 +48,19 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
     const markAsReadTimeout = useRef<NodeJS.Timeout>(null);
 
     useEffect(() => {
-        // If we remount quickly (e.g. Strict Mode), cancel the pending mark-as-read
         if (markAsReadTimeout.current) {
             clearTimeout(markAsReadTimeout.current);
             markAsReadTimeout.current = null;
         }
 
-        fetchNotifications();
-
-        const handleUpdate = () => fetchNotifications();
+        const handleUpdate = () => { void fetchNotifications(); };
+        void fetchNotifications();
         window.addEventListener('notifications-updated', handleUpdate);
 
         return () => {
             window.removeEventListener('notifications-updated', handleUpdate);
-
-            // Schedule mark as read with a delay.
-            // If the user navigates back or component remounts quickly, we'll cancel this.
             markAsReadTimeout.current = setTimeout(() => {
-                markAllAsRead();
+                void markAllAsRead();
             }, 1000);
         };
     }, [userId]);
@@ -264,10 +259,11 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
 
             {/* Filters */}
             <div className="flex gap-2 text-sm overflow-x-auto pb-2 no-scrollbar">
-                {['all', 'order', 'promo', 'system'].map((f) => (
+                {(['all', 'order', 'promo', 'system'] as const).map((f) => (
                     <button
                         key={f}
-                        onClick={() => setFilter(f as any)}
+                        type="button"
+                        onClick={() => setFilter(f)}
                         className={`
                             px-4 py-2 rounded-full border transition-all whitespace-nowrap capitalize
                             ${filter === f

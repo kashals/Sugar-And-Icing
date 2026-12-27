@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import {
     validateSession,
@@ -10,7 +11,7 @@ import {
     Address,
     SpecialOccasion,
 } from '@/lib/services/authService';
-import { Order, Profile } from '@/types';
+import type { Order, OrderItem } from '@/types';
 
 export type Tab = 'dashboard' | 'edit-profile' | 'settings';
 
@@ -46,11 +47,10 @@ export interface RecentlyViewedItem {
 }
 
 export function useProfile() {
-    const supabase = createClient();
     const router = useRouter();
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isLoadingData, setIsLoadingData] = useState(false);
-    const [user, setUser] = useState<any>(null);
+    const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [activeTab, setActiveTab] = useState<Tab>('dashboard');
@@ -75,128 +75,26 @@ export function useProfile() {
         notification_preferences: {
             order_updates: true,
             marketing: false,
-            reminders: true
-        }
+            reminders: true,
+        },
     });
 
-    useEffect(() => {
-        initializeProfile();
-    }, []);
-
-    useEffect(() => {
-        if (user?.id) {
-            loadRecentlyViewed();
-            loadOrders();
-
-            loadOrders();
-
-            const channel = supabase
-                .channel('orders-channel')
-                .on(
-                    'postgres_changes',
-                    {
-                        event: '*',
-                        schema: 'public',
-                        table: 'orders',
-                        filter: `user_id=eq.${user.id}`
-                    },
-                    (payload) => {
-                        loadOrders();
-                    }
-                )
-            const isBrowser = typeof window !== 'undefined';
-            const hasWebSocket = isBrowser && typeof window.WebSocket !== 'undefined';
-
-            if (isBrowser && hasWebSocket) {
-                try {
-                    channel.subscribe((status) => {
-                        if (status === 'SUBSCRIBED') {
-                            // console.log('Ready to receive profile updates');
-                        }
-                    });
-                } catch (error: any) {
-                    if (error.message?.includes('WebSocket')) {
-                        console.warn('Realtime connection failed (WebSocket not available). Live updates disabled.');
-                    } else {
-                        console.error('Realtime subscription error:', error);
-                    }
-                }
-            } else {
-                console.warn('Realtime subscription skipped: WebSocket not supported');
-            }
-
-            const handleProfileUpdate = () => initializeProfile(true);
-            window.addEventListener('profile-updated', handleProfileUpdate);
-
-            return () => {
-                supabase.removeChannel(channel);
-                window.removeEventListener('profile-updated', handleProfileUpdate);
-            };
-        }
-    }, [user?.id]);
-
-    async function loadOrders() {
-        try {
-            if (!user) return;
-
-            // Only show loading state if we don't have orders yet (initial load)
-            if (orders.length === 0) setIsLoadingOrders(true);
-
-            const { data, count, error } = await supabase
-                .from('orders')
-                .select('*, order_items(*, products(name, image_url, gallery_images))', { count: 'exact' })
-                .eq('user_id', user.id)
-                .order('updated_at', { ascending: false, nullsFirst: false })
-                .order('created_at', { ascending: false });
-
-            if (error) throw error;
-
-            const formattedOrders: Order[] = (data || []).map((order: any) => ({
-                ...order,
-                items_count: order.order_items?.reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0) || 0
-            }));
-
-            setOrders(formattedOrders);
-            setTotalOrders(count || 0);
-        } catch (error) {
-            console.error('Failed to load orders:', error);
-        } finally {
-            setIsLoadingOrders(false);
-        }
-    }
-    // ... rest of the file stays the same
-    useEffect(() => {
-        // Populate form when either profile or auth user metadata becomes available.
-        if (profile || user) {
-            populateFormData(profile || null);
-        }
-    }, [profile, user]);
-
-    useEffect(() => {
-        if (status) {
-            const timer = setTimeout(() => {
-                setStatus(null);
-            }, 3000);
-            return () => clearTimeout(timer);
-        }
-    }, [status]);
-
-    async function initializeProfile(background = false) {
+    const initializeProfile = useCallback(async (background = false) => {
         try {
             if (!background) setIsCheckingAuth(true);
 
             const session = await validateSession();
 
             if (!session) {
-                // Only redirect if NOT a background refresh
-                // (Though if session is gone, we should handle it)
                 if (!background) router.push('/login');
-                setIsLoadingOrders(false); // Stop loading if no session
+                setIsLoadingOrders(false);
                 return;
             }
 
-            if (!background) setIsCheckingAuth(false);
-            if (!background) setIsLoadingData(true);
+            if (!background) {
+                setIsCheckingAuth(false);
+                setIsLoadingData(true);
+            }
 
             setUser(session.user);
 
@@ -206,74 +104,169 @@ export function useProfile() {
             setAddresses(addressesData);
             setOccasions(occasionsData);
 
-            // check for upcoming occasions and create reminders
-            if (occasionsData && occasionsData.length > 0 && session) {
+            if (occasionsData.length > 0) {
                 const { checkAndCreateOccasionReminders } = await import('@/lib/services/notificationService');
                 await checkAndCreateOccasionReminders(session.user.id, occasionsData);
             }
-        } catch (error: any) {
-            console.error('Profile initialization failed:', error);
+        } catch (error) {
+            console.error('Profile initialization failed:', error instanceof Error ? error.message : 'unknown');
         } finally {
             if (!background) {
                 setIsCheckingAuth(false);
                 setIsLoadingData(false);
             }
         }
-    }
+    }, [router]);
 
-    async function loadRecentlyViewed() {
+    const loadOrdersForUser = useCallback(async (userId: string) => {
         try {
-            if (!user) return;
+            const supabase = createClient();
+            const { data, count, error } = await supabase
+                .from('orders')
+                .select('*, order_items(*, products(id, name, image_url, gallery_images, product_type, description))', { count: 'exact' })
+                .eq('user_id', userId)
+                .order('updated_at', { ascending: false, nullsFirst: false })
+                .order('created_at', { ascending: false });
 
+            if (error) throw error;
+
+            const formattedOrders: Order[] = (data ?? []).map((row) => {
+                const rawItems = (row.order_items ?? []) as unknown as OrderItem[];
+                return {
+                    id: row.id,
+                    user_id: row.user_id,
+                    status: row.status,
+                    total_amount: Number(row.total_amount) || 0,
+                    payment_method: row.payment_method,
+                    delivery_type: row.delivery_type,
+                    delivery_address_snapshot: row.delivery_address_snapshot as Record<string, unknown> | null,
+                    delivery_date: row.delivery_date,
+                    delivery_slot: row.delivery_slot,
+                    receipt_url: row.receipt_url,
+                    created_at: row.created_at ?? new Date().toISOString(),
+                    updated_at: row.updated_at,
+                    order_items: rawItems,
+                    items_count: rawItems.reduce((sum, item) => sum + (item.quantity || 0), 0),
+                };
+            });
+
+            setOrders(formattedOrders);
+            setTotalOrders(count ?? formattedOrders.length);
+        } catch (error) {
+            console.error('Failed to load orders:', error instanceof Error ? error.message : 'unknown');
+        } finally {
+            setIsLoadingOrders(false);
+        }
+    }, []);
+
+    const loadRecentlyViewedForUser = useCallback(async (userId: string) => {
+        try {
             const { getRecentlyViewed } = await import('@/lib/services/recentlyViewedService');
-            const data = await getRecentlyViewed(user.id, 10);
+            const data = await getRecentlyViewed(userId, 10);
 
-            const formatted: RecentlyViewedItem[] = data.map((item: any) => ({
+            const formatted: RecentlyViewedItem[] = data.map((item) => ({
                 id: item.product_id,
-                name: item.products?.name || 'Unknown Product',
-                image_url: item.products?.image_url || '',
-                price: item.products?.base_price || 0,
+                name: item.products?.name ?? 'Unknown Product',
+                image_url: item.products?.image_url ?? '',
+                price: item.products?.base_price ?? 0,
                 viewed_at: item.viewed_at,
-                slug: item.products?.id
+                slug: item.products?.id ?? item.product_id,
             }));
 
             setRecentlyViewed(formatted);
-        } catch (error) {
-            console.error('[Recently Viewed] Load error:', error);
+        } catch {
+            // Non-critical section
         }
-    }
+    }, []);
 
-    function populateFormData(profileData: UserProfile | null) {
-        const meta = user?.user_metadata || {};
+    const populateFormData = useCallback((profileData: UserProfile | null, authUser: User | null) => {
+        const meta = (authUser?.user_metadata ?? {}) as Record<string, unknown>;
+        const str = (key: string) => (typeof meta[key] === 'string' ? meta[key] : '');
         setFormData({
-            username: profileData?.username || meta.username || '',
-            first_name: (profileData?.first_name && profileData.first_name.length > 0)
-                ? profileData.first_name
-                : (meta.first_name || meta.display_name || (user?.email?.split('@')[0] ?? '')),
-            last_name: profileData?.last_name || '',
-            phone: profileData?.phone || meta.phone || '',
-            dob: profileData?.dob || '',
+            username: profileData?.username || str('username'),
+            first_name:
+                profileData?.first_name && profileData.first_name.length > 0
+                    ? profileData.first_name
+                    : str('first_name') || str('display_name') || (authUser?.email?.split('@')[0] ?? ''),
+            last_name: profileData?.last_name ?? '',
+            phone: profileData?.phone || str('phone'),
+            dob: profileData?.dob ?? '',
             preferred_contact_method: profileData?.preferred_contact_method || 'whatsapp',
-            favorite_flavors: profileData?.favorite_flavors || [],
-            favorite_frosting: profileData?.favorite_frosting || '',
-            dietary_restrictions: profileData?.dietary_restrictions || [],
-            notification_preferences: profileData?.notification_preferences || {
+            favorite_flavors: profileData?.favorite_flavors ?? [],
+            favorite_frosting: profileData?.favorite_frosting ?? '',
+            dietary_restrictions: profileData?.dietary_restrictions ?? [],
+            notification_preferences: profileData?.notification_preferences ?? {
                 order_updates: true,
                 marketing: false,
-                reminders: true
-            }
+                reminders: true,
+            },
         });
-    }
+    }, []);
+
+    useEffect(() => {
+        void initializeProfile();
+    }, [initializeProfile]);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        const userId = user.id;
+        const supabase = createClient();
+
+        void loadRecentlyViewedForUser(userId);
+        void loadOrdersForUser(userId);
+
+        const channel = supabase
+            .channel(`orders-channel-${userId}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'orders',
+                    filter: `user_id=eq.${userId}`,
+                },
+                () => {
+                    void loadOrdersForUser(userId);
+                }
+            );
+
+        if (typeof window !== 'undefined' && typeof window.WebSocket !== 'undefined') {
+            channel.subscribe();
+        }
+
+        const handleProfileUpdate = () => {
+            void initializeProfile(true);
+        };
+        window.addEventListener('profile-updated', handleProfileUpdate);
+
+        return () => {
+            void supabase.removeChannel(channel);
+            window.removeEventListener('profile-updated', handleProfileUpdate);
+        };
+    }, [user?.id, initializeProfile, loadOrdersForUser, loadRecentlyViewedForUser]);
+
+    useEffect(() => {
+        if (profile || user) {
+            populateFormData(profile, user);
+        }
+    }, [profile, user, populateFormData]);
+
+    useEffect(() => {
+        if (!status) return;
+        const timer = setTimeout(() => setStatus(null), 3000);
+        return () => clearTimeout(timer);
+    }, [status]);
 
     function handleReset() {
         if (profile) {
-            populateFormData(profile);
+            populateFormData(profile, user);
             setStatus(null);
         }
     }
 
     async function handleUpdateProfile(e: React.FormEvent) {
         e.preventDefault();
+        if (!user) return;
         setIsUpdating(true);
         setStatus(null);
 
@@ -291,14 +284,13 @@ export function useProfile() {
             setAddresses(updatedAddresses);
             setOccasions(updatedOccasions);
 
-            setStatus({ type: 'success', message: 'Profile updated successfully!' });
-        } catch (error: any) {
-            console.error('Profile update failed:', error);
-            const msg = error.message?.includes('date')
-                ? 'Invalid date format provided.'
-                : 'Failed to update profile. Please try again.';
-
-            setStatus({ type: 'error', message: msg });
+            setStatus({ type: 'success', message: 'Profile updated successfully.' });
+        } catch (error) {
+            const message =
+                error instanceof Error && error.message.includes('date')
+                    ? 'Invalid date format provided.'
+                    : 'Failed to update profile. Please try again.';
+            setStatus({ type: 'error', message });
         } finally {
             setIsUpdating(false);
         }
@@ -308,8 +300,8 @@ export function useProfile() {
         try {
             await signOut();
             router.push('/login');
-        } catch (error) {
-            console.error('Sign out failed:', error);
+        } catch {
+            setStatus({ type: 'error', message: 'Unable to sign out. Please try again.' });
         }
     }
 
@@ -335,6 +327,6 @@ export function useProfile() {
         handleReset,
         handleSignOut,
         initializeProfile,
-        router
+        router,
     };
 }

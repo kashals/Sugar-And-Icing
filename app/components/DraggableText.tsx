@@ -9,7 +9,8 @@ export default function DraggableText() {
         const container = containerRef.current;
         if (!container) return;
 
-        const letters = container.querySelectorAll('.draggable-letter');
+        const cleanups: Array<() => void> = [];
+        const letters = container.querySelectorAll<HTMLElement>('.draggable-letter');
 
         letters.forEach((letter) => {
             let isDragging = false;
@@ -23,44 +24,44 @@ export default function DraggableText() {
             const dragStart = (e: MouseEvent) => {
                 initialX = e.clientX - xOffset;
                 initialY = e.clientY - yOffset;
-
                 if (e.target === letter) {
                     isDragging = true;
-                    (letter as HTMLElement).style.cursor = 'grabbing';
+                    letter.style.cursor = 'grabbing';
                 }
             };
 
             const dragEnd = () => {
+                if (!isDragging) return;
                 initialX = currentX;
                 initialY = currentY;
                 isDragging = false;
-                (letter as HTMLElement).style.cursor = 'grab';
+                letter.style.cursor = 'grab';
             };
 
             const drag = (e: MouseEvent) => {
-                if (isDragging) {
-                    e.preventDefault();
-
-                    currentX = e.clientX - initialX;
-                    currentY = e.clientY - initialY;
-
-                    xOffset = currentX;
-                    yOffset = currentY;
-
-                    (letter as HTMLElement).style.transform = `translate(${currentX}px, ${currentY}px)`;
-                }
+                if (!isDragging) return;
+                e.preventDefault();
+                currentX = e.clientX - initialX;
+                currentY = e.clientY - initialY;
+                xOffset = currentX;
+                yOffset = currentY;
+                letter.style.transform = `translate(${currentX}px, ${currentY}px)`;
             };
 
-            letter.addEventListener('mousedown', dragStart as EventListener);
+            letter.addEventListener('mousedown', dragStart);
             document.addEventListener('mouseup', dragEnd);
-            document.addEventListener('mousemove', drag as EventListener);
+            document.addEventListener('mousemove', drag);
 
-            return () => {
-                letter.removeEventListener('mousedown', dragStart as EventListener);
+            cleanups.push(() => {
+                letter.removeEventListener('mousedown', dragStart);
                 document.removeEventListener('mouseup', dragEnd);
-                document.removeEventListener('mousemove', drag as EventListener);
-            };
+                document.removeEventListener('mousemove', drag);
+            });
         });
+
+        return () => {
+            cleanups.forEach((fn) => fn());
+        };
     }, []);
 
     const text = 'Sugar And Icing';
@@ -68,24 +69,30 @@ export default function DraggableText() {
 
     return (
         <div ref={containerRef} className="select-none">
-            <h1 className="font-serif text-6xl md:text-7xl font-normal leading-[1.1] mb-4 text-sai-charcoal">
+            <h1
+                aria-label={text}
+                className="font-serif text-6xl md:text-7xl font-normal leading-[1.1] mb-4 text-sai-charcoal"
+            >
                 {text.split('').map((char, index) => (
                     <span
                         key={index}
-                        className="draggable-letter inline-block cursor-grab hover:text-sai-pink transition-colors"
-                        style={{ display: 'inline-block' }}
+                        aria-hidden="true"
+                        className="draggable-letter inline-block cursor-grab hover:text-sai-pink-dark transition-colors"
                     >
                         {char === ' ' ? '\u00A0' : char}
                     </span>
                 ))}
             </h1>
 
-            <h2 className="font-serif text-5xl md:text-6xl font-normal leading-[1.1] mb-8 text-sai-charcoal">
+            <h2
+                aria-label={subtitle}
+                className="font-serif text-5xl md:text-6xl font-normal leading-[1.1] mb-8 text-sai-charcoal"
+            >
                 {subtitle.split('').map((char, index) => (
                     <span
                         key={index}
-                        className="draggable-letter inline-block cursor-grab hover:text-sai-pink transition-colors"
-                        style={{ display: 'inline-block' }}
+                        aria-hidden="true"
+                        className="draggable-letter inline-block cursor-grab hover:text-sai-pink-dark transition-colors"
                     >
                         {char === ' ' ? '\u00A0' : char}
                     </span>

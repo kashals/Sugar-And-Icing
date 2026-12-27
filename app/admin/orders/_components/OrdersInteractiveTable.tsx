@@ -1,192 +1,155 @@
-"use client";
+'use client';
 
-import React, { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { format } from "date-fns";
-import { ChevronRight, Check, ArrowUpDown, Truck, ShoppingBag, Filter, Edit, Trash2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import AlertModal from "@/app/components/AlertModal";
-import { formatCurrency } from "@/lib/utils";
-import { ExcelExportButton } from "../../_components/ExcelExportButton";
-import SharedSearchBar from "@/app/components/ui/SharedSearchBar";
-import SharedFilterDropdown from "@/app/components/ui/SharedFilterDropdown";
-import SharedPagination from "@/app/components/ui/SharedPagination";
-import SharedTableCheckbox from "@/app/components/ui/SharedTableCheckbox";
+import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
+import { Eye, Trash2, ShoppingBag, Plus, AlertCircle } from 'lucide-react';
+import { formatCurrency, getInitials } from '@/lib/utils';
+import { getOrderStatusLabel, getOrderStatusBadgeClass } from '@/lib/pricing';
+import { bulkUpdateOrderStatus, deleteOrder } from '../_actions';
+import { ExcelExportButton } from '../../_components/ExcelExportButton';
+import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
+import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
+import SharedPagination from '@/app/components/ui/SharedPagination';
+import SharedTableCheckbox from '@/app/components/ui/SharedTableCheckbox';
+import AlertModal from '@/app/components/AlertModal';
 
-type OrderRow = {
+export interface OrderProfile {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    username: string | null;
+    avatar_url: string | null;
+}
+
+export interface OrderRow {
     id: string;
     status: string;
     total_amount: number;
     created_at: string;
-    delivery_type?: string;
-    delivery_date?: string;
-    profiles: any;
-    item_count?: number;
-};
-
-interface OrdersInteractiveTableProps {
-    orders: OrderRow[];
+    delivery_type: string | null;
+    delivery_date: string | null;
+    delivery_slot: string | null;
+    item_count: number;
+    profiles: OrderProfile | null;
 }
 
-const STATUS_OPTIONS = [
-    { label: "All Statuses", value: "All" },
-    { label: "Pending Payment", value: "pending_payment" },
-    { label: "Paid", value: "paid" },
-    { label: "Preparing", value: "preparing" },
-    { label: "Ready to Pickup", value: "ready_to_pickup" },
-    { label: "Completed", value: "completed" },
-    { label: "Cancelled", value: "cancelled" },
-    { label: "Refunded", value: "refunded" },
-    { label: "Pending", value: "pending" },
-    { label: "Processing", value: "processing" },
-    { label: "Delivered", value: "delivered" },
-];
-
-const DELIVERY_OPTIONS = [
-    { label: "All Types", value: "All" },
-    { label: "Pickup", value: "pickup" },
-    { label: "Delivery", value: "delivery" },
-];
-
-const SORT_OPTIONS = [
-    { label: "Newest First", value: "created_at_desc" },
-    { label: "Delivery Date (Soonest)", value: "delivery_date_asc" },
-    { label: "Total: High to Low", value: "total_desc" },
-];
-
-const avatarColors = [
-    "bg-pink-100 text-pink-600",
-    "bg-purple-100 text-purple-600",
-    "bg-blue-100 text-blue-600",
-    "bg-green-100 text-green-600",
-    "bg-orange-100 text-orange-600",
-];
-
-function getInitials(firstName: string, lastName: string, email: string) {
-    if (firstName && lastName) return `${firstName[0]}${lastName[0]}`.toUpperCase();
-    if (firstName) return firstName.slice(0, 2).toUpperCase();
-    if (email) return email.slice(0, 2).toUpperCase();
-    return "??";
-}
-
-function getStatusStyle(status: string) {
-    switch (status.toLowerCase()) {
-        case "pending": return "bg-orange-50 text-orange-600 border border-orange-200";
-        case "pending_payment": return "bg-yellow-50 text-yellow-700 border border-yellow-200";
-        case "paid": return "bg-green-50 text-green-600 border border-green-200";
-        case "preparing": return "bg-blue-50 text-blue-600 border border-blue-200";
-        case "ready_to_pickup": return "bg-amber-50 text-amber-700 border border-amber-200";
-        case "completed": return "bg-emerald-50 text-emerald-600 border border-emerald-200";
-        case "cancelled": return "bg-neutral-100 text-neutral-500 border border-neutral-200";
-        case "refunded": return "bg-red-50 text-red-500 border border-red-200";
-        case "processing": return "bg-blue-50 text-blue-600 border border-blue-200";
-        case "delivered": return "bg-green-50 text-green-600 border border-green-200";
-        default: return "bg-neutral-50 text-neutral-600 border border-neutral-200";
-    }
-}
-
-function getStatusLabel(status: string) {
-    const labels: Record<string, string> = {
-        pending: "Pending",
-        pending_payment: "Payment Pending",
-        paid: "Paid",
-        preparing: "Preparing",
-        ready_to_pickup: "Ready to Pickup",
-        completed: "Completed",
-        cancelled: "Cancelled",
-        refunded: "Refunded",
-        processing: "Processing",
-        delivered: "Delivered",
-        shipped: "Shipped",
-    };
-    return labels[status.toLowerCase()] ?? status.replace(/_/g, " ");
-}
-
-export function OrdersInteractiveTable({ orders }: OrdersInteractiveTableProps) {
-    const [searchQuery, setSearchQuery] = useState("");
-    const [statusFilter, setStatusFilter] = useState("All");
-    const [deliveryFilter, setDeliveryFilter] = useState("All");
-    const [sortOption, setSortOption] = useState("created_at_desc");
+export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
+    const router = useRouter();
+    const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('All');
+    const [fulfillmentFilter, setFulfillmentFilter] = useState('All');
+    const [sortOption, setSortOption] = useState('newest');
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [currentPage, setCurrentPage] = useState(1);
-    const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
-    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<OrderRow | null>(null);
+    const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
+
     const itemsPerPage = 10;
-    const router = useRouter();
-    const supabase = createClient();
 
-    const handleDeleteConfirm = async () => {
-        if (!deleteOrderId) return;
-        setIsDeleting(true);
-        // Clean up connected order items first if cascade delete isn't set
-        await supabase.from("order_items").delete().eq("order_id", deleteOrderId);
-        const { error } = await supabase.from("orders").delete().eq("id", deleteOrderId);
-        setIsDeleting(false);
-        setDeleteOrderId(null);
-        if (error) {
-            alert("Failed to delete order: " + error.message);
-        } else {
-            router.refresh();
-        }
-    };
-
-    // Filter + Search + Sort
-    const filteredOrders = useMemo(() => {
-        let result = orders.filter((order) => {
-            const profile = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
-            const firstName = (profile?.first_name || "").toLowerCase();
-            const lastName = (profile?.last_name || "").toLowerCase();
-            const email = (profile?.email || "").toLowerCase();
-            const username = (profile?.username || "").toLowerCase();
-            const q = searchQuery.toLowerCase().trim();
-
-            const matchesSearch =
-                !q ||
-                order.id.toLowerCase().includes(q) ||
-                firstName.includes(q) ||
-                lastName.includes(q) ||
-                `${firstName} ${lastName}`.includes(q) ||
-                email.includes(q) ||
-                username.includes(q);
-
-            const matchesStatus = statusFilter === "All" || order.status === statusFilter;
-
-            const deliveryType = (order.delivery_type || "").toLowerCase();
-            const matchesDelivery =
-                deliveryFilter === "All" ||
-                (deliveryFilter === "pickup" && (deliveryType === "pickup" || deliveryType === "self_pickup")) ||
-                (deliveryFilter === "delivery" && deliveryType === "delivery");
-
-            return matchesSearch && matchesStatus && matchesDelivery;
-        });
-
-        // Sort
-        result = [...result].sort((a, b) => {
-            if (sortOption === "created_at_desc") {
-                return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-            }
-            if (sortOption === "delivery_date_asc") {
-                const aDate = a.delivery_date ? new Date(a.delivery_date).getTime() : Infinity;
-                const bDate = b.delivery_date ? new Date(b.delivery_date).getTime() : Infinity;
-                return aDate - bDate;
-            }
-            if (sortOption === "total_desc") {
-                return (b.total_amount || 0) - (a.total_amount || 0);
-            }
-            return 0;
-        });
-
-        return result;
-    }, [orders, searchQuery, statusFilter, deliveryFilter, sortOption]);
-
-    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
-    const paginatedOrders = useMemo(
-        () => filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
-        [filteredOrders, currentPage]
+    const visibleOrders = useMemo(
+        () => orders.filter((o) => !deletedIds.has(o.id)),
+        [orders, deletedIds]
     );
 
-    useEffect(() => { setCurrentPage(1); }, [searchQuery, statusFilter, deliveryFilter, sortOption]);
+    const filteredOrders = useMemo(() => {
+        const searchLower = searchQuery.toLowerCase();
+        const filtered = visibleOrders.filter((order) => {
+            const p = order.profiles;
+            const customerName = p ? `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() : 'Guest';
+            const matchesSearch =
+                order.id.toLowerCase().includes(searchLower) ||
+                customerName.toLowerCase().includes(searchLower) ||
+                (p?.username ?? '').toLowerCase().includes(searchLower) ||
+                (p?.email ?? '').toLowerCase().includes(searchLower);
+
+            const matchesStatus = statusFilter === 'All' || order.status.toLowerCase() === statusFilter.toLowerCase();
+            const dType = (order.delivery_type ?? '').toLowerCase();
+            const matchesFulfillment =
+                fulfillmentFilter === 'All' ||
+                (fulfillmentFilter === 'delivery' && dType === 'delivery') ||
+                (fulfillmentFilter === 'pickup' && dType === 'pickup');
+
+            return matchesSearch && matchesStatus && matchesFulfillment;
+        });
+
+        return [...filtered].sort((a, b) => {
+            if (sortOption === 'amount_desc') return Number(b.total_amount) - Number(a.total_amount);
+            if (sortOption === 'amount_asc') return Number(a.total_amount) - Number(b.total_amount);
+            if (sortOption === 'oldest') return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+    }, [visibleOrders, searchQuery, statusFilter, fulfillmentFilter, sortOption]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredOrders.length / itemsPerPage));
+    const safePage = Math.min(currentPage, totalPages);
+    const paginatedOrders = useMemo(
+        () => filteredOrders.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage),
+        [filteredOrders, safePage]
+    );
+
+    const exportSource = useMemo(
+        () => (selectedIds.size > 0 ? filteredOrders.filter((o) => selectedIds.has(o.id)) : filteredOrders),
+        [filteredOrders, selectedIds]
+    );
+
+    const exportData = useMemo(
+        () =>
+            exportSource.map((o) => ({
+                ID: o.id,
+                Customer: o.profiles ? `${o.profiles.first_name ?? ''} ${o.profiles.last_name ?? ''}`.trim() : 'Guest',
+                Email: o.profiles?.email ?? '',
+                Status: getOrderStatusLabel(o.status),
+                Fulfillment: o.delivery_type ?? 'N/A',
+                Schedule: o.delivery_date ? `${format(new Date(o.delivery_date), 'yyyy-MM-dd')} ${o.delivery_slot ?? ''}`.trim() : '',
+                Items: o.item_count,
+                Total: Number(o.total_amount),
+                Date: o.created_at,
+            })),
+        [exportSource]
+    );
+
+    const handleDeleteConfirm = async (): Promise<boolean> => {
+        if (!deleteTarget) return true;
+        setFeedback(null);
+        const result = await deleteOrder(deleteTarget.id);
+        if (result?.error) {
+            setFeedback({ type: 'error', message: result.error });
+            return true;
+        }
+        setDeletedIds((prev) => new Set(prev).add(deleteTarget.id));
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(deleteTarget.id);
+            return next;
+        });
+        setDeleteTarget(null);
+        router.refresh();
+        return true;
+    };
+
+    const handleBulkStatus = async (status: string) => {
+        if (selectedIds.size === 0) return;
+        setBulkBusy(true);
+        setFeedback(null);
+        const res = await bulkUpdateOrderStatus(Array.from(selectedIds), status);
+        if (res.error) {
+            setFeedback({ type: 'error', message: res.error });
+        } else {
+            setFeedback({
+                type: 'success',
+                message: `Updated ${res.updated ?? 0} order(s)${res.skipped ? `, skipped ${res.skipped} due to status transition rules.` : '.'}`,
+            });
+            setSelectedIds(new Set());
+            router.refresh();
+        }
+        setBulkBusy(false);
+    };
 
     const toggleSelectAll = () => {
         if (selectedIds.size === paginatedOrders.length && paginatedOrders.length > 0) {
@@ -197,243 +160,262 @@ export function OrdersInteractiveTable({ orders }: OrdersInteractiveTableProps) 
     };
 
     const toggleSelect = (id: string) => {
-        const next = new Set(selectedIds);
-        if (next.has(id)) next.delete(id); else next.add(id);
-        setSelectedIds(next);
-    };
-
-    const exportData = useMemo(() => {
-        return filteredOrders.map((order) => {
-            const profile = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
-            const customerName = profile
-                ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() || profile.email
-                : "Guest";
-            return {
-                OrderID: order.id,
-                Customer: customerName,
-                Created: order.created_at,
-                DeliveryType: order.delivery_type || "",
-                DeliveryDate: order.delivery_date || "",
-                Items: order.item_count || 0,
-                TotalAmount: order.total_amount,
-                Status: order.status,
-            };
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
         });
-    }, [filteredOrders]);
+    };
 
     return (
         <>
-            {/* Filter / Search Bar */}
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col gap-3">
-                <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-                    <div className="flex-1">
-                        <SharedSearchBar
-                            searchQuery={searchQuery}
-                            setSearchQuery={setSearchQuery}
-                            placeholder="Search by order ID, name, email, username…"
-                        />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {/* Status filter */}
-                        <SharedFilterDropdown
-                            options={STATUS_OPTIONS}
-                            activeValue={statusFilter}
-                            onFilterChange={setStatusFilter}
-                            triggerLabel={STATUS_OPTIONS.find(o => o.value === statusFilter)?.label || "Status"}
-                            triggerIcon={<Filter className="w-4 h-4 text-gray-500" />}
-                        />
-                        {/* Delivery type filter */}
-                        <SharedFilterDropdown
-                            options={DELIVERY_OPTIONS}
-                            activeValue={deliveryFilter}
-                            onFilterChange={setDeliveryFilter}
-                            triggerLabel={DELIVERY_OPTIONS.find(o => o.value === deliveryFilter)?.label || "Delivery Type"}
-                            triggerIcon={<Truck className="w-4 h-4 text-gray-500" />}
-                        />
-                        {/* Sort */}
-                        <SharedFilterDropdown
-                            options={SORT_OPTIONS}
-                            activeValue={sortOption}
-                            onFilterChange={setSortOption}
-                            triggerLabel={SORT_OPTIONS.find(o => o.value === sortOption)?.label || "Sort"}
-                            triggerIcon={<ArrowUpDown className="w-4 h-4 text-gray-500" />}
-                        />
-                        <ExcelExportButton
-                            data={exportData}
-                            columns={[
-                                { header: "Order ID", key: "OrderID", width: 36, type: "text" },
-                                { header: "Customer", key: "Customer", width: 28, type: "text" },
-                                { header: "Created", key: "Created", width: 20, type: "date" },
-                                { header: "Delivery Type", key: "DeliveryType", width: 16, type: "text" },
-                                { header: "Delivery Date", key: "DeliveryDate", width: 20, type: "date" },
-                                { header: "Items", key: "Items", width: 10, type: "number" },
-                                { header: "Total", key: "TotalAmount", width: 15, type: "currency" },
-                                { header: "Status", key: "Status", width: 18, type: "text" },
-                            ]}
-                            filename="Orders_Export"
-                            sheetName="Orders"
-                        />
-                    </div>
+            {feedback && (
+                <div
+                    role="alert"
+                    className={`mb-4 p-4 rounded-xl border flex items-start gap-2.5 text-sm ${
+                        feedback.type === 'error'
+                            ? 'bg-red-50 border-red-200 text-red-800'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span className="flex-1">{feedback.message}</span>
+                    <button type="button" onClick={() => setFeedback(null)} className="text-xs font-semibold hover:underline">
+                        Dismiss
+                    </button>
+                </div>
+            )}
+
+            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-4">
+                <SharedSearchBar
+                    searchQuery={searchQuery}
+                    setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
+                    placeholder="Search order ID, name, or email..."
+                    className="w-full xl:w-72 flex-shrink-0"
+                />
+
+                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+                    <SharedFilterDropdown
+                        options={[
+                            { label: 'All Statuses', value: 'All' },
+                            { label: 'To Pay', value: 'pending_payment' },
+                            { label: 'Paid', value: 'paid' },
+                            { label: 'Preparing', value: 'preparing' },
+                            { label: 'Ready to Pickup', value: 'ready_to_pickup' },
+                            { label: 'Out for Delivery', value: 'out_for_delivery' },
+                            { label: 'Delivered', value: 'delivered' },
+                            { label: 'Completed', value: 'completed' },
+                            { label: 'Cancelled', value: 'cancelled' },
+                            { label: 'Refunded', value: 'refunded' },
+                        ]}
+                        activeValue={statusFilter}
+                        onFilterChange={(v) => { setStatusFilter(v); setCurrentPage(1); }}
+                    />
+                    <SharedFilterDropdown
+                        options={[
+                            { label: 'All Types', value: 'All' },
+                            { label: 'Delivery', value: 'delivery' },
+                            { label: 'Pickup', value: 'pickup' },
+                        ]}
+                        activeValue={fulfillmentFilter}
+                        onFilterChange={(v) => { setFulfillmentFilter(v); setCurrentPage(1); }}
+                    />
+                    <SharedFilterDropdown
+                        options={[
+                            { label: 'Newest First', value: 'newest' },
+                            { label: 'Oldest First', value: 'oldest' },
+                            { label: 'Highest Total', value: 'amount_desc' },
+                            { label: 'Lowest Total', value: 'amount_asc' },
+                        ]}
+                        activeValue={sortOption}
+                        onFilterChange={(v) => { setSortOption(v); setCurrentPage(1); }}
+                    />
+                    <ExcelExportButton
+                        data={exportData}
+                        columns={[
+                            { header: 'Order ID', key: 'ID', width: 38, type: 'text' },
+                            { header: 'Customer', key: 'Customer', width: 22, type: 'text' },
+                            { header: 'Email', key: 'Email', width: 26, type: 'text' },
+                            { header: 'Status', key: 'Status', width: 16, type: 'text' },
+                            { header: 'Fulfillment', key: 'Fulfillment', width: 14, type: 'text' },
+                            { header: 'Schedule', key: 'Schedule', width: 22, type: 'text' },
+                            { header: 'Items', key: 'Items', width: 8, type: 'number' },
+                            { header: 'Total', key: 'Total', width: 14, type: 'currency' },
+                            { header: 'Order Date', key: 'Date', width: 20, type: 'date' },
+                        ]}
+                        filename="Orders_Export"
+                        sheetName="Orders"
+                        buttonLabel={selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Export'}
+                    />
+                    <Link
+                        href="/admin/orders/new"
+                        className="inline-flex items-center justify-center gap-2 px-5 bg-sai-charcoal rounded-xl text-sm font-semibold text-white hover:bg-black transition-colors h-[42px] whitespace-nowrap"
+                    >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        New Order
+                    </Link>
                 </div>
             </div>
 
-            {/* Table */}
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden mt-4">
+            {selectedIds.size > 0 && (
+                <div className="mb-4 px-4 py-3 rounded-xl bg-sai-pink-light/50 border border-sai-pink/40 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-sai-charcoal">
+                        {selectedIds.size} order(s) selected
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            disabled={bulkBusy}
+                            onClick={() => void handleBulkStatus('preparing')}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                            Mark Preparing
+                        </button>
+                        <button
+                            type="button"
+                            disabled={bulkBusy}
+                            onClick={() => void handleBulkStatus('ready_to_pickup')}
+                            className="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 disabled:opacity-50"
+                        >
+                            Ready to Pickup
+                        </button>
+                        <button
+                            type="button"
+                            disabled={bulkBusy}
+                            onClick={() => void handleBulkStatus('completed')}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                            Mark Completed
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setSelectedIds(new Set())}
+                            className="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-semibold"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-neutral-100">
-                                <th className="py-5 px-6 w-12 text-center">
-                                    <div
+                            <tr className="border-b border-neutral-100 bg-neutral-50/50">
+                                <th className="py-4 px-5 w-12 text-center">
+                                    <SharedTableCheckbox
+                                        checked={selectedIds.size === paginatedOrders.length && paginatedOrders.length > 0}
                                         onClick={toggleSelectAll}
-                                        className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer mx-auto transition-colors ${selectedIds.size === paginatedOrders.length && paginatedOrders.length > 0
-                                            ? "bg-sai-pink border-sai-pink text-white"
-                                            : "border-neutral-300 bg-white hover:border-sai-pink"
-                                            }`}
-                                    >
-                                        {selectedIds.size === paginatedOrders.length && paginatedOrders.length > 0 && <Check className="w-3 h-3" />}
-                                    </div>
+                                    />
                                 </th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Order ID</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Customer</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Placed On</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Type</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Delivery Date</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap text-center">Items</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap">Total</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap text-center">Status</th>
-                                <th className="py-5 px-6 text-[11px] font-bold text-sai-gray uppercase tracking-widest whitespace-nowrap text-right">Actions</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Order</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Customer</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Status</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Fulfillment</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Schedule</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-right">Total</th>
+                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {paginatedOrders.map((order, index) => {
-                                const profile = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
-                                const firstName = profile?.first_name || "";
-                                const lastName = profile?.last_name || "";
-                                const email = profile?.email || "";
-                                const username = profile?.username || "";
-                                const customerName = firstName || lastName ? `${firstName} ${lastName}`.trim() : email || "Guest";
-                                const initials = getInitials(firstName, lastName, email);
-                                const colorClass = avatarColors[index % avatarColors.length];
+                            {paginatedOrders.map((order) => {
                                 const isSelected = selectedIds.has(order.id);
-                                const deliveryType = (order.delivery_type || "").toLowerCase();
-                                const isPickup = deliveryType === "pickup" || deliveryType === "self_pickup";
+                                const p = order.profiles;
+                                const customerName = p
+                                    ? [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || p.email || 'Customer'
+                                    : 'Walk-in / Guest';
 
                                 return (
                                     <tr
                                         key={order.id}
-                                        className={`border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50 transition-colors group cursor-pointer ${isSelected ? "bg-pink-50/30" : ""}`}
                                         onClick={() => router.push(`/admin/orders/${order.id}`)}
+                                        className={`border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60 transition-colors cursor-pointer ${isSelected ? 'bg-sai-pink-light/20' : ''}`}
                                     >
-                                        {/* Checkbox */}
-                                        <td className="py-6 px-6 text-center">
+                                        <td className="py-5 px-5 text-center" onClick={(e) => { e.stopPropagation(); toggleSelect(order.id); }}>
                                             <SharedTableCheckbox
                                                 checked={isSelected}
-                                                onClick={() => toggleSelect(order.id)}
+                                                onClick={(e) => { e.stopPropagation(); toggleSelect(order.id); }}
                                             />
                                         </td>
-
-                                        {/* Order ID */}
-                                        <td className="py-6 px-6 whitespace-nowrap font-mono text-xs text-sai-charcoal font-bold">
-                                            #{order.id.split("-")[0].toUpperCase()}
+                                        <td className="py-5 px-5 whitespace-nowrap">
+                                            <p className="font-mono text-xs font-bold text-sai-charcoal">
+                                                #{order.id.slice(0, 8).toUpperCase()}
+                                            </p>
+                                            <p className="text-[11px] text-neutral-500 mt-0.5">
+                                                {format(new Date(order.created_at), 'MMM d, yyyy')}
+                                            </p>
                                         </td>
-
-                                        {/* Customer */}
-                                        <td className="py-6 px-6">
-                                            <div className="flex items-center gap-4">
-                                                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 border overflow-hidden ${profile?.avatar_url ? "bg-transparent border-transparent" : `${colorClass} border-transparent`}`}>
-                                                    {profile?.avatar_url ? (
-                                                        <img src={profile.avatar_url} alt={customerName} className="w-full h-full object-cover rounded-full" />
-                                                    ) : initials}
+                                        <td className="py-5 px-5 whitespace-nowrap">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-xs font-bold overflow-hidden relative shrink-0">
+                                                    {p?.avatar_url ? (
+                                                        <Image src={p.avatar_url} alt={customerName} fill className="object-cover" />
+                                                    ) : (
+                                                        getInitials(p?.first_name ?? undefined, p?.last_name ?? undefined, p?.email ?? undefined)
+                                                    )}
                                                 </div>
                                                 <div>
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <p className="font-bold text-sm text-sai-charcoal line-clamp-1 group-hover:text-sai-pink transition-colors">{customerName}</p>
-                                                        {username && (
-                                                            <span className="text-[10px] font-bold px-2 py-0.5 bg-pink-50 text-sai-pink rounded-md border border-pink-100/50 whitespace-nowrap flex-shrink-0">
-                                                                @{username}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-sai-gray line-clamp-1">{email}</p>
+                                                    <p className="text-sm font-semibold text-sai-charcoal">{customerName}</p>
+                                                    <p className="text-xs text-neutral-500">
+                                                        {order.item_count} item{order.item_count === 1 ? '' : 's'}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </td>
-
-                                        {/* Placed On: DD/MM/YYYY HH:MM AM/PM */}
-                                        <td className="py-6 px-6 whitespace-nowrap text-xs text-sai-gray">
-                                            <div>{format(new Date(order.created_at), "dd/MM/yyyy")}</div>
-                                            <div className="text-[10px] text-neutral-400">{format(new Date(order.created_at), "hh:mm a")}</div>
-                                        </td>
-
-                                        {/* Delivery Type */}
-                                        <td className="py-6 px-6 whitespace-nowrap">
-                                            <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide ${isPickup ? "bg-purple-50 text-purple-600 border border-purple-100" : "bg-blue-50 text-blue-600 border border-blue-100"}`}>
-                                                {isPickup
-                                                    ? <><ShoppingBag className="h-3 w-3" /> Pickup</>
-                                                    : <><Truck className="h-3 w-3" /> Delivery</>
-                                                }
+                                        <td className="py-5 px-5 whitespace-nowrap">
+                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${getOrderStatusBadgeClass(order.status)}`}>
+                                                {getOrderStatusLabel(order.status)}
                                             </span>
                                         </td>
-
-                                        {/* Delivery Date */}
-                                        <td className="py-6 px-6 whitespace-nowrap text-xs text-sai-gray">
+                                        <td className="py-5 px-5 whitespace-nowrap text-sm text-neutral-700 capitalize">
+                                            {order.delivery_type || 'N/A'}
+                                        </td>
+                                        <td className="py-5 px-5 whitespace-nowrap">
                                             {order.delivery_date ? (
-                                                <>
-                                                    <div>{format(new Date(order.delivery_date), "dd/MM/yyyy")}</div>
-                                                    <div className="text-[10px] text-neutral-400">{format(new Date(order.delivery_date), "hh:mm a")}</div>
-                                                </>
+                                                <div>
+                                                    <p className="text-sm font-medium text-sai-charcoal">
+                                                        {format(new Date(order.delivery_date), 'MMM d, yyyy')}
+                                                    </p>
+                                                    {order.delivery_slot && (
+                                                        <p className="text-xs text-neutral-500">{order.delivery_slot}</p>
+                                                    )}
+                                                </div>
                                             ) : (
-                                                <span className="text-neutral-300 italic text-[10px]">—</span>
+                                                <span className="text-xs text-neutral-500">Unscheduled</span>
                                             )}
                                         </td>
-
-                                        {/* Items */}
-                                        <td className="py-6 px-6 whitespace-nowrap text-sm text-sai-gray text-center font-bold">
-                                            {order.item_count || 0}
+                                        <td className="py-5 px-5 whitespace-nowrap text-right font-serif font-bold text-sai-charcoal">
+                                            {formatCurrency(Number(order.total_amount))}
                                         </td>
-
-                                        {/* Total */}
-                                        <td className="py-6 px-6 whitespace-nowrap font-bold text-sai-charcoal">
-                                            {formatCurrency(order.total_amount || 0)}
-                                        </td>
-
-                                        {/* Status */}
-                                        <td className="py-6 px-6 whitespace-nowrap text-center">
-                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide ${getStatusStyle(order.status)}`}>
-                                                {getStatusLabel(order.status)}
-                                            </span>
-                                        </td>
-
-                                        {/* Actions */}
-                                        <td className="py-6 px-6 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <td className="py-5 px-5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                                             <div className="flex items-center justify-end gap-1">
                                                 <Link
                                                     href={`/admin/orders/${order.id}`}
-                                                    className="p-2 text-neutral-400 hover:text-sai-charcoal transition-colors hover:bg-neutral-100 rounded-lg"
-                                                    title="Edit"
+                                                    aria-label={`View order ${order.id.slice(0, 8)}`}
+                                                    className="p-2 text-neutral-500 hover:text-sai-charcoal hover:bg-neutral-100 rounded-lg transition-colors"
                                                 >
-                                                    <Edit className="h-4 w-4" />
+                                                    <Eye className="h-4 w-4" aria-hidden="true" />
                                                 </Link>
                                                 <button
-                                                    onClick={() => setDeleteOrderId(order.id)}
-                                                    className="p-2 text-neutral-400 hover:text-red-600 transition-colors hover:bg-red-50 rounded-lg"
-                                                    title="Delete"
+                                                    type="button"
+                                                    aria-label={`Delete order ${order.id.slice(0, 8)}`}
+                                                    onClick={() => setDeleteTarget(order)}
+                                                    className="p-2 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                 >
-                                                    <Trash2 className="h-4 w-4" />
+                                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                 </button>
                                             </div>
                                         </td>
                                     </tr>
                                 );
                             })}
-
                             {paginatedOrders.length === 0 && (
                                 <tr>
-                                    <td colSpan={10} className="px-6 py-16 text-center text-neutral-400 bg-white">
-                                        <div className="text-4xl mb-3">📭</div>
-                                        <p className="font-semibold text-sai-charcoal">No orders found</p>
-                                        <p className="text-sm mt-1">Try adjusting your search or filters.</p>
+                                    <td colSpan={8} className="py-12 px-6 text-center text-neutral-500">
+                                        <ShoppingBag className="w-8 h-8 text-neutral-300 mx-auto mb-2" aria-hidden="true" />
+                                        <p className="text-sm font-medium">No orders match your filters.</p>
                                     </td>
                                 </tr>
                             )}
@@ -441,26 +423,29 @@ export function OrdersInteractiveTable({ orders }: OrdersInteractiveTableProps) 
                     </table>
                 </div>
 
-                {/* Pagination */}
-                <div className="border-t border-neutral-100 p-4 pb-6 flex flex-col items-center justify-center gap-4 text-sm text-sai-gray bg-white rounded-b-2xl">
-                    <span className="font-medium"><b>{filteredOrders.length}</b> order(s) found</span>
-                    <div className="-mt-6">
-                        <SharedPagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={setCurrentPage}
-                        />
-                    </div>
+                <div className="border-t border-neutral-100 p-4 flex flex-col items-center justify-center gap-3 text-sm text-neutral-600 bg-white">
+                    <span>
+                        <strong className="text-sai-charcoal">{filteredOrders.length}</strong> order(s) found
+                    </span>
+                    <SharedPagination
+                        currentPage={safePage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                    />
                 </div>
             </div>
 
             <AlertModal
-                isOpen={!!deleteOrderId}
-                onClose={() => setDeleteOrderId(null)}
-                title="Delete Order"
-                message="Are you sure you want to delete this order? This action cannot be undone and will permanently remove all associated order items."
+                isOpen={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                title="Delete Order?"
+                message={
+                    deleteTarget
+                        ? `Permanently delete order #${deleteTarget.id.slice(0, 8).toUpperCase()}? Stock will be restored if it is still awaiting payment.`
+                        : ''
+                }
                 type="delete"
-                confirmText={isDeleting ? "Deleting..." : "Delete"}
+                confirmText="Delete Order"
                 onConfirm={handleDeleteConfirm}
             />
         </>

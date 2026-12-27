@@ -2,7 +2,14 @@ import { Star } from 'lucide-react';
 import AllergenBadge from '@/app/components/AllergenBadge';
 
 interface ProductInfoProps {
-    product: any;
+    product: {
+        name: string;
+        average_rating: number;
+        review_count: number;
+        times_sold: number;
+        tags?: string[] | null;
+        description?: string | null;
+    };
 }
 
 export default function ProductInfo({ product }: ProductInfoProps) {

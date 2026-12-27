@@ -1,152 +1,85 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { deleteAccountSchema } from '@/lib/validations';
+import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
+import { isSameOrigin } from '@/lib/security/origin';
 
 export async function POST(request: NextRequest) {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-        console.error("Missing Supabase credentials in environment variables.");
-        return NextResponse.json(
-            { error: 'Server configuration error' },
-            { status: 500 }
-        );
-    }
-
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false
-        }
-    });
-
     try {
-        const { userId, confirmText } = await request.json();
-
-        // --- SECURITY FIX: Verify Identity ---
-        const authClient = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-        const authHeader = request.headers.get('Authorization');
-
-        if (authHeader) {
-            // If we have a token, verify it matches
-            const token = authHeader.replace('Bearer ', '');
-            const { data: { user }, error: userError } = await authClient.auth.getUser(token);
-
-            if (userError || !user || user.id !== userId) {
-                return NextResponse.json({ error: 'Unauthorized: Identity mismatch' }, { status: 401 });
-            }
-        } else {
-            // If no token (unlikely for a delete request from frontend), fail
-            return NextResponse.json({ error: 'Unauthorized: Missing token' }, { status: 401 });
-        }
-        // -------------------------------------
-
-        if (confirmText !== 'DELETE') {
-            return NextResponse.json(
-                { error: 'Invalid confirmation' },
-                { status: 400 }
-            );
+        if (!isSameOrigin(request)) {
+            return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
         }
 
-        if (!userId) {
-            return NextResponse.json(
-                { error: 'User ID required' },
-                { status: 400 }
-            );
+        const supabase = await createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
 
-        const { data: activeOrders, error: ordersError } = await supabaseAdmin
+        const rawBody: unknown = await request.json().catch(() => null);
+        const parsed = deleteAccountSchema.safeParse(rawBody);
+
+        if (!parsed.success) {
+            return NextResponse.json({ error: 'Please type DELETE to confirm account deletion.' }, { status: 400 });
+        }
+
+        const admin = createAdminClient();
+
+        const { data: activeOrders, error: ordersError } = await admin
             .from('orders')
             .select('id, status')
-            .eq('user_id', userId)
-            .in('status', ['pending_payment', 'processing', 'preparing']);
+            .eq('user_id', user.id)
+            .not('status', 'in', `(${TERMINAL_ORDER_STATUSES.map((s) => `"${s}"`).join(',')})`);
 
         if (ordersError) {
-            console.error('Error checking orders:', ordersError);
-            return NextResponse.json(
-                { error: 'Failed to check active orders' },
-                { status: 500 }
-            );
+            console.error('Error checking active orders:', ordersError.message);
+            return NextResponse.json({ error: 'Unable to verify active orders.' }, { status: 500 });
         }
 
         if (activeOrders && activeOrders.length > 0) {
             return NextResponse.json(
                 {
-                    error: 'Cannot delete account with active orders',
-                    activeOrders: activeOrders.length,
-                    message: `You have ${activeOrders.length} order(s) in progress. Please wait until all orders are completed or cancelled before deleting your account.`
+                    error: 'Cannot delete account with active orders.',
+                    message: `You have ${activeOrders.length} active order(s). Wait until all orders are completed, cancelled, or refunded before deleting your account.`,
                 },
-                { status: 400 }
+                { status: 409 }
             );
         }
 
-        // delete cart items
-        const { error: cartError } = await supabaseAdmin
-            .from('cart_items')
-            .delete()
-            .eq('user_id', userId);
-
-        if (cartError) {
-            console.error('Error deleting cart items:', cartError);
-        }
-
-        // delete order items (for completed orders)
-        const { data: userOrders } = await supabaseAdmin
+        const { error: anonymizeError } = await admin
             .from('orders')
-            .select('id')
-            .eq('user_id', userId);
+            .update({
+                user_id: null,
+                delivery_address_snapshot: null,
+                updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', user.id);
 
-        if (userOrders && userOrders.length > 0) {
-            const orderIds = userOrders.map(o => o.id);
-
-            const { error: orderItemsError } = await supabaseAdmin
-                .from('order_items')
-                .delete()
-                .in('order_id', orderIds);
-
-            if (orderItemsError) {
-                console.error('Error deleting order items:', orderItemsError);
-            }
+        if (anonymizeError) {
+            console.error('Error anonymizing completed orders:', anonymizeError.message);
+            return NextResponse.json({ error: 'Unable to anonymize order history.' }, { status: 500 });
         }
 
-        // delete orders
-        const { error: ordersDeleteError } = await supabaseAdmin
-            .from('orders')
-            .delete()
-            .eq('user_id', userId);
+        await admin.from('cart_items').delete().eq('user_id', user.id);
+        await admin.from('addresses').delete().eq('user_id', user.id);
+        await admin.from('special_occasions').delete().eq('user_id', user.id);
+        await admin.from('notifications').delete().eq('user_id', user.id);
+        await admin.from('recently_viewed').delete().eq('user_id', user.id);
+        await admin.from('profiles').delete().eq('id', user.id);
 
-        if (ordersDeleteError) {
-            console.error('Error deleting orders:', ordersDeleteError);
-        }
+        await supabase.auth.signOut({ scope: 'global' });
 
-        // delete profile
-        const { error: profileError } = await supabaseAdmin
-            .from('profiles')
-            .delete()
-            .eq('id', userId);
-
-        if (profileError) {
-            console.error('Error deleting profile:', profileError);
-        }
-
-        // delete user from auth
-        const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-
-        if (authError) {
-            console.error('Error deleting auth user:', authError);
-            return NextResponse.json(
-                { error: 'Failed to delete user account' },
-                { status: 500 }
-            );
+        const { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id);
+        if (deleteUserError) {
+            console.error('Error deleting auth user:', deleteUserError.message);
+            return NextResponse.json({ error: 'Unable to complete account deletion.' }, { status: 500 });
         }
 
         return NextResponse.json({ success: true });
-
-    } catch (error: any) {
-        console.error('Delete account error:', error);
-        return NextResponse.json(
-            { error: error.message || 'Internal server error' },
-            { status: 500 }
-        );
+    } catch (error) {
+        console.error('Account deletion error:', error instanceof Error ? error.message : 'unknown');
+        return NextResponse.json({ error: 'Unable to delete account.' }, { status: 500 });
     }
 }

@@ -33,8 +33,8 @@ export default function CustomCakeMobilePage() {
 
                 if (data) {
                     const { generateProductSlug } = await import('@/lib/slugify');
-                    const found = data.find((p: any) => generateProductSlug({ id: p.id, name: p.name }) === slug);
-                    setProduct(found || null);
+                    const found = data.find((p) => generateProductSlug({ id: p.id, name: p.name }) === slug);
+                    setProduct(found ? (found as Product) : null);
                 }
             } catch (err) {
                 console.error('Error fetching cake:', err);

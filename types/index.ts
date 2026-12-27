@@ -9,8 +9,11 @@ export interface Product {
     gallery_images: string[] | null;
     category_id: string;
     product_type: string;
+    size_variant: string | null;
     is_available: boolean;
     customizable: boolean;
+    min_notice_days: number;
+    stock_quantity: number | null;
     tags: string[] | null;
     average_rating: number;
     review_count: number;
@@ -38,30 +41,46 @@ export interface Profile {
     } | null;
 }
 
+export interface OrderItemProductSummary {
+    id?: string;
+    name?: string | null;
+    description?: string | null;
+    image_url?: string | null;
+    gallery_images?: string[] | null;
+    product_type?: string | null;
+}
+
 export interface OrderItem {
     id: string;
     order_id: string;
-    product_id: string;
+    product_id: string | null;
+    productId?: string | null;
+    product_name?: string | null;
     quantity: number;
     price_at_purchase: number;
-    metadata: Record<string, any> | null;
-    products?: Product;
+    metadata: Record<string, unknown> | null;
+    products?: OrderItemProductSummary | OrderItemProductSummary[] | null;
 }
 
 export interface Order {
     id: string;
-    user_id: string;
-    status: 'pending' | 'pending_payment' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled' | 'refunded';
+    user_id: string | null;
+    status: string;
     total_amount: number;
-    payment_status: 'pending' | 'paid' | 'failed';
+    payment_status?: 'pending' | 'paid' | 'failed';
     payment_method: string | null;
-    delivery_method: 'pickup' | 'delivery';
-    delivery_address: any | null;
-    pickup_date: string | null;
-    pickup_time: string | null;
-    notes: string | null;
+    delivery_type?: string | null;
+    delivery_method?: 'pickup' | 'delivery';
+    delivery_address?: Record<string, unknown> | null;
+    delivery_address_snapshot?: Record<string, unknown> | null;
+    delivery_date?: string | null;
+    delivery_slot?: string | null;
+    pickup_date?: string | null;
+    pickup_time?: string | null;
+    receipt_url?: string | null;
+    notes?: string | null;
     created_at: string;
-    updated_at?: string;
+    updated_at?: string | null;
     order_items?: OrderItem[];
     items_count?: number;
 }
@@ -88,7 +107,7 @@ export interface CartItem {
     quantity: number;
     description: string | null;
     category: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
 }
 
 export interface Notification {

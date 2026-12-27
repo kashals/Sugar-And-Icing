@@ -1,6 +1,16 @@
-/* Always show pointer cursor for all buttons and clickable elements */
 button, [role="button"], a[href], input[type="button"], input[type="submit"], input[type="reset"] {
   cursor: pointer;
+}
+button:disabled, [disabled] {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 @import "tailwindcss";
 
@@ -36,8 +46,8 @@ button, [role="button"], a[href], input[type="button"], input[type="submit"], in
   --shadow-large: 0 10px 25px rgba(0, 0, 0, 0.15);
 
   /* Fonts */
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Geist Sans', Inter, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
 /* Glassmorphism for navbar */

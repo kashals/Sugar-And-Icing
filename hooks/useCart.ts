@@ -1,285 +1,297 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { createClient } from '@/lib/supabase/client';
-import { CartItem } from '@/types';
+import type { CartItem } from '@/types';
+import type { Json } from '@/types/supabase';
+import { createStableMetadataKey, normalizeItemMetadata } from '@/lib/pricing';
 
 const supabase = createClient();
 
 interface CartState {
-  items: CartItem[];
-  isOpen: boolean;
-  isLoading: boolean;
-  setLoading: (loading: boolean) => void;
-  addItem: (item: CartItem) => Promise<void>;
-  removeItem: (itemId: string) => Promise<void>;
-  updateQuantity: (itemId: string, quantity: number) => Promise<void>;
-  clearCart: () => void;
-  addItems: (items: CartItem[]) => Promise<void>;
-  toggleCart: () => void;
-  setIsOpen: (isOpen: boolean) => void;
-  totalItems: () => number;
-  subtotal: () => number;
-  syncWithUser: () => Promise<void>;
-  mergeLocalCart: (userId: string) => Promise<void>;
+    items: CartItem[];
+    isOpen: boolean;
+    isLoading: boolean;
+    setLoading: (loading: boolean) => void;
+    addItem: (item: CartItem) => Promise<void>;
+    removeItem: (itemId: string) => Promise<void>;
+    updateQuantity: (itemId: string, quantity: number) => Promise<void>;
+    clearCart: () => Promise<void>;
+    addItems: (items: CartItem[]) => Promise<void>;
+    toggleCart: () => void;
+    setIsOpen: (isOpen: boolean) => void;
+    totalItems: () => number;
+    subtotal: () => number;
+    syncWithUser: () => Promise<void>;
+    mergeLocalCart: (userId: string) => Promise<void>;
+}
+
+function getMetadataKey(meta: unknown): string {
+    return createStableMetadataKey(
+        meta && typeof meta === 'object' ? (meta as Record<string, unknown>) : null
+    );
 }
 
 export const useCart = create<CartState>()(
-  persist(
-    (set, get) => ({
-      items: [],
-      isOpen: false,
-      isLoading: true,
-      setLoading: (isLoading) => set({ isLoading }),
+    persist(
+        (set, get) => ({
+            items: [],
+            isOpen: false,
+            isLoading: true,
+            setLoading: (isLoading) => set({ isLoading }),
 
-      addItem: async (newItem) => {
-        const state = get();
-        const existingItemIndex = state.items.findIndex(
-          (item) => item.id === newItem.id
-        );
+            addItem: async (newItem) => {
+                const normalizedMeta = normalizeItemMetadata(newItem.metadata) as unknown as Record<string, unknown>;
+                const itemToStore: CartItem = { ...newItem, metadata: normalizedMeta };
+                const newKey = getMetadataKey(normalizedMeta);
 
-        let updatedItems = [...state.items];
-        if (existingItemIndex > -1) {
-          updatedItems[existingItemIndex].quantity += newItem.quantity;
-        } else {
-          updatedItems.push(newItem);
-        }
+                const state = get();
+                const existingIndex = state.items.findIndex(
+                    (item) => item.productId === itemToStore.productId && getMetadataKey(item.metadata) === newKey
+                );
 
-        set({ items: updatedItems, isOpen: true });
+                const updatedItems = [...state.items];
+                if (existingIndex > -1) {
+                    updatedItems[existingIndex] = {
+                        ...updatedItems[existingIndex],
+                        quantity: updatedItems[existingIndex].quantity + itemToStore.quantity,
+                        price: itemToStore.price,
+                    };
+                } else {
+                    updatedItems.push(itemToStore);
+                }
 
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          try {
-            const { data: existingRows } = await supabase
-              .from('cart_items')
-              .select('*')
-              .eq('user_id', user.id)
-              .eq('product_id', newItem.productId);
+                set({ items: updatedItems });
 
-            const match = existingRows?.find((row: any) =>
-              JSON.stringify(row.metadata) === JSON.stringify(newItem.metadata)
-            );
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    try {
+                        const { data: existingRows } = await supabase
+                            .from('cart_items')
+                            .select('id, quantity, metadata')
+                            .eq('user_id', user.id)
+                            .eq('product_id', itemToStore.productId);
 
-            if (match) {
-              const newQty = match.quantity + newItem.quantity;
-              await supabase
-                .from('cart_items')
-                .update({ quantity: newQty })
-                .eq('id', match.id);
-            } else {
-              await supabase.from('cart_items').insert({
-                user_id: user.id,
-                product_id: newItem.productId,
-                quantity: newItem.quantity,
-                unit_price: newItem.price,
-                metadata: newItem.metadata || {}
-              });
-            }
+                        const match = existingRows?.find((row) => getMetadataKey(row.metadata) === newKey);
 
-            await get().syncWithUser();
+                        if (match) {
+                            await supabase
+                                .from('cart_items')
+                                .update({ quantity: match.quantity + itemToStore.quantity, unit_price: itemToStore.price })
+                                .eq('id', match.id);
+                        } else {
+                            await supabase.from('cart_items').insert({
+                                user_id: user.id,
+                                product_id: itemToStore.productId,
+                                quantity: itemToStore.quantity,
+                                unit_price: itemToStore.price,
+                                metadata: normalizedMeta as unknown as Json,
+                            });
+                        }
 
-          } catch (error) {
-            console.error("Cart sync error:", error);
-          }
-        }
-      },
+                        await get().syncWithUser();
+                    } catch (error) {
+                        console.error('Cart sync error:', error instanceof Error ? error.message : 'unknown');
+                    }
+                }
+            },
 
-      addItems: async (newItems) => {
-        const state = get();
-        let updatedItems = [...state.items];
+            addItems: async (newItems) => {
+                const state = get();
+                const updatedItems = [...state.items];
 
-        for (const newItem of newItems) {
-          const existingItemIndex = updatedItems.findIndex(
-            (item) => item.id === newItem.id
-          );
+                for (const raw of newItems) {
+                    const normalizedMeta = normalizeItemMetadata(raw.metadata) as unknown as Record<string, unknown>;
+                    const key = getMetadataKey(normalizedMeta);
+                    const idx = updatedItems.findIndex(
+                        (item) => item.productId === raw.productId && getMetadataKey(item.metadata) === key
+                    );
+                    if (idx > -1) {
+                        updatedItems[idx] = {
+                            ...updatedItems[idx],
+                            quantity: updatedItems[idx].quantity + raw.quantity,
+                        };
+                    } else {
+                        updatedItems.push({ ...raw, metadata: normalizedMeta });
+                    }
+                }
 
-          if (existingItemIndex > -1) {
-            updatedItems[existingItemIndex].quantity += newItem.quantity;
-          } else {
-            updatedItems.push(newItem);
-          }
-        }
+                set({ items: updatedItems });
 
-        set({ items: updatedItems, isOpen: true });
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    try {
+                        for (const raw of newItems) {
+                            const normalizedMeta = normalizeItemMetadata(raw.metadata) as unknown as Record<string, unknown>;
+                            const key = getMetadataKey(normalizedMeta);
+                            const { data: existingRows } = await supabase
+                                .from('cart_items')
+                                .select('id, quantity, metadata')
+                                .eq('user_id', user.id)
+                                .eq('product_id', raw.productId);
 
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          try {
-            for (const newItem of newItems) {
-              const { data: existingRows } = await supabase
-                .from('cart_items')
-                .select('*')
-                .eq('user_id', user.id)
-                .eq('product_id', newItem.productId);
+                            const match = existingRows?.find((row) => getMetadataKey(row.metadata) === key);
 
-              const match = existingRows?.find((row: any) =>
-                JSON.stringify(row.metadata) === JSON.stringify(newItem.metadata)
-              );
+                            if (match) {
+                                await supabase
+                                    .from('cart_items')
+                                    .update({ quantity: match.quantity + raw.quantity, unit_price: raw.price })
+                                    .eq('id', match.id);
+                            } else {
+                                await supabase.from('cart_items').insert({
+                                    user_id: user.id,
+                                    product_id: raw.productId,
+                                    quantity: raw.quantity,
+                                    unit_price: raw.price,
+                                    metadata: normalizedMeta as unknown as Json,
+                                });
+                            }
+                        }
 
-              if (match) {
-                const newQty = match.quantity + newItem.quantity;
-                await supabase
-                  .from('cart_items')
-                  .update({ quantity: newQty })
-                  .eq('id', match.id);
-              } else {
-                await supabase.from('cart_items').insert({
-                  user_id: user.id,
-                  product_id: newItem.productId,
-                  quantity: newItem.quantity,
-                  unit_price: newItem.price,
-                  metadata: newItem.metadata || {}
+                        await get().syncWithUser();
+                    } catch (error) {
+                        console.error('Cart bulk sync error:', error instanceof Error ? error.message : 'unknown');
+                    }
+                }
+            },
+
+            removeItem: async (itemId) => {
+                set((state) => ({
+                    items: state.items.filter((item) => item.id !== itemId),
+                }));
+
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    await supabase.from('cart_items').delete().eq('id', itemId).eq('user_id', user.id);
+                }
+            },
+
+            updateQuantity: async (itemId, quantity) => {
+                set((state) => {
+                    if (quantity <= 0) {
+                        return { items: state.items.filter((item) => item.id !== itemId) };
+                    }
+                    return {
+                        items: state.items.map((item) =>
+                            item.id === itemId ? { ...item, quantity } : item
+                        ),
+                    };
                 });
-              }
-            }
-          } catch (error) {
-            console.error("Cart sync error (bulk):", error);
-          }
+
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    if (quantity <= 0) {
+                        await supabase.from('cart_items').delete().eq('id', itemId).eq('user_id', user.id);
+                    } else {
+                        await supabase
+                            .from('cart_items')
+                            .update({ quantity })
+                            .eq('id', itemId)
+                            .eq('user_id', user.id);
+                    }
+                }
+            },
+
+            clearCart: async () => {
+                set({ items: [] });
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    await supabase.from('cart_items').delete().eq('user_id', user.id);
+                }
+            },
+
+            toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
+
+            setIsOpen: (isOpen) => set({ isOpen }),
+
+            totalItems: () => get().items.length,
+
+            subtotal: () => get().items.reduce((total, item) => total + item.price * item.quantity, 0),
+
+            syncWithUser: async () => {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) return;
+
+                const { data: cartItems, error } = await supabase
+                    .from('cart_items')
+                    .select('id, product_id, unit_price, quantity, metadata, products(name, image_url, description, product_type, is_available)')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: true });
+
+                if (error) {
+                    console.error('Error syncing cart:', error.message);
+                    return;
+                }
+
+                if (cartItems) {
+                    const items: CartItem[] = [];
+                    for (const row of cartItems) {
+                        const prod = Array.isArray(row.products) ? row.products[0] : row.products;
+                        if (!prod || !row.product_id) continue;
+                        items.push({
+                            id: row.id,
+                            productId: row.product_id,
+                            name: prod.name,
+                            price: Number(row.unit_price),
+                            image_url: prod.image_url,
+                            quantity: row.quantity,
+                            description: prod.description,
+                            category: prod.product_type,
+                            metadata: (row.metadata && typeof row.metadata === 'object'
+                                ? (row.metadata as Record<string, unknown>)
+                                : {}) as Record<string, unknown>,
+                        });
+                    }
+                    set({ items });
+                }
+            },
+
+            mergeLocalCart: async (userId: string) => {
+                const localItems = get().items;
+                if (localItems.length === 0) return;
+
+                set({ items: [], isLoading: true });
+                try {
+                    for (const item of localItems) {
+                        const normalizedMeta = normalizeItemMetadata(item.metadata) as unknown as Record<string, unknown>;
+                        const key = getMetadataKey(normalizedMeta);
+                        const { data: existingRows } = await supabase
+                            .from('cart_items')
+                            .select('id, quantity, metadata')
+                            .eq('user_id', userId)
+                            .eq('product_id', item.productId);
+
+                        const match = existingRows?.find((row) => getMetadataKey(row.metadata) === key);
+
+                        if (match) {
+                            await supabase
+                                .from('cart_items')
+                                .update({ quantity: match.quantity + item.quantity })
+                                .eq('id', match.id);
+                        } else {
+                            await supabase.from('cart_items').insert({
+                                user_id: userId,
+                                product_id: item.productId,
+                                quantity: item.quantity,
+                                unit_price: item.price,
+                                metadata: normalizedMeta as unknown as Json,
+                            });
+                        }
+                    }
+
+                    await get().syncWithUser();
+                } catch (error) {
+                    console.error('Error merging cart:', error instanceof Error ? error.message : 'unknown');
+                } finally {
+                    set({ isLoading: false });
+                }
+            },
+        }),
+        {
+            name: 'sai-bakery-cart',
+            storage: createJSONStorage(() => localStorage),
+            onRehydrateStorage: () => (state) => {
+                state?.setLoading(false);
+            },
         }
-      },
-
-      removeItem: async (itemId) => {
-        set((state) => ({
-          items: state.items.filter((item) => item.id !== itemId),
-        }));
-
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from('cart_items').delete().eq('id', itemId);
-        }
-      },
-
-      updateQuantity: async (itemId, quantity) => {
-        set((state) => {
-          if (quantity <= 0) {
-            return { items: state.items.filter((item) => item.id !== itemId) };
-          }
-          return {
-            items: state.items.map((item) =>
-              item.id === itemId ? { ...item, quantity } : item
-            ),
-          };
-        });
-
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          if (quantity <= 0) {
-            await supabase.from('cart_items').delete().eq('id', itemId);
-          } else {
-            await supabase.from('cart_items').update({ quantity }).eq('id', itemId);
-          }
-        }
-      },
-
-      clearCart: async () => {
-        set({ items: [] });
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from('cart_items').delete().eq('user_id', user.id);
-        }
-      },
-
-      toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
-
-      setIsOpen: (isOpen) => set({ isOpen }),
-
-      totalItems: () => {
-        const state = get();
-        return state.items.length;
-      },
-
-      subtotal: () => {
-        const state = get();
-        return state.items.reduce((total, item) => total + (item.price * item.quantity), 0);
-      },
-
-      syncWithUser: async () => {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        const { data: cartItems, error } = await supabase
-          .from('cart_items')
-          .select('*, products(*)')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: true });
-
-        if (error) {
-          console.error("Error fetching cart (sync):", error);
-          return;
-        }
-
-        if (cartItems) {
-          const items: CartItem[] = cartItems
-            .filter((row: any) => row.products !== null)
-            .map((row: any) => ({
-              id: row.id,
-              productId: row.product_id,
-              name: row.products.name,
-              price: row.unit_price,
-              image_url: row.products.image_url,
-              quantity: row.quantity,
-              description: row.products.description,
-              category: row.products.product_type,
-              metadata: row.metadata
-            }));
-          set({ items });
-        }
-      },
-
-      mergeLocalCart: async (userId: string) => {
-        const state = get();
-        const localItems = state.items;
-
-        if (localItems.length === 0) return;
-
-        // Clear local items immediately to prevent race conditions or re-merging
-        set({ items: [], isLoading: true });
-
-        try {
-          for (const item of localItems) {
-            const { data: existingRows } = await supabase
-              .from('cart_items')
-              .select('*')
-              .eq('user_id', userId)
-              .eq('product_id', item.productId);
-
-            const match = existingRows?.find((row: any) =>
-              JSON.stringify(row.metadata) === JSON.stringify(item.metadata)
-            );
-
-            if (match) {
-              const newQty = match.quantity + item.quantity;
-              await supabase
-                .from('cart_items')
-                .update({ quantity: newQty })
-                .eq('id', match.id);
-            } else {
-              await supabase.from('cart_items').insert({
-                user_id: userId,
-                product_id: item.productId,
-                quantity: item.quantity,
-                unit_price: item.price,
-                metadata: item.metadata || {}
-              });
-            }
-          }
-
-          await get().syncWithUser();
-
-        } catch (error) {
-          console.error("Error merging cart:", error);
-          // If merge fails, we might want to restore items? But that's complicated.
-          // For now, failure is rare + logged.
-        } finally {
-          set({ isLoading: false });
-        }
-      }
-    }),
-    {
-      name: 'sai-bakery-cart',
-      storage: createJSONStorage(() => localStorage),
-      onRehydrateStorage: () => (state) => {
-        state?.setLoading(false);
-      }
-    }
-  )
+    )
 );

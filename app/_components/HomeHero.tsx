@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import DraggableText from '@/app/components/DraggableText';
 
 export default function HomeHero() {
@@ -17,43 +18,27 @@ export default function HomeHero() {
                     </h2>
                 </div>
 
-                <p className="text-xs md:text-sm font-semibold tracking-[0.2em] uppercase text-sai-charcoal/90 mb-4 md:mb-8">
-                    Handmade with love in KL Sentral, Brickfields
+                <p className="text-xs md:text-sm font-semibold tracking-[0.14em] text-sai-charcoal/90 mb-6 md:mb-8">
+                    Baked in KL Sentral, Brickfields
                 </p>
 
                 <div className="md:hidden">
-                    <a
+                    <Link
                         href="/other-treats"
-                        className="group inline-flex items-center gap-2 bg-sai-charcoal hover:bg-sai-white text-sai-white hover:text-sai-charcoal px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-300 hover:scale-105 hover:shadow-lg shadow-md border-2 border-sai-charcoal"
+                        className="inline-flex items-center justify-center min-h-[44px] bg-sai-charcoal hover:bg-sai-white text-sai-white hover:text-sai-charcoal px-6 py-3 rounded-lg font-semibold text-sm transition-colors shadow-md border-2 border-sai-charcoal"
                     >
-                        <span className="relative z-10">Shop Now</span>
-                        <svg
-                            className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                        </svg>
-                    </a>
+                        Browse Bakery Menu
+                    </Link>
                 </div>
             </div>
 
             <div className="hidden md:block absolute left-8 md:left-12 top-1/2 -translate-y-1/2 z-10">
-                <a
+                <Link
                     href="/other-treats"
-                    className="group relative inline-flex items-center gap-3 bg-sai-charcoal hover:bg-sai-white text-sai-white hover:text-sai-charcoal px-8 py-4 rounded-lg font-semibold text-sm md:text-base transition-all duration-300 hover:scale-105 hover:shadow-xl shadow-lg border-2 border-sai-charcoal"
+                    className="inline-flex items-center justify-center min-h-[48px] bg-sai-charcoal hover:bg-sai-white text-sai-white hover:text-sai-charcoal px-8 py-4 rounded-lg font-semibold text-sm md:text-base transition-colors shadow-lg border-2 border-sai-charcoal"
                 >
-                    <span className="relative z-10">Shop Now</span>
-                    <svg
-                        className="w-5 h-5 transition-transform group-hover:translate-x-1"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
-                </a>
+                    Browse Bakery Menu
+                </Link>
             </div>
         </section>
     );

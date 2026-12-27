@@ -1,285 +1,304 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { fetchUserProfile } from '@/lib/services/authService';
+import { fetchUserProfile, type Address, type UserProfile } from '@/lib/services/authService';
 import { useCart } from '@/hooks/useCart';
 import { useSearchParams, useRouter } from 'next/navigation';
+import type { User } from '@supabase/supabase-js';
+import type { CartItem } from '@/types';
+import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
+
+interface ExistingOrderItem {
+    id: string;
+    product_id: string | null;
+    product_name: string;
+    price_at_purchase: number;
+    quantity: number;
+    metadata: Record<string, unknown> | null;
+    products?: {
+        image_url: string | null;
+        description: string | null;
+        product_type: string;
+    } | Array<{
+        image_url: string | null;
+        description: string | null;
+        product_type: string;
+    }> | null;
+}
+
+interface ExistingOrder {
+    id: string;
+    status: string;
+    total_amount: number;
+    delivery_type: string | null;
+    delivery_date: string | null;
+    delivery_slot: string | null;
+    order_items: ExistingOrderItem[];
+}
+
+export interface CheckoutContact {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+}
 
 export function useCheckout(turnstileToken: string | null) {
     const supabase = createClient();
     const router = useRouter();
     const searchParams = useSearchParams();
-    let urlOrderId = searchParams.get('orderId');
+    const rawUrlOrderId = searchParams.get('orderId');
+    const urlOrderId =
+        rawUrlOrderId && rawUrlOrderId !== 'undefined' && rawUrlOrderId !== 'null'
+            ? rawUrlOrderId
+            : null;
 
-    // Force "undefined" string to be actual null
-    if (urlOrderId === 'undefined' || urlOrderId === 'null') {
-        urlOrderId = null;
-    }
-
-    const { items, subtotal, clearCart } = useCart();
+    const { items, subtotal } = useCart();
     const [clientSecret, setClientSecret] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [userLoading, setUserLoading] = useState(true);
+    const [paymentLoading, setPaymentLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [user, setUser] = useState<any>(null);
-    const [profile, setProfile] = useState<any>(null);
-    const [addresses, setAddresses] = useState<any[]>([]);
+    const [user, setUser] = useState<User | null>(null);
+    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [addresses, setAddresses] = useState<Address[]>([]);
+    const [allowedPostcodes, setAllowedPostcodes] = useState<string[]>(['50470']);
+    const [deliverySlots, setDeliverySlots] = useState<string[]>([]);
 
     const [isProcessing, setIsProcessing] = useState(false);
-    const [existingOrder, setExistingOrder] = useState<any>(null);
+    const [existingOrder, setExistingOrder] = useState<ExistingOrder | null>(null);
     const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
 
-    const [contact, setContact] = useState({ first_name: '', last_name: '', email: '', phone: '' });
+    const [contact, setContact] = useState<CheckoutContact>({
+        first_name: '',
+        last_name: '',
+        email: '',
+        phone: '',
+    });
     const [deliveryType, setDeliveryType] = useState<'pickup' | 'delivery'>('pickup');
     const [selectedAddress, setSelectedAddress] = useState<string>('');
     const [deliveryDate, setDeliveryDate] = useState<string>('');
     const [deliverySlot, setDeliverySlot] = useState<string>('');
 
-    const refreshAddresses = async () => {
+    const refreshAddresses = useCallback(async () => {
         if (!user) return;
-        const { data } = await supabase.from('addresses').select('*').eq('user_id', user.id);
-        setAddresses(data || []);
-    };
+        const { data } = await supabase
+            .from('addresses')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('is_default', { ascending: false });
+        setAddresses(data ?? []);
+    }, [supabase, user]);
 
-    // User Data Loading
     useEffect(() => {
-        async function loadUserData() {
+        let active = true;
+        async function loadInitialData() {
             try {
-                const { data: { user } } = await supabase.auth.getUser();
-                setUser(user);
+                const { data: { user: currentUser } } = await supabase.auth.getUser();
+                if (!active) return;
+                setUser(currentUser);
 
-                if (user) {
-                    const profile = await fetchUserProfile(user.id);
-                    setProfile(profile);
+                const settingsRes = await supabase
+                    .from('store_settings')
+                    .select('delivery_postcodes, delivery_slots')
+                    .eq('id', 1)
+                    .maybeSingle();
 
-                    const { data: addrData } = await supabase.from('addresses').select('*').eq('user_id', user.id);
-                    setAddresses(addrData || []);
-
-                    setContact({
-                        first_name: profile?.first_name || '',
-                        last_name: profile?.last_name || '',
-                        email: user.email || '',
-                        phone: profile?.phone || ''
-                    });
-                } else {
-                    // If no user, stop loading immediately (auth guard should handle redirect usually)
-                    setLoading(false);
+                if (active && settingsRes.data) {
+                    const settings = settingsRes.data as {
+                        delivery_postcodes?: string[] | null;
+                        delivery_slots?: string[] | null;
+                    };
+                    if (Array.isArray(settings.delivery_postcodes) && settings.delivery_postcodes.length > 0) {
+                        setAllowedPostcodes(settings.delivery_postcodes);
+                    }
+                    if (Array.isArray(settings.delivery_slots) && settings.delivery_slots.length > 0) {
+                        setDeliverySlots(settings.delivery_slots);
+                    }
                 }
-            } catch (err) {
-                console.error("Failed to load user data:", err);
-                setLoading(false);
+
+                if (currentUser) {
+                    const [loadedProfile, addrRes] = await Promise.all([
+                        fetchUserProfile(currentUser.id).catch(() => null),
+                        supabase
+                            .from('addresses')
+                            .select('*')
+                            .eq('user_id', currentUser.id)
+                            .order('is_default', { ascending: false }),
+                    ]);
+
+                    if (!active) return;
+                    setProfile(loadedProfile);
+                    setAddresses(addrRes.data ?? []);
+                    setContact({
+                        first_name: loadedProfile?.first_name ?? '',
+                        last_name: loadedProfile?.last_name ?? '',
+                        email: currentUser.email ?? '',
+                        phone: loadedProfile?.phone ?? '',
+                    });
+                }
+
+                if (urlOrderId && currentUser) {
+                    const { data: orderData, error: orderError } = await supabase
+                        .from('orders')
+                        .select('id, status, total_amount, delivery_type, delivery_date, delivery_slot, order_items(id, product_id, product_name, price_at_purchase, quantity, metadata, products(image_url, description, product_type))')
+                        .eq('id', urlOrderId)
+                        .eq('user_id', currentUser.id)
+                        .single();
+
+                    if (!active) return;
+
+                    if (orderError || !orderData) {
+                        setError('Order not found.');
+                    } else {
+                        const typedOrder = orderData as unknown as ExistingOrder;
+                        setExistingOrder(typedOrder);
+                        if (typedOrder.delivery_type === 'delivery' || typedOrder.delivery_type === 'pickup') {
+                            setDeliveryType(typedOrder.delivery_type);
+                        }
+                        if (typedOrder.delivery_date) {
+                            setDeliveryDate(typedOrder.delivery_date.split('T')[0] ?? '');
+                        }
+                        if (typedOrder.delivery_slot) {
+                            setDeliverySlot(typedOrder.delivery_slot);
+                        }
+                        if ((TERMINAL_ORDER_STATUSES as readonly string[]).includes(typedOrder.status) || typedOrder.status === 'paid' || typedOrder.status === 'preparing' || typedOrder.status === 'ready_to_pickup' || typedOrder.status === 'out_for_delivery' || typedOrder.status === 'shipped' || typedOrder.status === 'delivered') {
+                            setError(`This order is already ${typedOrder.status.replace(/_/g, ' ')}.`);
+                        }
+                    }
+                }
+            } catch {
+                if (active) setError('Failed to load checkout details.');
+            } finally {
+                if (active) setUserLoading(false);
             }
         }
-        loadUserData();
-    }, []); // Run once on mount
+        void loadInitialData();
+        return () => {
+            active = false;
+        };
+    }, [supabase, urlOrderId]);
 
-    const initializedRef = useRef(false);
+    const initializedRef = useRef<string | null>(null);
 
-    // Payment/Order Initialization Logic
     useEffect(() => {
+        if (userLoading || !user || !turnstileToken || error) return;
+
+        const initKey = urlOrderId ? `resume:${urlOrderId}` : `create:${items.length}`;
+        if (initializedRef.current === initKey && clientSecret) return;
+
+        if (!urlOrderId && items.length === 0) return;
+
+        if (initializedRef.current === initKey) return;
+        initializedRef.current = initKey;
+
         async function initPayment() {
-            // Wait for user to be loaded
-            if (!user) {
-                return;
-            }
+            setPaymentLoading(true);
+            try {
+                const payload = urlOrderId
+                    ? {
+                          orderId: urlOrderId,
+                          deliveryType,
+                          turnstileToken,
+                      }
+                    : {
+                          deliveryType,
+                          turnstileToken,
+                          items: items.map((item) => ({
+                              productId: item.productId,
+                              quantity: item.quantity,
+                              metadata: item.metadata ?? {},
+                          })),
+                      };
 
-            // If we have an order ID in URL, we MUST be in loading state until we fetch it
-            if (urlOrderId) {
-                // Determine if we need to verify turnstile for fetching an existing order.
-                // Strictly speaking, we should, to prevent scraping.
-                if (!turnstileToken) return; // Wait for token
+                const res = await fetch('/api/payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
 
-                // If already initialized for THIS orderId, skip
-                if (initializedRef.current === true && existingOrder?.id === urlOrderId) {
+                const data = (await res.json().catch(() => ({}))) as {
+                    error?: string;
+                    clientSecret?: string;
+                    orderId?: string;
+                };
+
+                if (!res.ok || data.error || !data.clientSecret || !data.orderId) {
+                    setError(data.error ?? 'Failed to initialize payment.');
+                    initializedRef.current = null;
                     return;
                 }
 
-                setLoading(true);
-                initializedRef.current = true;
+                setClientSecret(data.clientSecret);
+                setCreatedOrderId(data.orderId);
 
-                try {
-                    console.log("Fetching order:", urlOrderId);
-                    // Fetch existing order
-                    const { data: order, error: orderError } = await supabase
-                        .from('orders')
-                        .select('*, order_items(*, products(*))')
-                        .eq('id', urlOrderId)
-                        .single();
-
-                    if (orderError || !order) {
-                        console.error("Order fetch error:", orderError);
-                        setError("Order not found.");
-                        setLoading(false);
-                        return;
-                    }
-
-                    setExistingOrder(order);
-
-                    // Check status
-                    if (['paid', 'processing', 'shipped', 'delivered', 'completed', 'refunded', 'cancelled'].includes(order.status)) {
-                        setError(`This order is already ${order.status}.`);
-                        setLoading(false);
-                        return;
-                    }
-
-                    // Get Payment Intent
-                    const { data: { session } } = await supabase.auth.getSession();
-                    const token = session?.access_token;
-
-                    const res = await fetch('/api/payment', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': token ? `Bearer ${token}` : ''
-                        },
-                        body: JSON.stringify({
-                            userId: user.id,
-                            orderId: urlOrderId,
-                            turnstileToken // Add token
-                        }),
-                    });
-
-                    const data = await res.json();
-
-                    if (data.error) {
-                        setError(data.error);
-                    } else {
-                        setClientSecret(data.clientSecret);
-                    }
-
-                } catch (err) {
-                    console.error("Payment init error:", err);
-                    setError("Failed to load payment details.");
-                } finally {
-                    setLoading(false);
+                if (!urlOrderId) {
+                    router.replace(`/checkout?orderId=${data.orderId}`);
                 }
-                return;
+            } catch {
+                setError('Unable to reach payment service. Please try again.');
+                initializedRef.current = null;
+            } finally {
+                setPaymentLoading(false);
             }
-
-            // Case 2: Creating New Order from Cart
-            if (items.length > 0 && !urlOrderId) {
-                if (!turnstileToken) return; // Wait for token
-
-                if (initializedRef.current) return;
-                initializedRef.current = true;
-                setLoading(true);
-
-                try {
-                    const { data: { session } } = await supabase.auth.getSession();
-                    const token = session?.access_token;
-
-                    const res = await fetch('/api/payment', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': token ? `Bearer ${token}` : ''
-                        },
-                        body: JSON.stringify({
-                            items,
-                            userId: user.id,
-                            userEmail: user.email || null,
-                            turnstileToken // Add token
-                        }),
-                    });
-
-                    const data = await res.json();
-
-                    if (data.error || !data.orderId) {
-                        console.error("Order creation failed or no ID returned:", data);
-                        setError(data.error || "Failed to retrieve order ID.");
-                        setLoading(false);
-                    } else {
-                        setClientSecret(data.clientSecret);
-                        setCreatedOrderId(data.orderId);
-                        clearCart();
-                        // Redirect to the same page with orderId
-                        // Keep loading true
-                        router.replace(`/checkout?orderId=${data.orderId}`);
-                    }
-                } catch (err) {
-                    console.error("Create order error:", err);
-                    setError("Failed to create order.");
-                    setLoading(false);
-                }
-                return;
-            }
-
-            // Case 3: No items, No Order ID -> Empty State
-            if (items.length === 0 && !urlOrderId) {
-                // Nothing to load
-                setLoading(false);
-            }
-
         }
 
-        initPayment();
-    }, [user, items, urlOrderId, clearCart, router, supabase, turnstileToken]);
+        void initPayment();
+    }, [userLoading, user, turnstileToken, urlOrderId, items, deliveryType, error, clientSecret, router]);
 
-
-    // Reset initializedRef when orderId changes (e.g. navigation)
     useEffect(() => {
-        if (urlOrderId && existingOrder?.id !== urlOrderId) {
-            initializedRef.current = false;
-        }
-    }, [urlOrderId, existingOrder]);
-
-    // Auto-select address logic when addresses change
-    useEffect(() => {
-        if (addresses.length > 0) {
-            // Check if selected address still exists
-            const exists = addresses.find(a => a.id === selectedAddress);
-            if (!exists) {
-                // Try to find default
-                const defaultAddr = addresses.find(a => a.is_default);
-                if (defaultAddr) {
-                    setSelectedAddress(defaultAddr.id);
-                } else {
-                    // Fallback to first
-                    setSelectedAddress(addresses[0].id);
-                }
-            }
-        } else {
+        if (addresses.length === 0) {
             setSelectedAddress('');
+            return;
         }
-    }, [addresses, selectedAddress]);
+        const currentValid = addresses.find(
+            (addr) => addr.id === selectedAddress && allowedPostcodes.includes(addr.postcode)
+        );
+        if (currentValid) return;
 
+        const defaultDeliverable = addresses.find(
+            (addr) => addr.is_default && allowedPostcodes.includes(addr.postcode)
+        );
+        const firstDeliverable = addresses.find((addr) => allowedPostcodes.includes(addr.postcode));
+        setSelectedAddress(defaultDeliverable?.id ?? firstDeliverable?.id ?? '');
+    }, [addresses, selectedAddress, allowedPostcodes]);
 
-    // Derived values
-    const displayItems = existingOrder
-        ? existingOrder.order_items.map((item: any) => {
-            const product = Array.isArray(item.products) ? item.products[0] : item.products;
-            return {
-                id: item.id, // technically order item id, but works for display
-                productId: item.product_id,
-                name: item.product_name,
-                price: item.price_at_purchase,
-                quantity: item.quantity,
-                image_url: product?.image_url,
-                description: product?.description,
-                category: product?.product_type,
-                metadata: item.metadata || {} // Ensure metadata handles null
-            };
-        })
+    const displayItems: CartItem[] = existingOrder
+        ? existingOrder.order_items.map((item) => {
+              const product = Array.isArray(item.products) ? item.products[0] : item.products;
+              return {
+                  id: item.id,
+                  productId: item.product_id ?? item.id,
+                  name: item.product_name,
+                  price: item.price_at_purchase,
+                  quantity: item.quantity,
+                  image_url: product?.image_url ?? null,
+                  description: product?.description ?? null,
+                  category: product?.product_type ?? 'other',
+                  metadata: item.metadata ?? {},
+              };
+          })
         : items;
 
-    const displayTotal = existingOrder ? existingOrder.total_amount : subtotal();
+    const displayTotal = existingOrder ? Number(existingOrder.total_amount) : subtotal();
 
     return {
-        loading,
+        loading: userLoading,
+        paymentLoading,
         error,
         clientSecret,
-        orderId: urlOrderId || createdOrderId || null, // expose the actual active order ID
+        orderId: urlOrderId ?? createdOrderId ?? null,
         user,
         profile,
         addresses,
+        allowedPostcodes,
+        deliverySlots,
         cartItems: displayItems,
         cartTotal: displayTotal,
-
         contact,
         deliveryType,
         selectedAddress,
         deliveryDate,
         deliverySlot,
         isProcessing,
-
         setContact,
         setDeliveryType,
         setSelectedAddress,

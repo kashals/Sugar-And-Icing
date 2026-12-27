@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import './auth.css';
 import SignInForm from './_components/SignInForm';
 import SignUpForm from './_components/SignUpForm';
 import AuthSuccess from './_components/AuthSuccess';
 import { motion, AnimatePresence } from 'framer-motion';
-
 import Image from 'next/image';
 
-export default function AuthPage() {
+function AuthContent() {
     const [isSignUp, setIsSignUp] = useState(false);
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
     const [signupSuccess, setSignupSuccess] = useState(false);
@@ -31,10 +31,9 @@ export default function AuthPage() {
                 <AuthSuccess email={signupEmail} onClose={handleSuccessClose} />
             )}
 
-            {/* Left Side: Forms */}
             <motion.div
                 layout
-                transition={{ type: "spring", stiffness: 200, damping: 25 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 25 }}
                 className="w-full md:w-1/2 flex items-center md:items-start justify-center p-6 sm:p-12 lg:p-24 md:pt-32 bg-white relative overflow-y-auto z-10"
             >
                 <div className="w-full max-w-md relative">
@@ -45,7 +44,7 @@ export default function AuthPage() {
                                 initial={{ opacity: 0, x: 20 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: -20 }}
-                                transition={{ duration: 0.3 }}
+                                transition={{ duration: 0.25 }}
                                 className="w-full"
                             >
                                 <SignUpForm
@@ -61,7 +60,7 @@ export default function AuthPage() {
                                 initial={{ opacity: 0, x: -20 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: 20 }}
-                                transition={{ duration: 0.3 }}
+                                transition={{ duration: 0.25 }}
                                 className="w-full"
                             >
                                 <SignInForm
@@ -75,10 +74,9 @@ export default function AuthPage() {
                 </div>
             </motion.div>
 
-            {/* Right Side: Hero Image (Hidden on Mobile) */}
             <motion.div
                 layout
-                transition={{ type: "spring", stiffness: 200, damping: 25 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 25 }}
                 className="hidden md:flex w-1/2 relative bg-sai-charcoal items-center justify-center p-12 overflow-hidden z-0"
             >
                 <Image
@@ -88,17 +86,29 @@ export default function AuthPage() {
                     className="object-cover opacity-90"
                     priority
                 />
-
-                {/* Optional Hero Text matching reference image styling */}
-                <div className="relative z-10 max-w-md w-full bg-black/40 backdrop-blur-md p-8 rounded-2xl border border-white/10 shadow-2xl">
+                <div className="relative z-10 max-w-md w-full bg-black/50 backdrop-blur-md p-8 rounded-2xl border border-white/15">
                     <h2 className="text-3xl font-serif text-white mb-4">
-                        Beautiful custom cakes, baked fresh for every occasion.
+                        Custom cakes and treats baked in Brickfields.
                     </h2>
-                    <p className="text-gray-300">
-                        Join Sugar And Icing today to track your orders, save your delivery addresses, and never miss out on our seasonal treats.
+                    <p className="text-neutral-200 text-sm leading-relaxed">
+                        Track your orders, save delivery addresses, and set reminders for upcoming celebrations.
                     </p>
                 </div>
             </motion.div>
         </div>
+    );
+}
+
+export default function AuthPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center bg-white">
+                    <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Loading sign in page" />
+                </div>
+            }
+        >
+            <AuthContent />
+        </Suspense>
     );
 }

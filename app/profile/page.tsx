@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RateOrderModal from '@/app/components/RateOrderModal';
 import { useProfile } from '@/hooks/useProfile';
@@ -10,8 +10,9 @@ import ProfileTabs from './_components/ProfileTabs';
 import DashboardView from './_components/DashboardView';
 import EditProfileView from './_components/EditProfileView';
 import SettingsView from './_components/SettingsView';
+import type { Order } from '@/types';
 
-export default function ProfilePage() {
+function ProfileContent() {
     const {
         isCheckingAuth,
         isLoadingData,
@@ -33,37 +34,31 @@ export default function ProfilePage() {
         handleReset,
         handleSignOut,
         initializeProfile,
-        router
+        router,
     } = useProfile();
 
-    // Hooks that must run on every render (do not place after conditional returns)
     const searchParams = useSearchParams();
     const openRateId = searchParams?.get('openRate');
-    const [openRateOrder, setOpenRateOrder] = useState<any | null>(null);
+    const [openRateOrder, setOpenRateOrder] = useState<Order | null>(null);
+    const [dismissedRateId, setDismissedRateId] = useState<string | null>(null);
+
+    const activeRateOrder =
+        openRateOrder ??
+        (openRateId && dismissedRateId !== openRateId
+            ? orders.find((o) => o.id === openRateId) ?? null
+            : null);
 
     useEffect(() => {
-        if (openRateId && orders && orders.length > 0) {
-            const found = orders.find(o => o.id === openRateId);
-            if (found) setOpenRateOrder(found);
-        }
-    }, [openRateId, orders]);
-
-    // Listen for global requests to open rate modal (from other components)
-    useEffect(() => {
-        const handler = (e: any) => {
-            const od = e?.detail;
-            if (od) setOpenRateOrder(od);
+        const handler = (e: Event) => {
+            const customEvent = e as CustomEvent<Order>;
+            if (customEvent.detail) setOpenRateOrder(customEvent.detail);
         };
 
-        window.addEventListener('open-rate', handler as EventListener);
-        return () => window.removeEventListener('open-rate', handler as EventListener);
+        window.addEventListener('open-rate', handler);
+        return () => window.removeEventListener('open-rate', handler);
     }, []);
 
-    if (isCheckingAuth || isLoadingData) {
-        return <ProfileSkeleton />;
-    }
-
-    if (!user) {
+    if (isCheckingAuth || isLoadingData || !user) {
         return <ProfileSkeleton />;
     }
 
@@ -109,9 +104,25 @@ export default function ProfilePage() {
                 )}
             </div>
 
-            {openRateOrder && (
-                <RateOrderModal isOpen={true} onClose={() => setOpenRateOrder(null)} order={openRateOrder} userId={user?.id} />
+            {activeRateOrder && (
+                <RateOrderModal
+                    isOpen={true}
+                    onClose={() => {
+                        setOpenRateOrder(null);
+                        if (openRateId) setDismissedRateId(openRateId);
+                    }}
+                    order={activeRateOrder}
+                    userId={user.id}
+                />
             )}
         </div>
+    );
+}
+
+export default function ProfilePage() {
+    return (
+        <Suspense fallback={<ProfileSkeleton />}>
+            <ProfileContent />
+        </Suspense>
     );
 }

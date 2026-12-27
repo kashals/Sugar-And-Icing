@@ -1,140 +1,132 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import * as ExcelJS from "exceljs";
-import { saveAs } from "file-saver";
-import { CloudDownload } from "lucide-react";
-import { format } from "date-fns";
+import { useState } from 'react';
+import { Download, Loader2 } from 'lucide-react';
+
+export type ExcelCellValue = string | number | boolean | null | undefined;
+export type ExcelRowData = Record<string, ExcelCellValue>;
 
 export interface ExcelColumn {
     header: string;
     key: string;
-    width?: number;
-    type?: 'text' | 'currency' | 'date' | 'boolean' | 'number';
+    width: number;
+    type?: 'text' | 'currency' | 'date' | 'number';
 }
 
 interface ExcelExportButtonProps {
-    data: any[];
+    data: ExcelRowData[];
     columns: ExcelColumn[];
-    filename?: string;
+    filename: string;
     sheetName?: string;
-    label?: string;
+    buttonLabel?: string;
     className?: string;
+}
+
+function neutralizeFormula(value: string): string {
+    return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
 export function ExcelExportButton({
     data,
     columns,
-    filename = "Export",
-    sheetName = "Sheet1",
-    label = "Export Excel",
-    className
+    filename,
+    sheetName = 'Sheet1',
+    buttonLabel = 'Export',
+    className,
 }: ExcelExportButtonProps) {
     const [isExporting, setIsExporting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const handleExport = async () => {
+        if (data.length === 0) return;
+
         setIsExporting(true);
+        setError(null);
         try {
+            const [{ default: ExcelJS }, { saveAs }] = await Promise.all([
+                import('exceljs'),
+                import('file-saver'),
+            ]);
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet(sheetName);
 
-            // Set columns
-            worksheet.columns = columns.map(col => ({
+            worksheet.columns = columns.map((col) => ({
                 header: col.header,
                 key: col.key,
-                width: col.width || 20,
+                width: col.width,
             }));
 
-            // Style Header Row
             const headerRow = worksheet.getRow(1);
-            headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }; // White text
+            headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
             headerRow.fill = {
                 type: 'pattern',
                 pattern: 'solid',
-                fgColor: { argb: 'FFD44D80' } // Pink background
+                fgColor: { argb: 'FF2B2B2B' },
             };
-            headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
 
-            // Add Data
-            data.forEach((item) => {
-                const rowData: Record<string, any> = {};
-
-                columns.forEach(col => {
-                    let val = item[col.key];
-                    if (col.type === 'boolean') {
-                        val = val ? 'Yes' : 'No';
-                    } else if (col.type === 'date' && val) {
-                        try {
-                            val = format(new Date(val), 'dd/MM/yyyy');
-                        } catch (e) {
-                            // ignore invalid date
-                        }
+            data.forEach((row) => {
+                const formattedRow: Record<string, string | number | Date> = {};
+                columns.forEach((col) => {
+                    const raw = row[col.key];
+                    if (raw === null || raw === undefined) {
+                        formattedRow[col.key] = '';
+                    } else if (col.type === 'currency' || col.type === 'number') {
+                        const num = Number(raw);
+                        formattedRow[col.key] = Number.isFinite(num) ? num : neutralizeFormula(String(raw));
+                    } else if (col.type === 'date') {
+                        const parsed = new Date(String(raw));
+                        formattedRow[col.key] = Number.isNaN(parsed.getTime())
+                            ? neutralizeFormula(String(raw))
+                            : parsed;
+                    } else {
+                        formattedRow[col.key] = neutralizeFormula(String(raw));
                     }
-                    rowData[col.key] = val;
                 });
-
-                const row = worksheet.addRow(rowData);
-
-                // Apply cell styling based on column type
-                row.eachCell((cell: ExcelJS.Cell, colNumber: number) => {
-                    // Thin borders for all cells
-                    cell.border = {
-                        top: { style: 'thin' },
-                        left: { style: 'thin' },
-                        bottom: { style: 'thin' },
-                        right: { style: 'thin' }
-                    };
-
-                    // Format Currency
-                    const colConfig = columns[colNumber - 1];
-                    if (colConfig.type === 'currency') {
-                        cell.numFmt = '"RM" #,##0.00';
-                        cell.alignment = { horizontal: 'right' };
-                    }
-                    // Format Numbers
-                    else if (colConfig.type === 'number') {
-                        cell.numFmt = '#,##0';
-                        cell.alignment = { horizontal: 'right' };
+                const addedRow = worksheet.addRow(formattedRow);
+                columns.forEach((col, index) => {
+                    const cell = addedRow.getCell(index + 1);
+                    if (col.type === 'currency' && typeof cell.value === 'number') {
+                        cell.numFmt = '"RM "#,##0.00';
+                    } else if (col.type === 'date' && cell.value instanceof Date) {
+                        cell.numFmt = 'yyyy-mm-dd hh:mm';
                     }
                 });
             });
 
-            // Ensure header row borders are also set since eachCell above is per data row
-            headerRow.eachCell((cell: ExcelJS.Cell) => {
-                cell.border = {
-                    top: { style: 'thin' },
-                    left: { style: 'thin' },
-                    bottom: { style: 'thin' },
-                    right: { style: 'thin' }
-                };
-            });
+            worksheet.views = [{ state: 'frozen', ySplit: 1 }];
 
-            // Generate buffer
             const buffer = await workbook.xlsx.writeBuffer();
-
-            // Save file
-            const dateStr = new Date().toISOString().split('T')[0];
-            const finalFilename = `${filename}_${dateStr}.xlsx`;
-
-            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            saveAs(blob, finalFilename);
-
-        } catch (error) {
-            console.error("Error exporting Excel file:", error);
-            alert("Failed to export Excel file. Please try again.");
+            const blob = new Blob([buffer], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            });
+            const dateStamp = new Date().toISOString().split('T')[0];
+            saveAs(blob, `${filename}_${dateStamp}.xlsx`);
+        } catch {
+            setError('Export failed. Please try again.');
         } finally {
             setIsExporting(false);
         }
     };
 
     return (
-        <button
-            onClick={handleExport}
-            disabled={isExporting || !data || data.length === 0}
-            className={className || "flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"}
-        >
-            <CloudDownload className="w-4 h-4 text-sai-gray" />
-            {isExporting ? "Exporting..." : label}
-        </button>
+        <div className="inline-flex flex-col items-end">
+            <button
+                type="button"
+                onClick={() => void handleExport()}
+                disabled={isExporting || data.length === 0}
+                className={
+                    className ??
+                    'inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-xl text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors h-[42px] whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed'
+                }
+            >
+                {isExporting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {buttonLabel}
+            </button>
+            {error && <span className="text-[11px] text-red-600 mt-1">{error}</span>}
+        </div>
     );
 }

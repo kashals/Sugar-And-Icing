@@ -64,7 +64,7 @@ export default function CakeFilterBar({
                                 { label: 'Name: A-Z', value: 'name' }
                             ]}
                             activeValue={sortBy}
-                            onFilterChange={(val) => setSortBy(val as any)}
+                            onFilterChange={(val) => setSortBy(val as 'newest' | 'name' | 'price-low' | 'price-high')}
                             triggerLabel={
                                 sortBy === 'newest' ? 'Newest First' : 'Name: A-Z'
                             }

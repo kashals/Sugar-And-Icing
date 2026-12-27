@@ -1,107 +1,69 @@
-"use client";
+'use client';
 
-import { useTransition, useState } from "react";
-import { updateOrderStatus } from "../_actions";
-import { Loader2, ChevronDown } from "lucide-react";
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { updateOrderStatus } from '../_actions';
+import { ChevronDown, Loader2 } from 'lucide-react';
+import { ORDER_STATUS_TRANSITIONS, getOrderStatusLabel, getOrderStatusBadgeClass } from '@/lib/pricing';
 
-type OrderStatus = "paid" | "preparing" | "ready_to_pickup" | "completed" | "cancelled" | "refunded";
+interface StatusSelectProps {
+    orderId: string;
+    currentStatus: string;
+}
 
-const ALL_STATUSES: { value: OrderStatus; label: string }[] = [
-    { value: "paid", label: "Paid" },
-    { value: "preparing", label: "Preparing" },
-    { value: "ready_to_pickup", label: "Ready to Pickup" },
-    { value: "completed", label: "Completed" },
-    { value: "cancelled", label: "Cancelled" },
-    { value: "refunded", label: "Refunded" },
-];
-
-// Statuses the admin can transition TO from a given current status.
-// Once paid, we never allow going back to pre-payment states.
-// Terminal statuses (completed, cancelled, refunded) stay locked.
-const ALLOWED_TRANSITIONS: Record<string, OrderStatus[]> = {
-    // Before payment (set by system, admin can only cancel)
-    pending: ["cancelled"],
-    pending_payment: ["cancelled"],
-    // Post-payment: admin can move the order through the fulfillment flow
-    paid: ["paid", "preparing", "ready_to_pickup", "completed", "cancelled", "refunded"],
-    preparing: ["preparing", "ready_to_pickup", "completed", "cancelled", "refunded"],
-    ready_to_pickup: ["ready_to_pickup", "completed", "cancelled", "refunded"],
-    completed: ["completed"], // terminal
-    cancelled: ["cancelled"], // terminal
-    refunded: ["refunded"],  // terminal
-};
-
-const getStatusAccent = (status: string): string => {
-    switch (status) {
-        case "paid": return "#22c55e";
-        case "preparing": return "#3b82f6";
-        case "ready_to_pickup": return "#f59e0b";
-        case "completed": return "#16a34a";
-        case "cancelled": return "#9ca3af";
-        case "refunded": return "#f87171";
-        default: return "#d1d5db";
-    }
-};
-
-export function StatusSelect({ orderId, currentStatus }: { orderId: string; currentStatus: string }) {
-    const [isPending, startTransition] = useTransition();
+export function StatusSelect({ orderId, currentStatus }: StatusSelectProps) {
+    const router = useRouter();
     const [status, setStatus] = useState(currentStatus);
-    const accent = getStatusAccent(status);
+    const [error, setError] = useState<string | null>(null);
+    const [isPending, startTransition] = useTransition();
 
-    // Determine which statuses are selectable from the current one
-    const allowed = ALLOWED_TRANSITIONS[status] ?? ALL_STATUSES.map(s => s.value);
-    const options = ALL_STATUSES.filter(s => allowed.includes(s.value));
+    const normalized = status.toLowerCase();
+    const allowedNext = ORDER_STATUS_TRANSITIONS[normalized] ?? [];
+    const options = Array.from(new Set([normalized, ...allowedNext]));
+    const isTerminal = allowedNext.length === 0;
 
-    // If the current status is a legacy value (e.g. "pending_payment"), show it as-is but locked
-    const isLegacyStatus = !ALL_STATUSES.find(s => s.value === status);
-    const isTerminal = ["completed", "cancelled", "refunded"].includes(status);
+    const handleChange = (nextStatus: string) => {
+        if (nextStatus === status) return;
+        const previous = status;
+        setError(null);
+        setStatus(nextStatus);
 
-    const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newStatus = e.target.value;
-        setStatus(newStatus);
-        startTransition(() => {
-            updateOrderStatus(orderId, newStatus);
+        startTransition(async () => {
+            const result = await updateOrderStatus(orderId, nextStatus);
+            if (result?.error) {
+                setStatus(previous);
+                setError(result.error);
+            } else {
+                router.refresh();
+            }
         });
     };
 
     return (
-        <div className="flex items-center gap-2">
-            <div className="relative inline-flex items-center">
+        <div className="inline-flex flex-col items-end">
+            <div className="relative inline-block">
                 <select
-                    value={status}
-                    onChange={handleChange}
-                    disabled={isPending || isLegacyStatus || (isTerminal && options.length <= 1)}
-                    style={{ borderColor: accent }}
-                    className="
-                        appearance-none cursor-pointer
-                        pl-4 pr-9 py-2
-                        bg-white rounded-xl border-2
-                        text-sm font-semibold text-sai-charcoal
-                        shadow-sm transition-all duration-200
-                        focus:outline-none focus:ring-2 focus:ring-offset-1
-                        disabled:cursor-not-allowed disabled:opacity-60
-                    "
+                    value={normalized}
+                    onChange={(e) => handleChange(e.target.value)}
+                    disabled={isPending || isTerminal}
+                    aria-label="Order status"
+                    className={`appearance-none text-xs font-bold uppercase tracking-wider px-3 py-1.5 pr-8 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-sai-pink/30 transition-colors ${getOrderStatusBadgeClass(normalized)} ${isPending ? 'opacity-60' : ''} ${isTerminal ? 'cursor-not-allowed opacity-80' : ''}`}
                 >
-                    {/* Show current status if it's a legacy value not in our list */}
-                    {isLegacyStatus && (
-                        <option value={status}>{status.replace(/_/g, " ")}</option>
-                    )}
-                    {options.map((s) => (
-                        <option key={s.value} value={s.value}>
-                            {s.label}
+                    {options.map((opt) => (
+                        <option key={opt} value={opt} className="bg-white text-sai-charcoal normal-case">
+                            {getOrderStatusLabel(opt)}
                         </option>
                     ))}
                 </select>
-                <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
-                    {isPending
-                        ? <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-400" />
-                        : <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
-                    }
-                </div>
+                <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-current opacity-70">
+                    {isPending ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : !isTerminal ? (
+                        <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                    ) : null}
+                </span>
             </div>
-            {isTerminal && (
-                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Final</span>
-            )}
+            {error && <span className="text-[11px] text-red-600 mt-1 max-w-[220px] text-right">{error}</span>}
         </div>
     );
 }
