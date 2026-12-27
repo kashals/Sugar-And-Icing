@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Home, FileText, ShoppingCart, CakeSlice, User } from 'lucide-react';
+import { Home, Cookie, ShoppingBag, CakeSlice, User } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { createClient } from '@/lib/supabase/client';
 import { useEffect, useState } from 'react';
 
 export default function BottomNav() {
-    const supabase = createClient();
     const pathname = usePathname();
     const { totalItems } = useCart();
     const [mounted, setMounted] = useState(false);
@@ -17,6 +16,7 @@ export default function BottomNav() {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
     useEffect(() => {
+        const supabase = createClient();
         let active = true;
         const rafId = window.requestAnimationFrame(() => {
             if (active) setMounted(true);
@@ -24,6 +24,7 @@ export default function BottomNav() {
 
         const fetchData = async () => {
             const { data: { user: currentUser } } = await supabase.auth.getUser();
+            if (!active) return;
 
             if (currentUser) {
                 const [{ count }, { data }] = await Promise.all([
@@ -38,6 +39,7 @@ export default function BottomNav() {
                         .eq('id', currentUser.id)
                         .single(),
                 ]);
+                if (!active) return;
                 setUnreadCount(count ?? 0);
                 setAvatarUrl(data?.avatar_url ?? null);
             } else {
@@ -67,7 +69,7 @@ export default function BottomNav() {
             window.removeEventListener('profile-updated', refreshHandler);
             window.removeEventListener('notifications-updated', refreshHandler);
         };
-    }, [supabase]);
+    }, []);
 
     const itemCount = mounted ? totalItems() : 0;
 
@@ -75,106 +77,70 @@ export default function BottomNav() {
         return null;
     }
 
-    const navItems: Array<{
-        href: string;
-        label: string;
-        icon: typeof Home;
-        hasBadge?: boolean;
-    }> = [
+    const navItems = [
         { href: '/', label: 'Home', icon: Home },
         { href: '/custom-cakes', label: 'Cakes', icon: CakeSlice },
-        { href: '/cart', label: 'Cart', icon: ShoppingCart },
-        { href: '/other-treats', label: 'Treats', icon: FileText },
-        { href: '/profile', label: 'Profile', icon: User, hasBadge: true },
+        { href: '/other-treats', label: 'Treats', icon: Cookie },
+        { href: '/cart', label: 'Cart', icon: ShoppingBag, isCart: true },
+        { href: '/profile', label: 'Account', icon: User, isProfile: true },
     ];
 
     return (
         <nav
             aria-label="Mobile navigation"
-            className="fixed bottom-4 left-0 right-0 z-[1000] flex justify-center px-4 lg:hidden"
+            className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-surface/95 backdrop-blur-md border-t border-hairline pb-[env(safe-area-inset-bottom)]"
         >
-            <div className="bg-white/95 backdrop-blur-md border border-neutral-200 shadow-lg rounded-2xl px-4 py-2 flex items-center relative max-w-md w-full">
-                <div className="flex-1 flex justify-around gap-2">
-                    {navItems.slice(0, 2).map((item) => {
-                        const Icon = item.icon;
-                        const isActive = pathname === item.href;
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors"
-                            >
-                                <Icon
-                                    className={`w-5 h-5 ${isActive ? 'text-sai-pink-dark' : 'text-neutral-500'}`}
-                                    strokeWidth={isActive ? 2.5 : 2}
+            <div className="grid grid-cols-5 max-w-lg mx-auto">
+                {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                        item.href === '/'
+                            ? pathname === '/'
+                            : pathname?.startsWith(item.href) ||
+                              (item.isProfile && pathname === '/login');
+
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            aria-label={item.isCart ? `Cart (${itemCount} items)` : item.label}
+                            className={`relative min-h-[56px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                                isActive ? 'text-rose' : 'text-ink-muted hover:text-ink'
+                            }`}
+                        >
+                            {isActive && (
+                                <span
+                                    className="absolute top-0 inset-x-4 h-[2px] bg-rose rounded-full"
                                     aria-hidden="true"
                                 />
-                                <span className={`text-[10px] font-medium ${isActive ? 'text-sai-pink-dark' : 'text-neutral-600'}`}>
-                                    {item.label}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
+                            )}
+                            <span className="relative flex items-center justify-center">
+                                {item.isProfile && avatarUrl ? (
+                                    <span
+                                        className={`w-5 h-5 rounded-full relative overflow-hidden block ${
+                                            isActive ? 'ring-2 ring-rose' : ''
+                                        }`}
+                                    >
+                                        <Image src={avatarUrl} alt="" fill sizes="20px" className="object-cover" />
+                                    </span>
+                                ) : (
+                                    <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
+                                )}
 
-                <div className="flex-1 flex justify-center relative">
-                    <Link
-                        href="/cart"
-                        aria-label={`Cart (${itemCount} items)`}
-                        className="flex flex-col items-center gap-1 min-w-[44px]"
-                    >
-                        <div className="absolute -top-8 left-1/2 -translate-x-1/2">
-                            <div className="w-14 h-14 rounded-full bg-sai-charcoal shadow-lg flex items-center justify-center relative transition-transform active:scale-95">
-                                <ShoppingCart className="w-6 h-6 text-white" strokeWidth={2.2} aria-hidden="true" />
-                                {itemCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-sai-pink-dark text-white text-[10px] font-bold h-5 w-5 rounded-full flex items-center justify-center">
+                                {item.isCart && itemCount > 0 && (
+                                    <span className="absolute -top-1.5 -right-2.5 bg-rose text-surface text-[10px] font-semibold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center tabular-nums">
                                         {itemCount}
                                     </span>
                                 )}
-                            </div>
-                        </div>
-                        <div className="h-6" />
-                        <span className="text-[10px] font-medium text-sai-charcoal">Cart</span>
-                    </Link>
-                </div>
 
-                <div className="flex-1 flex justify-around gap-2">
-                    {navItems.slice(3, 5).map((item) => {
-                        const Icon = item.icon;
-                        const isActive = pathname === item.href || (item.href === '/profile' && pathname === '/login');
-                        const isProfileItem = item.label === 'Profile';
-
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors"
-                            >
-                                <div className="relative">
-                                    {isProfileItem && avatarUrl ? (
-                                        <div className={`w-6 h-6 rounded-full relative overflow-hidden ${isActive ? 'ring-2 ring-sai-pink-dark' : ''}`}>
-                                            <Image src={avatarUrl} alt="" fill className="object-cover" />
-                                        </div>
-                                    ) : (
-                                        <Icon
-                                            className={`w-5 h-5 ${isActive ? 'text-sai-pink-dark' : 'text-neutral-500'}`}
-                                            strokeWidth={isActive ? 2.5 : 2}
-                                            aria-hidden="true"
-                                        />
-                                    )}
-
-                                    {mounted && item.hasBadge && unreadCount > 0 && (
-                                        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-sai-pink-dark border-2 border-white rounded-full" />
-                                    )}
-                                </div>
-
-                                <span className={`text-[10px] font-medium ${isActive ? 'text-sai-pink-dark' : 'text-neutral-600'}`}>
-                                    {item.label}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
+                                {mounted && item.isProfile && unreadCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-1 w-2 h-2 bg-rose rounded-full ring-2 ring-surface" aria-hidden="true" />
+                                )}
+                            </span>
+                            <span className="text-[11px] font-medium leading-none">{item.label}</span>
+                        </Link>
+                    );
+                })}
             </div>
         </nav>
     );

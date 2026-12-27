@@ -1,8 +1,9 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, AlertTriangle } from 'lucide-react';
 import { useEffect } from 'react';
+import { EASE_EDITORIAL } from './ui/MotionPrimitives';
 
 interface ConfirmationModalProps {
     isOpen: boolean;
@@ -25,6 +26,8 @@ export default function ConfirmationModal({
     cancelLabel = 'Cancel',
     variant = 'danger',
 }: ConfirmationModalProps) {
+    const prefersReduced = useReducedMotion();
+
     useEffect(() => {
         if (!isOpen) return;
         document.body.style.overflow = 'hidden';
@@ -53,53 +56,48 @@ export default function ConfirmationModal({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute inset-0 bg-black/70 backdrop-blur-md"
+                        transition={{ duration: prefersReduced ? 0 : 0.18 }}
+                        className="absolute inset-0 bg-espresso/50 backdrop-blur-[2px]"
                         onClick={onClose}
                     />
 
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                        transition={{
-                            type: 'spring',
-                            damping: 25,
-                            stiffness: 300,
-                            duration: 0.3,
-                        }}
-                        className="relative bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden"
+                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.22, ease: EASE_EDITORIAL }}
+                        className="relative bg-surface border border-hairline rounded-[20px] w-full max-w-sm shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] overflow-hidden overscroll-contain"
                     >
                         <button
                             type="button"
                             onClick={onClose}
                             aria-label="Close modal"
-                            className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-800 transition-colors p-1"
+                            className="absolute top-4 right-4 w-9 h-9 rounded-[10px] flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
                         >
-                            <X className="w-5 h-5" aria-hidden="true" />
+                            <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                         </button>
 
-                        <div className="p-6 text-center">
+                        <div className="p-6 text-left">
                             <div
-                                className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
-                                    variant === 'danger' ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'
+                                className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 ${
+                                    variant === 'danger' ? 'bg-[#FDF1F0] text-[#9A2C20]' : 'bg-[#EFF3FA] text-[#2B4B80]'
                                 }`}
                             >
-                                <AlertTriangle className="w-6 h-6" aria-hidden="true" />
+                                <AlertTriangle className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
                             </div>
 
-                            <h3 className="text-xl font-serif font-bold text-sai-charcoal mb-2">
+                            <h3 className="text-2xl font-serif font-medium text-ink mb-2">
                                 {title}
                             </h3>
-                            <p className="text-neutral-600 text-sm mb-6 leading-relaxed">
+                            <p className="text-ink-secondary text-sm mb-6 leading-relaxed">
                                 {description}
                             </p>
 
-                            <div className="flex gap-3">
+                            <div className="flex gap-2.5">
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="flex-1 min-h-[44px] py-2.5 rounded-xl border border-neutral-200 font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                                    className="flex-1 min-h-[44px] py-2.5 rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors"
                                 >
                                     {cancelLabel}
                                 </button>
@@ -109,10 +107,10 @@ export default function ConfirmationModal({
                                         onConfirm();
                                         onClose();
                                     }}
-                                    className={`flex-1 min-h-[44px] py-2.5 rounded-xl font-medium text-white shadow-sm transition-colors ${
+                                    className={`flex-1 min-h-[44px] py-2.5 rounded-[10px] text-sm font-medium text-surface transition-colors ${
                                         variant === 'danger'
-                                            ? 'bg-red-600 hover:bg-red-700'
-                                            : 'bg-blue-600 hover:bg-blue-700'
+                                            ? 'bg-[#B42318] hover:bg-[#912018]'
+                                            : 'bg-ink hover:bg-rose'
                                     }`}
                                 >
                                     {confirmLabel}

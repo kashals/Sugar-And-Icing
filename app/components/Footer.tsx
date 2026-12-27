@@ -1,5 +1,7 @@
 'use client';
+
 import Link from 'next/link';
+import Image from 'next/image';
 import { MapPin, Phone, Instagram, Facebook, MessageCircle } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
@@ -7,98 +9,110 @@ export default function Footer() {
     const pathname = usePathname();
     const currentYear = new Date().getFullYear();
 
-    if (pathname === '/' || pathname === '/login' || pathname.startsWith('/admin')) {
+    if (pathname === '/login' || pathname?.startsWith('/admin')) {
         return null;
     }
 
     return (
-        <footer className="hidden md:block bg-sai-charcoal text-sai-white py-12">
-            <div className="max-w-6xl mx-auto px-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-                    <div>
-                        <h3 className="font-serif text-xl mb-4" style={{ color: 'var(--color-sai-pink)' }}>
-                            Sugar And Icing
-                        </h3>
-                        <p className="text-sm text-gray-300 leading-relaxed">
-                            Homemade cakes and treats baked fresh with love in Brickfields, KL.
-                            Specializing in custom celebration cakes for all your special moments.
+        <footer className="bg-espresso text-canvas pt-14 pb-24 lg:py-16 border-t border-white/10">
+            <div className="max-w-7xl mx-auto px-6 lg:px-8">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
+                    <div className="md:col-span-5 space-y-4">
+                        <Link href="/" className="inline-flex items-center gap-2.5">
+                            <Image
+                                src="/images/logo/icon-white.svg"
+                                alt=""
+                                width={26}
+                                height={26}
+                                className="object-contain opacity-95"
+                            />
+                            <span translate="no" className="font-serif text-2xl font-medium tracking-[-0.015em] text-canvas">
+                                Sugar &amp; Icing
+                            </span>
+                        </Link>
+                        <p className="text-sm text-canvas/70 leading-relaxed max-w-sm">
+                            Custom celebration cakes and small-batch bakes made to order in Brickfields, Kuala Lumpur. Local pickup and 50470 delivery.
                         </p>
                     </div>
 
-                    <div>
-                        <h4 className="font-semibold mb-4">Quick Links</h4>
-                        <ul className="space-y-2 text-sm">
+                    <div className="md:col-span-3 space-y-4">
+                        <h3 className="font-sans text-xs font-medium text-canvas/55">Menu</h3>
+                        <ul className="space-y-2.5 text-sm">
                             <li>
-                                <Link href="/" className="text-gray-300 hover:text-sai-pink transition-colors">
+                                <Link href="/" className="text-canvas/80 hover:text-bubblegum transition-colors">
                                     Home
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/custom-cakes" className="text-gray-300 hover:text-sai-pink transition-colors">
-                                    Custom Cakes
+                                <Link href="/custom-cakes" className="text-canvas/80 hover:text-bubblegum transition-colors">
+                                    Custom cakes
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/other-treats" className="text-gray-300 hover:text-sai-pink transition-colors">
-                                    Other Treats
+                                <Link href="/other-treats" className="text-canvas/80 hover:text-bubblegum transition-colors">
+                                    Other treats
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/orders" className="text-canvas/80 hover:text-bubblegum transition-colors">
+                                    Track orders
                                 </Link>
                             </li>
                         </ul>
                     </div>
 
-                    <div>
-                        <h4 className="font-semibold mb-4">Get In Touch</h4>
-                        <ul className="space-y-3 text-sm">
-                            <li className="flex items-start gap-2">
-                                <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'var(--color-sai-pink)' }} />
-                                <span className="text-gray-300">Brickfields, KL Sentral<br />Kuala Lumpur, Malaysia</span>
+                    <div className="md:col-span-4 space-y-4">
+                        <h3 className="font-sans text-xs font-medium text-canvas/55">Studio</h3>
+                        <ul className="space-y-3 text-sm text-canvas/80">
+                            <li className="flex items-start gap-2.5">
+                                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-bubblegum" strokeWidth={1.6} aria-hidden="true" />
+                                <span>Lot 633, Jalan Tebing, Brickfields, 50470 Kuala Lumpur</span>
                             </li>
-                            <li className="flex items-center gap-2">
-                                <Phone className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-sai-pink)' }} />
-                                <a href="tel:+60108091351" className="text-gray-300 hover:text-sai-pink transition-colors">
+                            <li className="flex items-center gap-2.5">
+                                <Phone className="w-4 h-4 shrink-0 text-bubblegum" strokeWidth={1.6} aria-hidden="true" />
+                                <a href="tel:+60108091351" className="hover:text-bubblegum transition-colors tabular-nums">
                                     +60 10 809 1351
                                 </a>
                             </li>
-                            <li className="flex items-center gap-2">
-                                <MessageCircle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-sai-pink)' }} />
+                            <li className="flex items-center gap-2.5">
+                                <MessageCircle className="w-4 h-4 shrink-0 text-bubblegum" strokeWidth={1.6} aria-hidden="true" />
                                 <a
                                     href="https://wa.me/60108091351"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-gray-300 hover:text-sai-pink transition-colors"
+                                    className="hover:text-bubblegum transition-colors"
                                 >
-                                    WhatsApp Us
+                                    Message on WhatsApp
                                 </a>
                             </li>
                         </ul>
 
-                        <div className="flex gap-4 mt-4">
+                        <div className="flex items-center gap-3 pt-2">
                             <a
                                 href="https://instagram.com"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-gray-300 hover:text-sai-pink transition-colors"
-                                aria-label="Instagram"
+                                aria-label="Sugar & Icing on Instagram"
+                                className="w-9 h-9 rounded-[10px] border border-white/15 flex items-center justify-center text-canvas/80 hover:border-bubblegum hover:text-bubblegum transition-colors"
                             >
-                                <Instagram className="w-5 h-5" />
+                                <Instagram className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                             </a>
                             <a
                                 href="https://facebook.com"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-gray-300 hover:text-sai-pink transition-colors"
-                                aria-label="Facebook"
+                                aria-label="Sugar & Icing on Facebook"
+                                className="w-9 h-9 rounded-[10px] border border-white/15 flex items-center justify-center text-canvas/80 hover:border-bubblegum hover:text-bubblegum transition-colors"
                             >
-                                <Facebook className="w-5 h-5" />
+                                <Facebook className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                             </a>
                         </div>
                     </div>
                 </div>
 
-                <div className="border-t border-gray-700 pt-6 text-center">
-                    <p className="text-sm text-gray-400">
-                        © {currentYear} Sugar And Icing. All rights reserved. Made in KL.
-                    </p>
+                <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-canvas/55">
+                    <p>© {currentYear} Sugar &amp; Icing. Baked in Kuala Lumpur.</p>
+                    <p>Orders scheduled at least 24 hours in advance.</p>
                 </div>
             </div>
         </footer>

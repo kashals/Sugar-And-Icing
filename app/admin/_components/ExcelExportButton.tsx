@@ -116,7 +116,7 @@ export function ExcelExportButton({
                 disabled={isExporting || data.length === 0}
                 className={
                     className ??
-                    'inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-xl text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors h-[42px] whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed'
+                    'inline-flex items-center justify-center gap-2 px-3.5 bg-surface border border-border-strong rounded-[10px] text-sm font-medium text-ink hover:bg-subtle transition-colors h-10 whitespace-nowrap disabled:opacity-50'
                 }
             >
                 {isExporting ? (

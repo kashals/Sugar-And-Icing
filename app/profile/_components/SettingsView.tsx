@@ -14,14 +14,9 @@ export default function SettingsView({ handleSignOut }: SettingsViewProps) {
     const [showDeleteAccount, setShowDeleteAccount] = useState(false);
     const [logoutState, setLogoutState] = useState<'idle' | 'confirm' | 'logging_out'>('idle');
 
-    // Reset confirmation state after 5 seconds
     useEffect(() => {
-        let timer: NodeJS.Timeout;
-        if (logoutState === 'confirm') {
-            timer = setTimeout(() => {
-                setLogoutState('idle');
-            }, 5000);
-        }
+        if (logoutState !== 'confirm') return;
+        const timer = setTimeout(() => setLogoutState('idle'), 5000);
         return () => clearTimeout(timer);
     }, [logoutState]);
 
@@ -36,75 +31,70 @@ export default function SettingsView({ handleSignOut }: SettingsViewProps) {
 
     return (
         <>
-            <div className="bg-white rounded-2xl md:rounded-3xl shadow-sm p-5 md:p-8 border border-gray-200">
-                <h2 className="text-xl md:text-2xl font-bold text-sai-charcoal mb-1 md:mb-2">Settings</h2>
-                <p className="text-sm md:text-base text-gray-500 mb-6 md:mb-8">Manage your account preferences and security</p>
+            <div className="bg-surface rounded-2xl p-6 sm:p-8 border border-hairline max-w-3xl">
+                <h2 className="font-serif text-3xl font-medium text-ink mb-1">Settings</h2>
+                <p className="text-sm text-ink-secondary mb-7">Manage your account preferences and security.</p>
 
-                <div className="space-y-5 md:space-y-6">
-                    {/* Security Section */}
+                <div className="space-y-6">
                     <div>
-                        <div className="flex items-center gap-2 mb-3 md:mb-4">
-                            <Shield className="w-4 h-4 md:w-5 md:h-5 text-gray-400" />
-                            <h3 className="text-sm md:text-base font-semibold text-sai-charcoal">Security</h3>
+                        <div className="flex items-center gap-2 mb-3">
+                            <Shield className="w-4 h-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+                            <h3 className="font-sans text-sm font-semibold text-ink">Security</h3>
                         </div>
 
-                        <div className="space-y-2">
-                            {/* Change Password */}
-                            <button
-                                onClick={() => setShowChangePassword(true)}
-                                className="w-full flex items-center justify-between p-3 md:p-4 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors group"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 md:w-10 md:h-10 bg-white rounded-lg flex items-center justify-center border border-gray-200">
-                                        <Lock className="w-4 h-4 md:w-5 md:h-5 text-gray-600" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="text-sm md:text-base font-medium text-sai-charcoal">Change Password</p>
-                                        <p className="text-xs md:text-sm text-gray-500">Update your account password</p>
-                                    </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowChangePassword(true)}
+                            className="w-full flex items-center justify-between p-4 bg-canvas hover:bg-subtle border border-hairline rounded-xl transition-colors group"
+                        >
+                            <div className="flex items-center gap-3.5">
+                                <div className="w-10 h-10 bg-surface rounded-[10px] flex items-center justify-center border border-hairline text-ink">
+                                    <Lock className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                                 </div>
-                                <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                                <div className="text-left">
+                                    <p className="text-sm font-medium text-ink">Change password</p>
+                                    <p className="text-xs text-ink-muted">Update your account password</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-ink-muted group-hover:text-ink transition-colors" aria-hidden="true" />
+                        </button>
+                    </div>
+
+                    <div className="pt-6 border-t border-hairline">
+                        <div className="flex items-center gap-2 mb-3">
+                            <Trash2 className="w-4 h-4 text-[#9A2C20]" strokeWidth={1.6} aria-hidden="true" />
+                            <h3 className="font-sans text-sm font-semibold text-[#9A2C20]">Delete account</h3>
+                        </div>
+
+                        <div className="p-4 bg-[#FDF1F0] rounded-xl border border-[#F0CBC6] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <p className="text-sm font-medium text-[#9A2C20]">Permanent account removal</p>
+                                <p className="text-xs text-[#9A2C20]/80 mt-0.5">Removes your profile, saved addresses, and sign-in access.</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowDeleteAccount(true)}
+                                className="min-h-[40px] px-4 py-2 bg-surface text-[#9A2C20] border border-[#F0CBC6] rounded-[10px] text-sm font-medium hover:bg-[#FCE4E2] transition-colors shrink-0"
+                            >
+                                Delete account
                             </button>
                         </div>
                     </div>
 
-                    {/* Danger Zone */}
-                    <div className="pt-5 md:pt-6 border-t border-gray-100">
-                        <div className="flex items-center gap-2 mb-3 md:mb-4">
-                            <Trash2 className="w-4 h-4 md:w-5 md:h-5 text-red-400" />
-                            <h3 className="text-sm md:text-base font-semibold text-red-600">Danger Zone</h3>
-                        </div>
-
-                        <div className="p-3 md:p-4 bg-red-50 rounded-xl border border-red-100">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <p className="text-sm md:text-base font-medium text-red-700">Delete Account</p>
-                                    <p className="text-xs md:text-sm text-red-600/70">Permanently delete your account and all data</p>
-                                </div>
-                                <button
-                                    onClick={() => setShowDeleteAccount(true)}
-                                    className="w-full sm:w-auto px-4 py-2 bg-white text-red-600 border border-red-200 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors"
-                                >
-                                    Delete
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Session */}
-                    <div className="pt-5 md:pt-6 border-t border-gray-100">
+                    <div className="pt-6 border-t border-hairline">
                         <button
-                            onClick={handleLogoutClick}
-                            className={`w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm md:text-base font-medium transition-all duration-200 
-                                ${logoutState === 'confirm'
-                                    ? 'bg-red-50 text-red-600 hover:bg-red-100 ring-2 ring-red-100'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
+                            type="button"
+                            onClick={() => void handleLogoutClick()}
+                            className={`w-full min-h-[46px] flex items-center justify-center gap-2 px-6 rounded-[10px] text-sm font-medium transition-colors border ${
+                                logoutState === 'confirm'
+                                    ? 'bg-[#FDF1F0] text-[#9A2C20] border-[#F0CBC6] hover:bg-[#FCE4E2]'
+                                    : 'bg-canvas text-ink border-border-strong hover:bg-subtle'
+                            }`}
                         >
-                            <LogOut className={`w-4 h-4 md:w-5 md:h-5 ${logoutState === 'confirm' ? 'text-red-500' : ''}`} />
-                            {logoutState === 'idle' && 'Log Out'}
-                            {logoutState === 'confirm' && 'Are you sure?'}
-                            {logoutState === 'logging_out' && 'Logging out...'}
+                            <LogOut className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                            {logoutState === 'idle' && 'Sign out'}
+                            {logoutState === 'confirm' && 'Click again to confirm sign out'}
+                            {logoutState === 'logging_out' && 'Signing out…'}
                         </button>
                     </div>
                 </div>

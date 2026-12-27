@@ -40,68 +40,64 @@ export default function CakeGallery({
     };
 
     return (
-        <section ref={galleryTopRef} className="px-6 py-4 scroll-mt-32">
-            <div className="max-w-6xl mx-auto">
-                {loading ? (
-                    isMobile ? (
+        <section ref={galleryTopRef} className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-16 scroll-mt-24">
+            {loading ? (
+                isMobile ? (
+                    <div className="flex flex-col gap-3">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                            <GalleryListItemSkeleton key={i} />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <ProductCardSkeleton key={i} />
+                        ))}
+                    </div>
+                )
+            ) : paginatedCakes.length === 0 ? (
+                <div className="text-center py-16 bg-surface border border-hairline rounded-2xl">
+                    <p className="text-sm text-ink-secondary">
+                        {searchQuery
+                            ? `No cake designs match "${searchQuery}".`
+                            : 'No cake designs are currently listed in this category.'}
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {isMobile ? (
                         <div className="flex flex-col gap-3">
-                            {Array.from({ length: 4 }).map((_, i) => (
-                                <GalleryListItemSkeleton key={i} />
+                            {paginatedCakes.map((cake) => (
+                                <GalleryListItem
+                                    key={cake.id}
+                                    name={cake.name}
+                                    description={cake.description || undefined}
+                                    image_url={cake.image_url || undefined}
+                                    onRequestQuote={() => onViewDetails(cake)}
+                                />
                             ))}
                         </div>
                     ) : (
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {Array.from({ length: 6 }).map((_, i) => (
-                                <ProductCardSkeleton key={i} />
+                            {paginatedCakes.map((cake) => (
+                                <GalleryCard
+                                    key={cake.id}
+                                    name={cake.name}
+                                    description={cake.description || undefined}
+                                    image_url={cake.image_url || undefined}
+                                    onRequestQuote={() => onViewDetails(cake)}
+                                />
                             ))}
                         </div>
-                    )
-                ) : paginatedCakes.length === 0 ? (
-                    <div className="text-center py-12">
-                        <p className="text-sai-charcoal/70">
-                            {searchQuery
-                                ? `No designs found for "${searchQuery}"`
-                                : 'No cake designs found in this category.'}
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        {isMobile ? (
-                            <div className="flex flex-col gap-3">
-                                {paginatedCakes.map((cake) => (
-                                    <GalleryListItem
-                                        key={cake.id}
-                                        name={cake.name}
-                                        description={cake.description || undefined}
-                                        image_url={cake.image_url || undefined}
-                                        onRequestQuote={() => onViewDetails(cake)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {paginatedCakes.map((cake) => (
-                                    <GalleryCard
-                                        key={cake.id}
-                                        name={cake.name}
-                                        description={cake.description || undefined}
-                                        image_url={cake.image_url || undefined}
-                                        onRequestQuote={() => onViewDetails(cake)}
-                                    />
-                                ))}
-                            </div>
-                        )}
+                    )}
 
-                        <div className="mt-8">
-                            <SharedPagination
-                                currentPage={currentPage}
-                                totalPages={totalPages}
-                                onPageChange={handlePageChange}
-                            />
-                        </div>
-                    </>
-                )}
-            </div>
+                    <SharedPagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                    />
+                </>
+            )}
         </section>
     );
 }

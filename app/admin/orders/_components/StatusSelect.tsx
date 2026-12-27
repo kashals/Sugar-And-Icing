@@ -47,7 +47,7 @@ export function StatusSelect({ orderId, currentStatus }: StatusSelectProps) {
                     onChange={(e) => handleChange(e.target.value)}
                     disabled={isPending || isTerminal}
                     aria-label="Order status"
-                    className={`appearance-none text-xs font-bold uppercase tracking-wider px-3 py-1.5 pr-8 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-sai-pink/30 transition-colors ${getOrderStatusBadgeClass(normalized)} ${isPending ? 'opacity-60' : ''} ${isTerminal ? 'cursor-not-allowed opacity-80' : ''}`}
+                    className={`appearance-none text-xs font-medium px-3 py-1.5 pr-8 rounded-[10px] border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 transition-colors ${getOrderStatusBadgeClass(normalized)} ${isPending ? 'opacity-60' : ''} ${isTerminal ? 'cursor-not-allowed opacity-80' : ''}`}
                 >
                     {options.map((opt) => (
                         <option key={opt} value={opt} className="bg-white text-sai-charcoal normal-case">

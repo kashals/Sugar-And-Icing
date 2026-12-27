@@ -63,7 +63,7 @@ function ProfileContent() {
     }
 
     return (
-        <div className="min-h-screen bg-sai-white pb-24 pt-6 lg:pt-28 lg:pb-10">
+        <div className="min-h-screen bg-canvas pb-24 pt-6 lg:pt-12 lg:pb-14">
             <ProfileHeader user={user} profile={profile} orders={orders} />
 
             <ProfileTabs activeTab={activeTab} setActiveTab={setActiveTab} />

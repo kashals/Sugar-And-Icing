@@ -27,76 +27,72 @@ export default function ProductGrid({
     isMobile = false,
 }: ProductGridProps) {
     return (
-        <section className="px-6 py-4">
-            <div className="max-w-6xl mx-auto">
-                {loading ? (
-                    isMobile ? (
-                        <div className="flex flex-col gap-4">
-                            {Array.from({ length: 4 }).map((_, i) => (
-                                <ProductListItemSkeleton key={i} />
+        <section className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-12">
+            {loading ? (
+                isMobile ? (
+                    <div className="flex flex-col gap-3">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                            <ProductListItemSkeleton key={i} />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <ProductCardSkeleton key={i} />
+                        ))}
+                    </div>
+                )
+            ) : paginatedProducts.length === 0 ? (
+                <div className="text-center py-16 bg-surface border border-hairline rounded-2xl">
+                    <p className="text-sm text-ink-secondary">
+                        {searchQuery
+                            ? `No treats match "${searchQuery}".`
+                            : 'No treats are currently listed in this category.'}
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {isMobile ? (
+                        <div className="flex flex-col gap-3">
+                            {paginatedProducts.map((product) => (
+                                <ProductListItem
+                                    key={product.id}
+                                    productId={product.id}
+                                    name={product.name}
+                                    price={product.base_price}
+                                    description={product.description || undefined}
+                                    category={product.category_name || undefined}
+                                    image_url={product.image_url || undefined}
+                                    tags={product.tags || undefined}
+                                    onClick={() => onClickProduct(product)}
+                                />
                             ))}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {Array.from({ length: 6 }).map((_, i) => (
-                                <ProductCardSkeleton key={i} />
+                            {paginatedProducts.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    productId={product.id}
+                                    name={product.name}
+                                    price={product.base_price}
+                                    description={product.description || undefined}
+                                    category={product.category_name || undefined}
+                                    image_url={product.image_url || undefined}
+                                    tags={product.tags || undefined}
+                                    onClick={() => onClickProduct(product)}
+                                />
                             ))}
                         </div>
-                    )
-                ) : paginatedProducts.length === 0 ? (
-                    <div className="text-center py-12">
-                        <p className="text-sai-charcoal/70">
-                            {searchQuery
-                                ? `No products found for "${searchQuery}"`
-                                : 'No products found in this category.'}
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        {isMobile ? (
-                            <div className="flex flex-col gap-4">
-                                {paginatedProducts.map((product) => (
-                                    <ProductListItem
-                                        key={product.id}
-                                        productId={product.id}
-                                        name={product.name}
-                                        price={product.base_price}
-                                        description={product.description || undefined}
-                                        category={product.category_name || undefined}
-                                        image_url={product.image_url || undefined}
-                                        tags={product.tags || undefined}
-                                        onClick={() => onClickProduct(product)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {paginatedProducts.map((product) => (
-                                    <ProductCard
-                                        key={product.id}
-                                        productId={product.id}
-                                        name={product.name}
-                                        price={product.base_price}
-                                        description={product.description || undefined}
-                                        category={product.category_name || undefined}
-                                        image_url={product.image_url || undefined}
-                                        tags={product.tags || undefined}
-                                        onClick={() => onClickProduct(product)}
-                                    />
-                                ))}
-                            </div>
-                        )}
+                    )}
 
-                        <div className="mt-8">
-                            <SharedPagination
-                                currentPage={currentPage}
-                                totalPages={totalPages}
-                                onPageChange={setCurrentPage}
-                            />
-                        </div>
-                    </>
-                )}
-            </div>
+                    <SharedPagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                    />
+                </>
+            )}
         </section>
     );
 }

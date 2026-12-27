@@ -106,23 +106,22 @@ export default function OrdersPage() {
 
     if (isCheckingAuth || (isLoadingData && !user) || (isLoadingOrders && orders.length === 0)) {
         return (
-            <div className="min-h-screen bg-sai-cream pb-36 lg:pt-24 px-4 pt-4 space-y-4">
-                {/* Mobile Header Skeleton */}
-                <div className="w-full h-12 bg-gray-200 animate-pulse rounded-lg lg:hidden mb-4" />
+            <div className="min-h-screen bg-canvas pb-36 lg:pt-12 px-4 pt-4 space-y-4">
+                <div className="w-full h-12 bg-subtle animate-pulse rounded-[10px] lg:hidden mb-4" />
 
                 <div className="max-w-2xl mx-auto space-y-6">
-                    <div className="h-8 w-48 bg-gray-200 animate-pulse rounded-md" />
+                    <div className="h-8 w-48 bg-subtle animate-pulse rounded-md" />
                     <div className="flex gap-3">
-                        <div className="flex-1 h-10 bg-gray-200 animate-pulse rounded-xl" />
-                        <div className="w-10 h-10 bg-gray-200 animate-pulse rounded-xl" />
+                        <div className="flex-1 h-11 bg-subtle animate-pulse rounded-[10px]" />
+                        <div className="w-11 h-11 bg-subtle animate-pulse rounded-[10px]" />
                     </div>
                     <div className="flex gap-2 overflow-x-hidden">
-                        {[1, 2, 3, 4].map(i => (
-                            <div key={i} className="w-24 h-9 bg-gray-200 animate-pulse rounded-full" />
+                        {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="w-24 h-10 bg-subtle animate-pulse rounded-[10px]" />
                         ))}
                     </div>
                     <div className="space-y-4">
-                        {[1, 2, 3].map(i => (
+                        {[1, 2, 3].map((i) => (
                             <MobileOrderSkeleton key={i} />
                         ))}
                     </div>
@@ -136,55 +135,49 @@ export default function OrdersPage() {
     }
 
     return (
-        <div className="min-h-screen bg-sai-cream pb-36 lg:pt-24">
+        <div className="min-h-screen bg-canvas pb-36 lg:pt-12">
             <AuthSync />
 
-            {/* Mobile Header */}
-            <div className="sticky top-0 z-10 w-full bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3 lg:hidden flex items-center gap-2 mb-4">
-                <Link href="/profile" className="inline-flex items-center gap-2 text-sai-charcoal hover:text-sai-pink transition-colors">
-                    <ArrowLeft className="w-5 h-5" />
-                    <span className="font-medium">Back</span>
+            <div className="sticky top-0 z-10 w-full bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 lg:hidden flex items-center gap-2 mb-4">
+                <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-rose transition-colors">
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Back</span>
                 </Link>
             </div>
 
-            <div className="max-w-2xl mx-auto space-y-6 px-4">
-
-                {/* Header Section */}
+            <div className="max-w-2xl mx-auto space-y-6 px-5">
                 <div className="flex flex-col gap-4">
-                    <h1 className="text-2xl font-serif font-bold text-sai-charcoal">Order History</h1>
+                    <h1 className="text-3xl font-serif font-medium text-ink">Order history</h1>
 
-                    {/* Search & Sort Row */}
                     <div className="flex gap-3 items-center">
                         <SharedSearchBar
                             searchQuery={searchQuery}
                             setSearchQuery={(v) => { setSearchQuery(v); setPage(1); }}
-                            placeholder="Search orders..."
-                            className="bg-white border-gray-200 shadow-sm"
+                            placeholder="Search orders…"
                         />
                         <SharedFilterDropdown
                             options={[
-                                { label: 'Latest First', value: 'newest' },
-                                { label: 'Oldest First', value: 'oldest' },
-                                { label: 'Price: High to Low', value: 'price_high' },
-                                { label: 'Price: Low to High', value: 'price_low' },
+                                { label: 'Latest first', value: 'newest' },
+                                { label: 'Oldest first', value: 'oldest' },
+                                { label: 'Price: high to low', value: 'price_high' },
+                                { label: 'Price: low to high', value: 'price_low' },
                             ]}
                             activeValue={sortOption}
                             onFilterChange={(v) => { setSortOption(v); setPage(1); }}
                         />
                     </div>
 
-                    {/* Filter Tabs - Horizontal Scroll */}
-                    <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-5 px-5 sm:mx-0 sm:px-0">
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}
+                                type="button"
                                 onClick={() => { setActiveTab(tab.id); setPage(1); }}
-                                className={`
-                                    px-4 py-2 rounded-full border transition-all whitespace-nowrap text-sm font-medium
-                                    ${activeTab === tab.id
-                                        ? 'bg-sai-pink text-white border-sai-pink shadow-sm'
-                                        : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300'}
-                                `}
+                                className={`min-h-[40px] px-4 py-2 rounded-[10px] border transition-colors whitespace-nowrap text-sm font-medium ${
+                                    activeTab === tab.id
+                                        ? 'bg-ink text-canvas border-ink'
+                                        : 'bg-surface text-ink-secondary border-hairline hover:border-border-strong hover:text-ink'
+                                }`}
                             >
                                 {tab.label}
                             </button>
@@ -372,10 +365,9 @@ function MobileOrderCard({ order }: { order: Order }) {
 
     return (
         <div
-            className={`
-                bg-white rounded-2xl border transition-all duration-300 overflow-hidden
-                ${expanded ? 'shadow-md border-sai-pink/30 ring-1 ring-sai-pink/10' : 'shadow-sm border-gray-100 hover:shadow-md'}
-            `}
+            className={`bg-surface rounded-2xl border transition-[border-color,box-shadow] duration-200 overflow-hidden ${
+                expanded ? 'border-rose/40' : 'border-hairline hover:border-border-strong'
+            }`}
         >
             {/* Clickable Header Area */}
             <div
@@ -423,11 +415,9 @@ function MobileOrderCard({ order }: { order: Order }) {
                 </div>
             </div>
 
-            {/* Expandable Body */}
-            <div className={`
-                transition-all duration-300 ease-in-out border-t border-dashed
-                ${expanded ? 'max-h-[800px] opacity-100 border-gray-100 bg-gray-50/30' : 'max-h-0 opacity-0 border-transparent'}
-            `}>
+            <div className={`transition-[max-height,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] border-t overflow-hidden ${
+                expanded ? 'max-h-[800px] opacity-100 border-hairline bg-canvas/60' : 'max-h-0 opacity-0 border-transparent'
+            }`}>
                 <div className="p-5 pt-4 pl-[1rem] sm:pl-[5rem]"> {/* Adjusted padding for mobile */}
 
                     <div className="space-y-4 mb-6">
@@ -446,23 +436,25 @@ function MobileOrderCard({ order }: { order: Order }) {
                     <div className="grid grid-cols-2 gap-3">
                         {order.status === 'pending_payment' && (
                             <button
+                                type="button"
                                 onClick={handlePayNow}
-                                className="col-span-2 py-2.5 bg-sai-pink text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-pink-600 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                className="col-span-2 min-h-[44px] py-2.5 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors flex items-center justify-center gap-2"
                             >
-                                <DollarSign className="w-4 h-4" />
-                                Pay Now
+                                <DollarSign className="w-4 h-4" aria-hidden="true" />
+                                Pay now
                             </button>
                         )}
 
                         {['delivered', 'completed'].includes(order.status) && (
                             <button
+                                type="button"
                                 onClick={handleRateOrder}
                                 disabled={isRated}
-                                className={`col-span-1 py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2
-                                    ${isRated
-                                        ? 'bg-gray-100 text-gray-400 border-transparent cursor-not-allowed'
-                                        : 'bg-white text-sai-pink border-sai-pink hover:bg-pink-50'}
-                                `}
+                                className={`col-span-1 min-h-[44px] py-2.5 rounded-[10px] text-sm font-medium border transition-colors flex items-center justify-center gap-2 ${
+                                    isRated
+                                        ? 'bg-subtle text-ink-muted border-transparent cursor-not-allowed'
+                                        : 'bg-surface text-rose border-rose hover:bg-blush'
+                                }`}
                             >
                                 {isRated ? 'Rated' : (
                                     <>

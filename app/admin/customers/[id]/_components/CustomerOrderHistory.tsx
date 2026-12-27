@@ -116,7 +116,7 @@ export function CustomerOrderHistory({ orders }: { orders: CustomerOrderItem[] }
                                         </td>
                                         <td className="py-4 px-6 whitespace-nowrap">
                                             <span
-                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${getOrderStatusBadgeClass(order.status)}`}
+                                                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${getOrderStatusBadgeClass(order.status)}`}
                                             >
                                                 {getOrderStatusLabel(order.status)}
                                             </span>

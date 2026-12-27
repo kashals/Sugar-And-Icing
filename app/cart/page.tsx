@@ -18,11 +18,16 @@ export default function CartPage() {
     }
 
     return (
-        <div className="min-h-screen bg-neutral-50 py-8 md:pt-28 px-4 sm:px-6 lg:px-8 pb-32 lg:pb-8">
+        <div className="min-h-screen bg-canvas py-8 lg:py-12 px-5 sm:px-6 lg:px-8 pb-28 lg:pb-16">
             <div className="max-w-7xl mx-auto">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal mb-8">
-                    Your Cart ({totalItems()} items)
-                </h1>
+                <div className="mb-8 flex items-baseline justify-between gap-4 border-b border-hairline pb-5">
+                    <h1 className="text-4xl font-serif font-medium text-ink">
+                        Your cart
+                    </h1>
+                    <span className="text-sm text-ink-muted tabular-nums">
+                        {totalItems()} {totalItems() === 1 ? 'item' : 'items'}
+                    </span>
+                </div>
 
                 <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                     <div className="lg:col-span-8">

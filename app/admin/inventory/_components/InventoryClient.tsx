@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Check, Infinity as InfinityIcon, Loader2, Minus, Package, Plus, XCircle } from 'lucide-react';
+import { Infinity as InfinityIcon, Loader2, Minus, Package, Plus } from 'lucide-react';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import { formatCurrency } from '@/lib/utils';
@@ -130,44 +130,24 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
     return (
         <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5 flex items-center justify-between">
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500">Total Products</p>
-                        <p className="text-3xl font-serif font-bold text-sai-charcoal mt-1">{kpis.total}</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-neutral-100 text-sai-charcoal flex items-center justify-center">
-                        <Package className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted">Total products</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mt-2">{kpis.total}</p>
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5 flex items-center justify-between">
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500">Low Stock (&lt; 5)</p>
-                        <p className="text-3xl font-serif font-bold text-amber-700 mt-1">{kpis.lowStock}</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
-                        <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted">Low stock (&lt; 5)</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-[#8F5109] tabular-nums mt-2">{kpis.lowStock}</p>
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5 flex items-center justify-between">
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500">Out of Stock (0)</p>
-                        <p className="text-3xl font-serif font-bold text-red-700 mt-1">{kpis.outOfStock}</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
-                        <XCircle className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted">Out of stock (0)</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-[#9A2C20] tabular-nums mt-2">{kpis.outOfStock}</p>
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-5 flex items-center justify-between">
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500">Unavailable</p>
-                        <p className="text-3xl font-serif font-bold text-neutral-700 mt-1">{kpis.unavailable}</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-neutral-100 text-neutral-600 flex items-center justify-center">
-                        <Check className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted">Unavailable</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink-secondary tabular-nums mt-2">{kpis.unavailable}</p>
                 </div>
             </div>
 
@@ -228,23 +208,23 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[820px]">
                         <thead>
-                            <tr className="border-b border-neutral-100 bg-neutral-50/60">
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
+                            <tr className="border-b border-hairline bg-admin-bg">
+                                <th className="py-3 px-6 text-xs font-medium text-ink-muted">
                                     Product
                                 </th>
-                                <th className="py-4 px-4 text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
+                                <th className="py-3 px-4 text-xs font-medium text-ink-muted">
                                     Price
                                 </th>
-                                <th className="py-4 px-4 text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
-                                    Stock Level
+                                <th className="py-3 px-4 text-xs font-medium text-ink-muted">
+                                    Stock level
                                 </th>
-                                <th className="py-4 px-4 text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
-                                    Min Notice (Days)
+                                <th className="py-3 px-4 text-xs font-medium text-ink-muted">
+                                    Min notice (days)
                                 </th>
-                                <th className="py-4 px-4 text-[11px] font-bold text-neutral-500 uppercase tracking-widest text-center">
+                                <th className="py-3 px-4 text-xs font-medium text-ink-muted text-center">
                                     Available
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest text-right">
+                                <th className="py-3 px-6 text-xs font-medium text-ink-muted text-right">
                                     Status
                                 </th>
                             </tr>

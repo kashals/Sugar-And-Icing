@@ -42,9 +42,11 @@ export default function AlertModal({
                 document.body.style.overflow = 'unset';
             };
         }
-        const timer = setTimeout(() => setIsVisible(false), 250);
+        const timer = setTimeout(() => setIsVisible(false), 200);
         document.body.style.overflow = 'unset';
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+        };
     }, [isOpen, isSubmitting, onClose]);
 
     if (!isVisible && !isOpen) return null;
@@ -68,15 +70,15 @@ export default function AlertModal({
     const renderIcon = () => {
         switch (type) {
             case 'error':
-                return <AlertCircle className="w-12 h-12 text-red-600 bg-red-100 p-2 rounded-full" aria-hidden="true" />;
+                return <AlertCircle className="w-11 h-11 text-[#9A2C20] bg-[#FDF1F0] p-2.5 rounded-xl" strokeWidth={1.6} aria-hidden="true" />;
             case 'success':
-                return <CheckCircle className="w-12 h-12 text-emerald-600 bg-emerald-100 p-2 rounded-full" aria-hidden="true" />;
+                return <CheckCircle className="w-11 h-11 text-[#15633B] bg-[#EDF7F1] p-2.5 rounded-xl" strokeWidth={1.6} aria-hidden="true" />;
             case 'delete':
-                return <Trash2 className="w-12 h-12 text-red-600 bg-red-100 p-2 rounded-full" aria-hidden="true" />;
+                return <Trash2 className="w-11 h-11 text-[#9A2C20] bg-[#FDF1F0] p-2.5 rounded-xl" strokeWidth={1.6} aria-hidden="true" />;
             case 'confirm':
-                return <AlertCircle className="w-12 h-12 text-blue-600 bg-blue-100 p-2 rounded-full" aria-hidden="true" />;
+                return <AlertCircle className="w-11 h-11 text-[#2B4B80] bg-[#EFF3FA] p-2.5 rounded-xl" strokeWidth={1.6} aria-hidden="true" />;
             default:
-                return <AlertCircle className="w-12 h-12 text-sai-pink-dark bg-sai-pink-light p-2 rounded-full" aria-hidden="true" />;
+                return <AlertCircle className="w-11 h-11 text-rose bg-blush p-2.5 rounded-xl" strokeWidth={1.6} aria-hidden="true" />;
         }
     };
 
@@ -88,39 +90,43 @@ export default function AlertModal({
             className={`fixed inset-0 z-[1200] flex items-center justify-center p-4 transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
         >
             <div
-                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                className="absolute inset-0 bg-espresso/50 backdrop-blur-[2px]"
                 onClick={() => {
                     if (!isSubmitting) onClose();
                 }}
             />
 
-            <div className={`bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 relative z-10 transition-transform duration-200 ${isOpen ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
+            <div
+                className={`bg-surface rounded-[20px] border border-hairline shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] w-full max-w-sm p-6 relative z-10 overscroll-contain transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isOpen ? 'scale-100 translate-y-0 opacity-100' : 'scale-[0.98] translate-y-2 opacity-0'
+                }`}
+            >
                 <button
                     type="button"
                     aria-label="Close dialog"
                     disabled={isSubmitting}
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-800 transition-colors disabled:opacity-50"
+                    className="absolute top-4 right-4 w-9 h-9 rounded-[10px] flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors disabled:opacity-50"
                 >
-                    <X className="w-5 h-5" aria-hidden="true" />
+                    <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                 </button>
 
-                <div className="flex flex-col items-center text-center">
+                <div className="flex flex-col items-start text-left">
                     <div className="mb-4">{renderIcon()}</div>
 
-                    <h3 id="alert-modal-title" className="text-xl font-bold text-sai-charcoal mb-2">
+                    <h3 id="alert-modal-title" className="text-2xl font-serif font-medium text-ink mb-2">
                         {title}
                     </h3>
 
-                    <p className="text-neutral-600 mb-6 text-sm leading-relaxed">{message}</p>
+                    <p className="text-ink-secondary mb-6 text-sm leading-relaxed">{message}</p>
 
-                    <div className="flex gap-3 w-full">
+                    <div className="flex gap-2.5 w-full">
                         {(type === 'confirm' || type === 'delete') && (
                             <button
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={onClose}
-                                className="flex-1 min-h-[44px] px-4 py-2 border border-neutral-200 text-neutral-700 font-semibold rounded-xl hover:bg-neutral-50 transition-colors disabled:opacity-50"
+                                className="flex-1 min-h-[44px] px-4 py-2 border border-border-strong bg-surface text-ink text-sm font-medium rounded-[10px] hover:bg-subtle transition-colors disabled:opacity-50"
                             >
                                 {cancelText}
                             </button>
@@ -130,14 +136,14 @@ export default function AlertModal({
                             type="button"
                             disabled={isSubmitting}
                             onClick={handleConfirm}
-                            className={`flex-1 min-h-[44px] px-4 py-2 text-white font-semibold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60 ${
+                            className={`flex-1 min-h-[44px] px-4 py-2 text-surface text-sm font-medium rounded-[10px] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 ${
                                 type === 'delete' || type === 'error'
-                                    ? 'bg-red-600 hover:bg-red-700'
-                                    : 'bg-sai-charcoal hover:bg-black'
+                                    ? 'bg-[#B42318] hover:bg-[#912018]'
+                                    : 'bg-ink hover:bg-rose'
                             }`}
                         >
                             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                            {isSubmitting ? 'Processing...' : confirmText}
+                            {isSubmitting ? 'Processing…' : confirmText}
                         </button>
                     </div>
                 </div>

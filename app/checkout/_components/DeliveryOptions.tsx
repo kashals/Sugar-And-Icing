@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import NumberBadge from '@/components/ui/number-badge';
 import AddressManager from '../../components/AddressManager';
 import type { Address } from '@/lib/services/authService';
 import { MapPin, Calendar } from 'lucide-react';
@@ -63,33 +62,33 @@ export default function DeliveryOptions({
     );
 
     return (
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 mb-6">
-            <h2 className="text-lg font-bold text-sai-charcoal mb-4 flex items-center gap-2">
-                <NumberBadge number={2} size="sm" /> Pickup or Delivery
+        <section className="bg-surface p-6 rounded-2xl border border-hairline mb-6">
+            <h2 className="font-serif text-2xl font-medium text-ink mb-5">
+                2. Pickup or delivery
             </h2>
 
             <div className="flex gap-3 mb-6">
                 <button
                     type="button"
-                    className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl font-semibold border transition-colors ${
+                    className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-[10px] text-sm font-medium border transition-colors ${
                         deliveryType === 'pickup'
-                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
-                            : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+                            ? 'bg-ink text-canvas border-ink'
+                            : 'bg-surface border-border-strong text-ink-secondary hover:text-ink hover:bg-subtle'
                     }`}
                     onClick={() => setDeliveryType('pickup')}
                 >
-                    Store Pickup
+                    Store pickup
                 </button>
                 <button
                     type="button"
-                    className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl font-semibold border transition-colors ${
+                    className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-[10px] text-sm font-medium border transition-colors ${
                         deliveryType === 'delivery'
-                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
-                            : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+                            ? 'bg-ink text-canvas border-ink'
+                            : 'bg-surface border-border-strong text-ink-secondary hover:text-ink hover:bg-subtle'
                     }`}
                     onClick={() => setDeliveryType('delivery')}
                 >
-                    Home Delivery
+                    Home delivery
                 </button>
             </div>
 
@@ -156,7 +155,7 @@ export default function DeliveryOptions({
                                                 }`}
                                             >
                                                 <div className="flex justify-between items-start mb-2">
-                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isSelected ? 'bg-sai-pink-dark text-white' : 'bg-neutral-100 text-neutral-600'}`}>
+                                                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${isSelected ? 'bg-rose text-surface' : 'bg-subtle text-ink-secondary'}`}>
                                                         {addr.label || 'Home'}
                                                     </span>
                                                 </div>
@@ -229,7 +228,7 @@ export default function DeliveryOptions({
                             value={deliveryDate}
                             onChange={(e) => setDeliveryDate(e.target.value)}
                             min={minDate}
-                            className="w-full min-h-[44px] px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark focus:bg-white outline-none transition-all"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 bg-surface border border-border-strong rounded-[10px] text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none transition-colors"
                         />
                         <p className="text-xs text-neutral-500 mt-2">
                             Schedule at least 24 hours in advance.
@@ -246,10 +245,10 @@ export default function DeliveryOptions({
                                     key={time}
                                     type="button"
                                     onClick={() => setDeliverySlot(time)}
-                                    className={`min-h-[44px] py-2 px-2 rounded-lg text-sm font-medium border transition-colors text-center ${
+                                    className={`min-h-[44px] py-2 px-2 rounded-[10px] text-sm font-medium border transition-colors text-center tabular-nums ${
                                         deliverySlot === time
-                                            ? 'bg-sai-charcoal text-white border-sai-charcoal'
-                                            : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50'
+                                            ? 'bg-ink text-canvas border-ink'
+                                            : 'bg-surface text-ink-secondary border-hairline hover:border-border-strong hover:text-ink'
                                     }`}
                                 >
                                     {time}

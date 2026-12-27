@@ -269,23 +269,23 @@ export function getOrderStatusBadgeClass(status: string): string {
     switch (status.toLowerCase()) {
         case 'pending':
         case 'pending_payment':
-            return 'bg-amber-50 text-amber-800 border-amber-200';
+            return 'bg-[#FEF6E7] text-[#8F5109] border-[#F4D9A6]';
         case 'paid':
-            return 'bg-sky-50 text-sky-800 border-sky-200';
+            return 'bg-[#EFF3FA] text-[#2B4B80] border-[#CCD8EE]';
         case 'processing':
         case 'preparing':
-            return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+            return 'bg-[#FDEFF2] text-[#9E194D] border-[#F8C9D4]';
         case 'ready_to_pickup':
         case 'out_for_delivery':
         case 'shipped':
-            return 'bg-purple-50 text-purple-800 border-purple-200';
+            return 'bg-[#EFF3FA] text-[#2B4B80] border-[#CCD8EE]';
         case 'delivered':
         case 'completed':
-            return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            return 'bg-[#EDF7F1] text-[#15633B] border-[#C5E5D2]';
         case 'cancelled':
         case 'refunded':
-            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
+            return 'bg-[#F3EFEA] text-[#5C5052] border-[#E4DDD5]';
         default:
-            return 'bg-neutral-50 text-neutral-700 border-neutral-200';
+            return 'bg-[#F3EFEA] text-[#5C5052] border-[#E4DDD5]';
     }
 }

@@ -1,9 +1,10 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import CakeDetailContent from './CakeDetailContent';
+import { EASE_EDITORIAL } from '@/app/components/ui/MotionPrimitives';
 
 interface CakeDetailModalProps {
     isOpen: boolean;
@@ -20,6 +21,8 @@ export default function CakeDetailModal({
     imageUrl,
     description,
 }: CakeDetailModalProps) {
+    const prefersReduced = useReducedMotion();
+
     useEffect(() => {
         if (!isOpen) return;
         document.body.style.overflow = 'hidden';
@@ -48,23 +51,25 @@ export default function CakeDetailModal({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                        transition={{ duration: prefersReduced ? 0 : 0.18 }}
+                        className="absolute inset-0 bg-espresso/55 backdrop-blur-[2px]"
                         onClick={onClose}
                     />
 
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.96, y: 16 }}
+                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 12 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.96, y: 16 }}
-                        className="relative bg-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] md:h-[600px]"
+                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_EDITORIAL }}
+                        className="relative bg-surface border border-hairline w-full max-w-5xl rounded-[20px] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] overflow-hidden max-h-[90vh] md:h-[620px] overscroll-contain"
                     >
                         <button
                             type="button"
                             onClick={onClose}
                             aria-label="Close modal"
-                            className="absolute top-4 right-4 z-10 min-w-[40px] min-h-[40px] flex items-center justify-center bg-white/90 rounded-full md:hidden text-neutral-800"
+                            className="absolute top-4 right-4 z-10 min-w-[40px] min-h-[40px] flex items-center justify-center bg-surface/95 border border-hairline rounded-[10px] md:hidden text-ink"
                         >
-                            <X className="w-5 h-5" aria-hidden="true" />
+                            <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                         </button>
 
                         <CakeDetailContent

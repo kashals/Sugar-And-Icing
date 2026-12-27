@@ -174,7 +174,7 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                 {occasions.map((occ) => (
                     <div
                         key={occ.id}
-                        className="p-3 rounded-xl border border-gray-200 bg-white hover:border-sai-pink/30 flex justify-between items-center transition-all gap-3"
+                        className="p-3 rounded-xl border border-hairline bg-surface hover:border-border-strong flex justify-between items-center transition-colors gap-3"
                     >
                         <div className="flex gap-3 items-center flex-1 min-w-0">
                             <div className="p-2 rounded-lg bg-pink-50 text-sai-pink shrink-0">

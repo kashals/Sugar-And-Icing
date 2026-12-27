@@ -1,3 +1,5 @@
+import { Mail } from 'lucide-react';
+
 interface AuthSuccessProps {
     email: string;
     onClose: () => void;
@@ -5,45 +7,45 @@ interface AuthSuccessProps {
 
 export default function AuthSuccess({ email, onClose }: AuthSuccessProps) {
     return (
-        <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
-                <div className="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
-                    <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm your email"
+            className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-espresso/55 backdrop-blur-[2px]"
+        >
+            <div className="bg-surface border border-hairline rounded-[20px] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] max-w-md w-full p-8 text-center space-y-5">
+                <div className="mx-auto w-12 h-12 bg-[#EDF7F1] rounded-xl flex items-center justify-center">
+                    <Mail className="w-6 h-6 text-[#15633B]" strokeWidth={1.6} aria-hidden="true" />
                 </div>
 
-                <h2 className="text-2xl font-bold text-sai-charcoal mb-3">
-                    Check Your Email
-                </h2>
-
-                <p className="text-gray-600 mb-2">
-                    We&apos;ve sent a confirmation link to:
-                </p>
-                <p className="font-semibold text-sai-pink mb-6">
-                    {email}
-                </p>
-
-                <div className="bg-gray-50 rounded-lg p-4 mb-6 text-left">
-                    <p className="text-sm text-gray-700 mb-2">
-                        <span className="font-semibold">Next steps:</span>
+                <div className="space-y-2">
+                    <h2 className="text-3xl font-serif font-medium text-ink">
+                        Check your email
+                    </h2>
+                    <p className="text-sm text-ink-secondary">
+                        We sent a confirmation link to <strong className="text-ink font-medium">{email}</strong>.
                     </p>
-                    <ol className="text-sm text-gray-600 space-y-1 list-decimal list-inside">
-                        <li>Open your email service provider</li>
-                        <li>Click the confirmation link</li>
-                        <li>Return here and sign in</li>
+                </div>
+
+                <div className="bg-canvas border border-hairline rounded-xl p-4 text-left space-y-1.5 text-sm text-ink-secondary">
+                    <p className="text-xs font-medium text-ink-muted">Next steps</p>
+                    <ol className="space-y-1 list-decimal list-inside">
+                        <li>Open your email inbox</li>
+                        <li>Select the confirmation link</li>
+                        <li>Return here to sign in</li>
                     </ol>
                 </div>
 
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="w-full bg-sai-pink text-white py-3 rounded-lg font-semibold hover:bg-sai-pink/90 transition-colors"
+                    className="w-full min-h-[46px] bg-ink text-canvas py-2.5 rounded-[10px] text-sm font-medium hover:bg-rose transition-colors"
                 >
-                    Got it, take me to Sign In
+                    Back to sign in
                 </button>
 
-                <p className="text-xs text-gray-500 mt-4">
-                    Didn&apos;t receive the email? Check your spam folder
+                <p className="text-xs text-ink-muted">
+                    Did not receive an email? Check your spam folder.
                 </p>
             </div>
         </div>

@@ -238,7 +238,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                 {addresses.map((addr) => (
                     <div
                         key={addr.id}
-                        className={`p-3 rounded-xl border transition-all ${addr.is_default
+                        className={`p-3 rounded-xl border transition-colors ${addr.is_default
                             ? 'border-sai-pink bg-pink-50/30'
                             : 'border-gray-200 bg-white hover:border-sai-pink/30'
                             }`}

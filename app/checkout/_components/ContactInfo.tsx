@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import NumberBadge from '@/components/ui/number-badge';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { isValidEmail, isValidPhone, isValidName, formatPhone } from '@/lib/validators';
 import type { User } from '@supabase/supabase-js';
@@ -65,15 +64,15 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
     };
 
     return (
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 mb-6">
-            <h2 className="text-lg font-bold text-sai-charcoal mb-4 flex items-center gap-2">
-                <NumberBadge number={1} size="sm" /> Contact Details
+        <section className="bg-surface p-6 rounded-2xl border border-hairline mb-6">
+            <h2 className="font-serif text-2xl font-medium text-ink mb-5">
+                1. Contact details
             </h2>
             <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label htmlFor="checkout-first-name" className="block text-sm font-medium text-neutral-700 mb-1">
-                            First Name
+                        <label htmlFor="checkout-first-name" className="block text-sm font-medium text-ink mb-1.5">
+                            First name
                         </label>
                         <input
                             id="checkout-first-name"
@@ -82,18 +81,18 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
                             value={contact.first_name}
                             onChange={(e) => handleChange('first_name', e.target.value)}
                             onBlur={() => handleBlur('first_name')}
-                            className={`w-full min-h-[44px] px-4 py-2 rounded-lg border focus:ring-2 outline-none transition-all ${errors.first_name ? 'border-red-400 focus:ring-red-200' : 'border-neutral-200 focus:ring-sai-pink/30 focus:border-sai-pink-dark'}`}
+                            className={`w-full min-h-[44px] px-3.5 py-2 rounded-[10px] border bg-surface text-sm text-ink focus-visible:ring-2 outline-none transition-colors ${errors.first_name ? 'border-[#B42318] focus-visible:ring-[#B42318]/20' : 'border-border-strong focus-visible:ring-rose/25 focus:border-rose'}`}
                             placeholder="First name"
                         />
                         {errors.first_name && (
-                            <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-[#9A2C20] mt-1 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> {errors.first_name}
                             </p>
                         )}
                     </div>
                     <div>
-                        <label htmlFor="checkout-last-name" className="block text-sm font-medium text-neutral-700 mb-1">
-                            Last Name
+                        <label htmlFor="checkout-last-name" className="block text-sm font-medium text-ink mb-1.5">
+                            Last name
                         </label>
                         <input
                             id="checkout-last-name"
@@ -102,11 +101,11 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
                             value={contact.last_name}
                             onChange={(e) => handleChange('last_name', e.target.value)}
                             onBlur={() => handleBlur('last_name')}
-                            className={`w-full min-h-[44px] px-4 py-2 rounded-lg border focus:ring-2 outline-none transition-all ${errors.last_name ? 'border-red-400 focus:ring-red-200' : 'border-neutral-200 focus:ring-sai-pink/30 focus:border-sai-pink-dark'}`}
+                            className={`w-full min-h-[44px] px-3.5 py-2 rounded-[10px] border bg-surface text-sm text-ink focus-visible:ring-2 outline-none transition-colors ${errors.last_name ? 'border-[#B42318] focus-visible:ring-[#B42318]/20' : 'border-border-strong focus-visible:ring-rose/25 focus:border-rose'}`}
                             placeholder="Last name"
                         />
                         {errors.last_name && (
-                            <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-[#9A2C20] mt-1 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> {errors.last_name}
                             </p>
                         )}
@@ -114,7 +113,7 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label htmlFor="checkout-email" className="block text-sm font-medium text-neutral-700 mb-1">
+                        <label htmlFor="checkout-email" className="block text-sm font-medium text-ink mb-1.5">
                             Email
                         </label>
                         <input
@@ -124,18 +123,18 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
                             value={contact.email}
                             onChange={(e) => handleChange('email', e.target.value)}
                             onBlur={() => handleBlur('email')}
-                            className={`w-full min-h-[44px] px-4 py-2 rounded-lg border focus:ring-2 outline-none transition-all disabled:bg-neutral-50 disabled:text-neutral-500 ${errors.email ? 'border-red-400 focus:ring-red-200' : 'border-neutral-200 focus:ring-sai-pink/30 focus:border-sai-pink-dark'}`}
+                            className={`w-full min-h-[44px] px-3.5 py-2 rounded-[10px] border bg-surface text-sm text-ink focus-visible:ring-2 outline-none transition-colors disabled:bg-subtle disabled:text-ink-muted ${errors.email ? 'border-[#B42318] focus-visible:ring-[#B42318]/20' : 'border-border-strong focus-visible:ring-rose/25 focus:border-rose'}`}
                             placeholder="you@example.com"
                             disabled={Boolean(user)}
                         />
                         {errors.email && (
-                            <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-[#9A2C20] mt-1 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> {errors.email}
                             </p>
                         )}
                     </div>
                     <div>
-                        <label htmlFor="checkout-phone" className="block text-sm font-medium text-neutral-700 mb-1">
+                        <label htmlFor="checkout-phone" className="block text-sm font-medium text-ink mb-1.5">
                             Phone
                         </label>
                         <input
@@ -145,11 +144,11 @@ export default function ContactInfo({ contact, setContact, loading, user }: Cont
                             value={contact.phone}
                             onChange={(e) => handleChange('phone', e.target.value)}
                             onBlur={() => handleBlur('phone')}
-                            className={`w-full min-h-[44px] px-4 py-2 rounded-lg border focus:ring-2 outline-none transition-all ${errors.phone ? 'border-red-400 focus:ring-red-200' : 'border-neutral-200 focus:ring-sai-pink/30 focus:border-sai-pink-dark'}`}
+                            className={`w-full min-h-[44px] px-3.5 py-2 rounded-[10px] border bg-surface text-sm text-ink focus-visible:ring-2 outline-none transition-colors ${errors.phone ? 'border-[#B42318] focus-visible:ring-[#B42318]/20' : 'border-border-strong focus-visible:ring-rose/25 focus:border-rose'}`}
                             placeholder="+60123456789"
                         />
                         {errors.phone && (
-                            <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-[#9A2C20] mt-1 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> {errors.phone}
                             </p>
                         )}

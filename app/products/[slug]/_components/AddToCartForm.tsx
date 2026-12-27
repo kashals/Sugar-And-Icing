@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import type { ProductOption } from '@/hooks/useProductDetails';
 import type { Product } from '@/types';
-import Counter from '@/app/components/Counter';
 import { ChevronDown, Check, ShoppingCart } from 'lucide-react';
 import {
     calculateLineTotal,
@@ -173,10 +172,10 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
         product.product_type === 'cupcake_premium';
 
     return (
-        <div className="border-t border-neutral-200 pt-4 space-y-4">
+        <div className="border-t border-hairline pt-5 space-y-5">
             {product.customizable && (
                 <>
-                    <h3 className="font-semibold text-lg text-sai-charcoal">Customize Your Order</h3>
+                    <h3 className="font-sans font-semibold text-base text-ink">Customize your order</h3>
 
                     {sizeOptions.length > 0 && (
                         <div>
@@ -379,62 +378,51 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
                         type="button"
                         aria-label="Decrease quantity"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                        className="w-11 h-11 rounded-lg border border-neutral-300 hover:bg-neutral-50 font-semibold"
+                        className="w-11 h-11 rounded-[10px] border border-border-strong hover:bg-subtle font-medium text-ink transition-colors"
                     >
                         -
                     </button>
-                    <span className="w-10 text-center font-semibold text-lg text-sai-charcoal">{quantity}</span>
+                    <span className="w-10 text-center font-semibold text-lg text-ink tabular-nums">{quantity}</span>
                     <button
                         type="button"
                         aria-label="Increase quantity"
                         onClick={() => setQuantity((q) => Math.min(100, q + 1))}
-                        className="w-11 h-11 rounded-lg border border-neutral-300 hover:bg-neutral-50 font-semibold"
+                        className="w-11 h-11 rounded-[10px] border border-border-strong hover:bg-subtle font-medium text-ink transition-colors"
                     >
                         +
                     </button>
                 </div>
             </div>
 
-            <div className="border-t border-neutral-200 pt-4 space-y-4">
+            <div className="border-t border-hairline pt-4 space-y-4">
                 <div>
-                    <div className="text-sm text-neutral-600 mb-1">Total Price</div>
-                    <div className="flex items-center gap-2">
-                        <span className="text-3xl font-bold font-serif text-sai-charcoal">RM</span>
-                        <Counter
-                            value={lineTotal}
-                            fontSize={32}
-                            padding={0}
-                            gap={2}
-                            textColor="var(--color-sai-charcoal)"
-                            fontWeight="bold"
-                            gradientHeight={8}
-                            gradientFrom="white"
-                            gradientTo="transparent"
-                        />
-                    </div>
+                    <div className="text-sm text-ink-secondary mb-1">Total price</div>
+                    <span className="text-2xl font-semibold text-ink tabular-nums">
+                        RM {lineTotal.toFixed(2)}
+                    </span>
                 </div>
 
                 <button
                     type="button"
                     disabled={Boolean(missingRequired || isAdded)}
                     onClick={() => void handleAddToCart()}
-                    className={`w-full min-h-[48px] py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
+                    className={`w-full min-h-[48px] py-3 rounded-[10px] text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
                         missingRequired
-                            ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
+                            ? 'bg-subtle text-ink-muted cursor-not-allowed'
                             : isAdded
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-sai-charcoal text-white hover:bg-black'
+                              ? 'bg-[#15633B] text-surface'
+                              : 'bg-ink text-surface hover:bg-rose'
                     }`}
                 >
                     {isAdded ? (
                         <>
-                            <Check className="w-5 h-5" aria-hidden="true" />
-                            <span>Added to Cart</span>
+                            <Check className="w-4 h-4" aria-hidden="true" />
+                            <span>Added to cart</span>
                         </>
                     ) : (
                         <>
-                            <ShoppingCart className="w-5 h-5" aria-hidden="true" />
-                            <span>{missingRequired ? 'Select Required Options' : 'Add to Cart'}</span>
+                            <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                            <span>{missingRequired ? 'Select required options' : 'Add to cart'}</span>
                         </>
                     )}
                 </button>

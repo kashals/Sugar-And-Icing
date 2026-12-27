@@ -252,7 +252,7 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
                         placeholder="Search notifications..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sai-pink/20 focus:border-sai-pink transition-all"
+                        className="pl-9 pr-4 py-2 w-full h-11 bg-surface border border-border-strong rounded-[10px] text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
                     />
                 </div>
             </div>
@@ -265,7 +265,7 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
                         type="button"
                         onClick={() => setFilter(f)}
                         className={`
-                            px-4 py-2 rounded-full border transition-all whitespace-nowrap capitalize
+                            px-4 py-2 rounded-[10px] border transition-colors whitespace-nowrap capitalize
                             ${filter === f
                                 ? 'bg-sai-pink text-white border-sai-pink'
                                 : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}
@@ -392,7 +392,7 @@ function NotificationCard({ notification, onMarkRead, onDelete }: { notification
     return (
         <div
             className={`
-                rounded-2xl transition-all duration-300 border overflow-hidden
+                rounded-2xl transition-[border-color,box-shadow] duration-200 border overflow-hidden
                 ${notification.read ? 'bg-white border-gray-100 opacity-80 hover:opacity-100' : 'bg-white border-sai-pink/30 shadow-sm ring-1 ring-sai-pink/10'}
             `}
         >
@@ -450,7 +450,7 @@ function NotificationCard({ notification, onMarkRead, onDelete }: { notification
 
             {/* Accordion Body */}
             <div className={`
-                transition-all duration-300 ease-in-out border-t border-dashed overflow-hidden
+                transition-[max-height,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] border-t overflow-hidden
                 ${expanded ? 'max-h-96 opacity-100 border-gray-100' : 'max-h-0 opacity-0 border-transparent'}
             `}>
                 <div className="p-5 pt-4 bg-gray-50/50 pl-[5.5rem]">

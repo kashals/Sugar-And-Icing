@@ -186,8 +186,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
             )}
 
             <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm">
-                <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-3 block">
-                    Product Category *
+                <span className="text-xs font-medium text-ink-muted mb-3 block">
+                    Product category *
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
@@ -243,8 +243,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     <h3 className="text-lg font-bold text-sai-charcoal border-b border-neutral-100 pb-4">Basic Information</h3>
                     <div>
                         <div className="flex items-center justify-between">
-                            <label htmlFor="name" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                                Product Name *
+                            <label htmlFor="name" className="text-xs font-medium text-ink-secondary">
+                                Product name *
                             </label>
                             <span
                                 className={cn(
@@ -269,7 +269,7 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
 
                     <div>
                         <div className="flex items-center justify-between">
-                            <label htmlFor="description" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
+                            <label htmlFor="description" className="text-xs font-medium text-ink-secondary">
                                 Description
                             </label>
                             <span
@@ -294,8 +294,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     {!isCustomCake && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-neutral-100">
                             <div>
-                                <label htmlFor="base_price" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                                    Base Price (RM) *
+                                <label htmlFor="base_price" className="text-xs font-medium text-ink-secondary">
+                                    Base price (RM) *
                                 </label>
                                 <input
                                     id="base_price"
@@ -310,8 +310,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                                 />
                             </div>
                             <div>
-                                <label htmlFor="premium_price" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                                    Bulk / Premium Price (RM)
+                                <label htmlFor="premium_price" className="text-xs font-medium text-ink-secondary">
+                                    Bulk or premium price (RM)
                                 </label>
                                 <input
                                     id="premium_price"
@@ -364,8 +364,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {!isCustomCake && (
                         <div>
-                            <label htmlFor="category_id" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                                Sub-Category *
+                            <label htmlFor="category_id" className="text-xs font-medium text-ink-secondary">
+                                Sub-category *
                             </label>
                             {loadingCategories ? (
                                 <div className="flex items-center gap-2 mt-2 text-neutral-500 text-sm">
@@ -459,8 +459,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
 
                     {!isCustomCake && (
                         <div>
-                            <label htmlFor="product_type" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                                Product Type *
+                            <label htmlFor="product_type" className="text-xs font-medium text-ink-secondary">
+                                Product type *
                             </label>
                             <input
                                 id="product_type"
@@ -482,8 +482,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     )}
 
                     <div>
-                        <label htmlFor="size_variant" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                            Size / Pack Variant
+                        <label htmlFor="size_variant" className="text-xs font-medium text-ink-secondary">
+                            Size or pack variant
                         </label>
                         <input
                             id="size_variant"
@@ -496,8 +496,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     </div>
 
                     <div>
-                        <label htmlFor="stock_quantity" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                            Stock Quantity
+                        <label htmlFor="stock_quantity" className="text-xs font-medium text-ink-secondary">
+                            Stock quantity
                         </label>
                         <input
                             id="stock_quantity"
@@ -512,8 +512,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     </div>
 
                     <div>
-                        <label htmlFor="min_notice_days" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                            Min Notice (Days)
+                        <label htmlFor="min_notice_days" className="text-xs font-medium text-ink-secondary">
+                            Min notice (days)
                         </label>
                         <input
                             id="min_notice_days"
@@ -528,8 +528,8 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     </div>
 
                     <div>
-                        <label htmlFor="tags" className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                            Tags / Allergens
+                        <label htmlFor="tags" className="text-xs font-medium text-ink-secondary">
+                            Tags or allergens
                         </label>
                         <input
                             id="tags"

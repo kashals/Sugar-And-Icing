@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
 import { Loader2, AlertCircle, Lock } from 'lucide-react';
-import NumberBadge from '@/components/ui/number-badge';
 import { isValidEmail, isValidPhone, isValidName } from '@/lib/validators';
 import type { Address } from '@/lib/services/authService';
 import type { CheckoutContact } from '@/hooks/useCheckout';
@@ -135,11 +134,11 @@ export default function PaymentForm({
 
     return (
         <form id="checkout-form" onSubmit={handleSubmit} className="space-y-6">
-            <section className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 space-y-4">
-                <h2 className="text-lg font-bold text-sai-charcoal flex items-center gap-2">
-                    <NumberBadge number={3} size="sm" /> Payment Details
+            <section className="bg-surface p-6 rounded-2xl border border-hairline space-y-4">
+                <h2 className="font-serif text-2xl font-medium text-ink">
+                    3. Payment details
                 </h2>
-                <div className="border border-neutral-200 rounded-xl p-4">
+                <div className="border border-hairline rounded-[10px] p-4 bg-canvas">
                     <PaymentElement />
                 </div>
             </section>
@@ -155,7 +154,7 @@ export default function PaymentForm({
                 <button
                     type="submit"
                     disabled={!stripe || loading || !isContactValid || !isDeliveryValid}
-                    className="w-full min-h-[48px] bg-sai-charcoal text-white py-4 rounded-xl font-bold hover:bg-black transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] bg-rose text-surface py-3.5 rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 tabular-nums"
                 >
                     {loading ? (
                         <Loader2 className="animate-spin w-5 h-5" aria-hidden="true" />

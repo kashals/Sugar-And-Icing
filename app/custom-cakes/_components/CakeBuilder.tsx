@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
-import Counter from '@/app/components/Counter';
 import { createClient } from '@/lib/supabase/client';
 import { CAKE_SIZES, CAKE_BASES, CAKE_FROSTINGS, CAKE_DIETARY_OPTIONS } from '../constants';
 
@@ -188,21 +187,22 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
     };
 
     return (
-        <section className="py-12 px-6 bg-white" id="calculator">
-            <div className="max-w-4xl mx-auto">
-                <div className="text-center mb-10">
-                    <h2 className="text-3xl font-serif font-bold text-sai-charcoal mb-4">Design From Scratch</h2>
-                    <p className="text-neutral-600 max-w-lg mx-auto">
-                        Choose your base options to estimate pricing, then message us on WhatsApp to finalize design and delivery.
+        <section className="py-16 lg:py-20 px-5 sm:px-6 lg:px-8 bg-surface border-t border-hairline scroll-mt-20" id="calculator">
+            <div className="max-w-7xl mx-auto">
+                <div className="max-w-xl mb-12">
+                    <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-[-0.02em] text-ink mb-3">
+                        Custom cake estimator
+                    </h2>
+                    <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                        Choose your base specifications to estimate starting price, then message us on WhatsApp to finalize design and delivery.
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-12">
-                    <div className="space-y-8">
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12">
+                    <div className="lg:col-span-7 space-y-8">
                         <div>
-                            <h3 className="font-semibold text-sai-charcoal mb-4 flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-sm font-bold">1</span>
-                                Choose Size
+                            <h3 className="font-sans text-sm font-semibold text-ink mb-3">
+                                1. Choose size
                             </h3>
                             <div className="grid grid-cols-3 gap-3">
                                 {sizes.map((size) => (
@@ -210,39 +210,38 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                                         key={size.id}
                                         type="button"
                                         onClick={() => setSelectedSizeId(size.id)}
-                                        className={`min-h-[44px] p-3 rounded-xl border text-center transition-colors ${
+                                        className={`min-h-[56px] p-3 rounded-[10px] border text-left transition-colors ${
                                             selectedSize.id === size.id
-                                                ? 'border-sai-pink-dark bg-sai-pink-light/40 ring-1 ring-sai-pink-dark'
-                                                : 'border-neutral-200 hover:border-sai-pink'
+                                                ? 'border-rose bg-blush ring-1 ring-rose'
+                                                : 'border-hairline bg-canvas hover:border-border-strong'
                                         }`}
                                     >
-                                        <div className="font-bold text-sai-charcoal text-sm">{size.label}</div>
-                                        <div className="text-xs text-neutral-600 mt-1">{size.weight}</div>
+                                        <div className="font-semibold text-ink text-sm">{size.label}</div>
+                                        <div className="text-xs text-ink-muted mt-0.5 tabular-nums">{size.weight}</div>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
                         <div>
-                            <h3 className="font-semibold text-sai-charcoal mb-4 flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-sm font-bold">2</span>
-                                Pick Base Flavor
+                            <h3 className="font-sans text-sm font-semibold text-ink mb-3">
+                                2. Pick base flavor
                             </h3>
-                            <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-2">
+                            <div className="grid grid-cols-2 gap-2.5 max-h-56 overflow-y-auto pr-1">
                                 {bases.map((base) => (
                                     <button
                                         key={base.id}
                                         type="button"
                                         onClick={() => setSelectedBaseId(base.id)}
-                                        className={`min-h-[44px] px-3 py-2 rounded-lg border text-left text-sm transition-colors flex justify-between items-center ${
+                                        className={`min-h-[44px] px-3.5 py-2 rounded-[10px] border text-left text-sm transition-colors flex justify-between items-center gap-2 ${
                                             selectedBase.id === base.id
-                                                ? 'border-sai-pink-dark bg-sai-pink-light/40 text-sai-pink-dark font-semibold'
-                                                : 'border-neutral-200 hover:bg-neutral-50 text-neutral-700'
+                                                ? 'border-rose bg-blush text-rose font-medium ring-1 ring-rose'
+                                                : 'border-hairline bg-canvas hover:border-border-strong text-ink-secondary'
                                         }`}
                                     >
                                         <span className="truncate">{base.label}</span>
                                         {base.type === 'premium' && (
-                                            <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold ml-1">
+                                            <span className="text-[11px] bg-subtle text-ink-secondary px-1.5 py-0.5 rounded font-medium shrink-0">
                                                 Prem
                                             </span>
                                         )}
@@ -252,25 +251,24 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                         </div>
 
                         <div>
-                            <h3 className="font-semibold text-sai-charcoal mb-4 flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-sm font-bold">3</span>
-                                Pick Frosting
+                            <h3 className="font-sans text-sm font-semibold text-ink mb-3">
+                                3. Pick frosting
                             </h3>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-2 gap-2.5">
                                 {frostings.map((frosting) => (
                                     <button
                                         key={frosting.id}
                                         type="button"
                                         onClick={() => setSelectedFrostingId(frosting.id)}
-                                        className={`min-h-[44px] px-3 py-2 rounded-lg border text-left text-sm transition-colors flex justify-between items-center ${
+                                        className={`min-h-[44px] px-3.5 py-2 rounded-[10px] border text-left text-sm transition-colors flex justify-between items-center gap-2 ${
                                             selectedFrosting.id === frosting.id
-                                                ? 'border-sai-pink-dark bg-sai-pink-light/40 text-sai-pink-dark font-semibold'
-                                                : 'border-neutral-200 hover:bg-neutral-50 text-neutral-700'
+                                                ? 'border-rose bg-blush text-rose font-medium ring-1 ring-rose'
+                                                : 'border-hairline bg-canvas hover:border-border-strong text-ink-secondary'
                                         }`}
                                     >
                                         <span className="truncate">{frosting.label}</span>
                                         {frosting.type === 'premium' && (
-                                            <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold ml-1">
+                                            <span className="text-[11px] bg-subtle text-ink-secondary px-1.5 py-0.5 rounded font-medium shrink-0">
                                                 Prem
                                             </span>
                                         )}
@@ -281,18 +279,17 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
 
                         {dietaryList.length > 0 && (
                             <div>
-                                <h3 className="font-semibold text-sai-charcoal mb-3 flex items-center gap-2">
-                                    <span className="w-6 h-6 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-sm font-bold">4</span>
-                                    Dietary Preferences
+                                <h3 className="font-sans text-sm font-semibold text-ink mb-3">
+                                    4. Dietary preferences
                                 </h3>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     {dietaryList.map((opt) => {
                                         const checked = selectedDietary.includes(opt.label);
                                         return (
                                             <label
                                                 key={opt.id}
-                                                className={`min-h-[44px] px-3 py-2 rounded-lg border text-sm flex items-center gap-2 cursor-pointer transition-colors ${
-                                                    checked ? 'border-sai-pink-dark bg-sai-pink-light/30' : 'border-neutral-200 hover:bg-neutral-50'
+                                                className={`min-h-[44px] px-3.5 py-2 rounded-[10px] border text-sm flex items-center gap-2.5 cursor-pointer transition-colors ${
+                                                    checked ? 'border-rose bg-blush' : 'border-hairline bg-canvas hover:border-border-strong'
                                                 }`}
                                             >
                                                 <input
@@ -305,10 +302,10 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                                                             setSelectedDietary((prev) => prev.filter((item) => item !== opt.label));
                                                         }
                                                     }}
-                                                    className="w-4 h-4 accent-sai-pink-dark"
+                                                    className="w-4 h-4 accent-rose"
                                                 />
-                                                <span className="text-sai-charcoal">{opt.label}</span>
-                                                <span className="ml-auto text-xs text-neutral-500">
+                                                <span className="text-ink">{opt.label}</span>
+                                                <span className="ml-auto text-xs text-ink-muted tabular-nums">
                                                     {opt.price > 0 ? `+RM ${opt.price}` : 'Free'}
                                                 </span>
                                             </label>
@@ -319,110 +316,104 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                         )}
 
                         <div>
-                            <label htmlFor="cake-design-notes" className="font-semibold text-sai-charcoal mb-3 flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-sm font-bold">5</span>
-                                Design Notes
+                            <label htmlFor="cake-design-notes" className="font-sans text-sm font-semibold text-ink mb-3 block">
+                                5. Design notes
                             </label>
                             <textarea
                                 id="cake-design-notes"
                                 value={designNotes}
                                 onChange={(e) => setDesignNotes(e.target.value)}
                                 maxLength={500}
-                                placeholder="Describe your theme, colors, or inscription..."
-                                className="w-full rounded-xl border border-neutral-200 focus:border-sai-pink-dark focus:ring-2 focus:ring-sai-pink/20 outline-none text-sm min-h-[100px] resize-none p-4"
+                                placeholder="Describe your theme, colors, or inscription…"
+                                className="w-full rounded-[10px] border border-border-strong bg-surface focus:border-rose focus-visible:ring-2 focus-visible:ring-rose/25 outline-none text-sm text-ink placeholder:text-ink-muted min-h-[104px] resize-none p-3.5 transition-colors"
                             />
-                            <p className="text-xs text-neutral-500 mt-2">
-                                Share reference photos in WhatsApp after requesting your quote.
+                            <p className="text-xs text-ink-muted mt-2">
+                                Share reference photos in WhatsApp after sending your quote request.
                             </p>
                         </div>
                     </div>
 
-                    <div className="bg-neutral-50 rounded-2xl p-6 h-fit sticky top-24 border border-neutral-200">
-                        <h3 className="font-serif text-xl font-bold text-sai-charcoal mb-6">Your Estimate</h3>
+                    <div className="lg:col-span-5">
+                        <div className="bg-canvas rounded-2xl p-6 sm:p-7 h-fit sticky top-24 border border-hairline">
+                            <h3 className="font-serif text-2xl font-medium text-ink mb-6">Estimate summary</h3>
 
-                        <div className="space-y-4 mb-8">
-                            <div className="flex justify-between items-center pb-3 border-b border-neutral-200 border-dashed">
-                                <div>
-                                    <div className="font-medium text-sai-charcoal">{selectedSize.label}</div>
-                                    <div className="text-sm text-neutral-600">
-                                        {selectedSize.weight}
-                                        {selectedSize.serves ? ` | Serves ${selectedSize.serves}` : ''}
+                            <div className="space-y-4 mb-7">
+                                <div className="flex justify-between items-start pb-4 border-b border-hairline">
+                                    <div>
+                                        <div className="font-medium text-ink text-sm">{selectedSize.label}</div>
+                                        <div className="text-xs text-ink-muted mt-0.5 tabular-nums">
+                                            {selectedSize.weight}
+                                            {selectedSize.serves ? ` | Serves ${selectedSize.serves}` : ''}
+                                        </div>
+                                    </div>
+                                    <div className="text-sm font-semibold text-ink tabular-nums">
+                                        RM {isPremiumSelection ? selectedSize.premiumPrice : selectedSize.basicPrice}
                                     </div>
                                 </div>
-                                <div className="font-mono text-neutral-700">
-                                    RM {isPremiumSelection ? selectedSize.premiumPrice : selectedSize.basicPrice}
-                                </div>
-                            </div>
 
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-neutral-600">Base Flavor</span>
-                                <span className="text-sm font-medium text-sai-charcoal flex items-center gap-2">
-                                    {selectedBase.label}
-                                    {selectedBase.type === 'premium' && (
-                                        <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-bold">PREM</span>
-                                    )}
-                                </span>
-                            </div>
-
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-neutral-600">Frosting</span>
-                                <span className="text-sm font-medium text-sai-charcoal flex items-center gap-2">
-                                    {selectedFrosting.label}
-                                    {selectedFrosting.type === 'premium' && (
-                                        <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-bold">PREM</span>
-                                    )}
-                                </span>
-                            </div>
-
-                            {selectedDietary.length > 0 && (
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-neutral-600">Dietary</span>
-                                    <span className="text-sm font-medium text-sai-charcoal text-right">
-                                        {selectedDietary.join(', ')}
+                                <div className="flex justify-between items-center gap-3 text-sm">
+                                    <span className="text-ink-muted">Base flavor</span>
+                                    <span className="font-medium text-ink text-right">
+                                        {selectedBase.label}
+                                        {selectedBase.type === 'premium' && (
+                                            <span className="ml-2 bg-subtle text-ink-secondary text-[11px] px-1.5 py-0.5 rounded font-medium">
+                                                Prem
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
-                            )}
-                        </div>
 
-                        <div className="flex justify-between items-end mb-2">
-                            <span className="text-neutral-600 font-medium">Estimated Price</span>
-                            <div className="flex items-center gap-2">
-                                <span className="text-3xl font-bold text-sai-pink-dark">RM</span>
-                                <Counter
-                                    value={estimatedPrice}
-                                    fontSize={30}
-                                    padding={0}
-                                    gap={2}
-                                    textColor="var(--color-sai-pink-dark)"
-                                    fontWeight="bold"
-                                    gradientHeight={8}
-                                    gradientFrom="rgb(250,250,250)"
-                                    gradientTo="transparent"
-                                />
+                                <div className="flex justify-between items-center gap-3 text-sm">
+                                    <span className="text-ink-muted">Frosting</span>
+                                    <span className="font-medium text-ink text-right">
+                                        {selectedFrosting.label}
+                                        {selectedFrosting.type === 'premium' && (
+                                            <span className="ml-2 bg-subtle text-ink-secondary text-[11px] px-1.5 py-0.5 rounded font-medium">
+                                                Prem
+                                            </span>
+                                        )}
+                                    </span>
+                                </div>
+
+                                {selectedDietary.length > 0 && (
+                                    <div className="flex justify-between items-start gap-3 text-sm">
+                                        <span className="text-ink-muted">Dietary</span>
+                                        <span className="font-medium text-ink text-right">
+                                            {selectedDietary.join(', ')}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                        <p className="text-xs text-neutral-500 mb-6 text-right">
-                            Final quote depends on custom decoration complexity.
-                        </p>
 
-                        <button
-                            type="button"
-                            onClick={handleWhatsAppRedirect}
-                            className="w-full min-h-[48px] py-4 bg-sai-charcoal text-white rounded-xl font-bold hover:bg-black transition-colors flex items-center justify-center gap-2 mb-4"
-                        >
-                            Request Quote on WhatsApp
-                            <ChevronRight className="w-5 h-5" aria-hidden="true" />
-                        </button>
+                            <div className="flex justify-between items-end pt-4 border-t border-hairline mb-2">
+                                <span className="text-sm font-medium text-ink-secondary">Estimated total</span>
+                                <span className="text-2xl font-semibold text-rose tabular-nums">
+                                    RM {estimatedPrice.toFixed(2)}
+                                </span>
+                            </div>
+                            <p className="text-xs text-ink-muted mb-6 text-right">
+                                Final quote depends on custom decoration complexity.
+                            </p>
 
-                        <div className="bg-white rounded-xl p-4 border border-neutral-200 text-center">
-                            <p className="text-sm text-sai-charcoal font-medium mb-2">Planning a tiered cake?</p>
                             <button
                                 type="button"
-                                onClick={handleTierCakeInquiry}
-                                className="text-sm text-sai-pink-dark hover:underline font-medium"
+                                onClick={handleWhatsAppRedirect}
+                                className="w-full min-h-[48px] py-3.5 px-5 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors flex items-center justify-center gap-2 mb-4"
                             >
-                                Ask about multi-tier pricing
+                                Request quote on WhatsApp
+                                <ChevronRight className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                             </button>
+
+                            <div className="bg-surface rounded-xl p-4 border border-hairline flex items-center justify-between gap-3">
+                                <p className="text-xs text-ink-secondary">Planning a multi-tier cake?</p>
+                                <button
+                                    type="button"
+                                    onClick={handleTierCakeInquiry}
+                                    className="text-xs font-medium text-rose hover:text-rose-hover underline underline-offset-4 whitespace-nowrap"
+                                >
+                                    Ask pricing
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

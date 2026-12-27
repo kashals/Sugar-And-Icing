@@ -112,8 +112,8 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
 
                     <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label htmlFor="store_name" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                                Store Name
+                            <label htmlFor="store_name" className="text-xs font-medium text-ink-secondary">
+                                Store name
                             </label>
                             <input
                                 id="store_name"
@@ -121,13 +121,13 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                                 required
                                 value={storeName}
                                 onChange={(e) => setStoreName(e.target.value)}
-                                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                                className="w-full h-11 px-3.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                             />
                         </div>
 
                         <div className="space-y-1.5">
-                            <label htmlFor="monthly_target" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                                Monthly Revenue Target (RM)
+                            <label htmlFor="monthly_target" className="text-xs font-medium text-ink-secondary">
+                                Monthly revenue target (RM)
                             </label>
                             <input
                                 id="monthly_target"
@@ -137,15 +137,15 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                                 required
                                 value={monthlyTarget}
                                 onChange={(e) => setMonthlyTarget(e.target.value)}
-                                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                                className="w-full h-11 px-3.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                             />
                         </div>
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label htmlFor="whatsapp_number" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                                WhatsApp Number
+                            <label htmlFor="whatsapp_number" className="text-xs font-medium text-ink-secondary">
+                                WhatsApp number
                             </label>
                             <input
                                 id="whatsapp_number"
@@ -154,14 +154,14 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                                 placeholder="60108091351"
                                 value={whatsappNumber}
                                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                                className="w-full h-11 px-3.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                             />
-                            <p className="text-[11px] text-neutral-500">Digits only with country code (e.g. 60108091351).</p>
+                            <p className="text-[11px] text-ink-muted">Digits only with country code (e.g. 60108091351).</p>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label htmlFor="business_hours" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                                Business Hours
+                            <label htmlFor="business_hours" className="text-xs font-medium text-ink-secondary">
+                                Business hours
                             </label>
                             <input
                                 id="business_hours"
@@ -169,7 +169,7 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                                 required
                                 value={businessHours}
                                 onChange={(e) => setBusinessHours(e.target.value)}
-                                className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                                className="w-full h-11 px-3.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                             />
                         </div>
                     </div>
@@ -184,8 +184,8 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                     </div>
 
                     <div className="space-y-1.5">
-                        <label htmlFor="delivery_postcodes" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                            Delivery Postcodes
+                        <label htmlFor="delivery_postcodes" className="text-xs font-medium text-ink-secondary">
+                            Delivery postcodes
                         </label>
                         <textarea
                             id="delivery_postcodes"
@@ -194,14 +194,14 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                             value={postcodesText}
                             onChange={(e) => setPostcodesText(e.target.value)}
                             placeholder="50470, 50480, 50490"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                            className="w-full px-3.5 py-2.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                         />
-                        <p className="text-[11px] text-neutral-500">Comma-separated 5-digit Malaysian postcodes.</p>
+                        <p className="text-[11px] text-ink-muted">Comma-separated 5-digit Malaysian postcodes.</p>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label htmlFor="delivery_slots" className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                            Delivery and Pickup Time Slots
+                        <label htmlFor="delivery_slots" className="text-xs font-medium text-ink-secondary">
+                            Delivery and pickup time slots
                         </label>
                         <textarea
                             id="delivery_slots"
@@ -210,16 +210,16 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                             value={slotsText}
                             onChange={(e) => setSlotsText(e.target.value)}
                             placeholder={'10:00 AM - 12:00 PM\n2:00 PM - 5:00 PM'}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-sm text-sai-charcoal focus:outline-none focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark"
+                            className="w-full px-3.5 py-2.5 rounded-[10px] border border-border-strong bg-surface text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose"
                         />
-                        <p className="text-[11px] text-neutral-500">Enter one time window per line.</p>
+                        <p className="text-[11px] text-ink-muted">Enter one time window per line.</p>
                     </div>
 
                     <div className="flex justify-end pt-2">
                         <button
                             type="submit"
                             disabled={saving}
-                            className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-xl bg-sai-charcoal text-white text-sm font-semibold hover:bg-black transition-colors disabled:opacity-60"
+                            className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-[10px] bg-ink text-canvas text-sm font-medium hover:bg-rose transition-colors disabled:opacity-60"
                         >
                             {saving ? (
                                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

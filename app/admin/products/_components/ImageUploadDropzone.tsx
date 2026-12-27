@@ -210,7 +210,7 @@ export default function ImageUploadDropzone({
 
     return (
         <div className="space-y-3">
-            <div className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
+            <div className="text-xs font-medium text-ink-secondary">
                 {label} <span className="font-normal lowercase">({totalSlotsTaken}/{maxFiles})</span>
             </div>
 

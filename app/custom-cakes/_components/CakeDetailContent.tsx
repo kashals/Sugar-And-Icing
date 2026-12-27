@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { X, MessageCircle, Info } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { CAKE_SIZES, CAKE_BASES, CAKE_FROSTINGS, CAKE_DIETARY_OPTIONS } from '../constants';
 
 interface CakeDetailContentProps {
@@ -18,10 +17,9 @@ export default function CakeDetailContent({
     cakeName,
     imageUrl,
     description,
-    className = "",
-    onClose
+    className = '',
+    onClose,
 }: CakeDetailContentProps) {
-    // state
     const [selectedSize, setSelectedSize] = useState(CAKE_SIZES[1]);
     const [selectedBase, setSelectedBase] = useState(CAKE_BASES[0]);
     const [selectedFrosting, setSelectedFrosting] = useState(CAKE_FROSTINGS[0]);
@@ -30,16 +28,15 @@ export default function CakeDetailContent({
     const [designNotes, setDesignNotes] = useState('');
     const [quantity, setQuantity] = useState(1);
 
-    // build whatsapp message
     const handleRequestQuote = () => {
         const dietaryLabels = selectedDietaryOptions
-            .map(id => CAKE_DIETARY_OPTIONS.find(opt => opt.id === id)?.label)
+            .map((id) => CAKE_DIETARY_OPTIONS.find((opt) => opt.id === id)?.label)
             .filter(Boolean)
             .join(', ');
 
         const lines = [
-            `Hi! I'm interested in ordering a custom cake.`,
-            ``,
+            "Hi! I'm interested in ordering a custom cake.",
+            '',
             `Design Reference: ${cakeName}`,
             `Weight: ${selectedSize.weight} (serves ${selectedSize.serves})`,
             `Base Flavor: ${selectedBase.label}`,
@@ -48,144 +45,132 @@ export default function CakeDetailContent({
             message ? `Message on Cake: ${message}` : null,
             designNotes ? `Design Notes: ${designNotes}` : null,
             quantity > 1 ? `Quantity: ${quantity}` : null,
-            ``,
-            `Please let me know the estimated price and availability!`
+            '',
+            'Please let me know the estimated price and availability.',
         ].filter(Boolean).join('\n');
 
         const whatsappUrl = `https://wa.me/60108091351?text=${encodeURIComponent(lines)}`;
-        window.open(whatsappUrl, '_blank');
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     };
 
     return (
         <div className={`flex flex-col md:flex-row md:h-full ${className}`}>
-            {/* Image Section (Left) */}
-            <div className="w-full md:w-1/2 bg-gray-100 relative h-64 md:h-full flex-shrink-0">
+            <div className="w-full md:w-1/2 bg-subtle relative h-64 md:h-full flex-shrink-0 border-b md:border-b-0 md:border-r border-hairline">
                 {imageUrl ? (
                     <Image
                         src={imageUrl}
                         alt={cakeName}
                         fill
+                        sizes="(max-width: 768px) 100vw, 50vw"
                         className="object-cover"
                     />
                 ) : (
-                    <div className="flex items-center justify-center h-full text-gray-400">
-                        No Image Available
+                    <div className="flex items-center justify-center h-full text-sm text-ink-muted">
+                        No image available
                     </div>
                 )}
             </div>
 
-            {/* Config Section (Right) */}
-            <div className="w-full md:w-1/2 flex flex-col md:h-full bg-white relative">
-                {/* Close Button (Desktop) */}
+            <div className="w-full md:w-1/2 flex flex-col md:h-full bg-surface relative">
                 {onClose && (
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="absolute top-4 right-4 z-10 hidden md:flex w-10 h-10 bg-white/50 hover:bg-white rounded-full items-center justify-center backdrop-blur-sm transition-all"
+                        aria-label="Close cake details"
+                        className="absolute top-4 right-4 z-10 hidden md:flex w-9 h-9 bg-surface border border-hairline hover:bg-subtle rounded-[10px] items-center justify-center text-ink-secondary hover:text-ink transition-colors"
                     >
-                        <X className="w-5 h-5 text-gray-600" />
+                        <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                     </button>
                 )}
 
-                {/* Header */}
-                <div className="p-6 pb-2 flex-shrink-0">
-                    <h2 className="text-3xl font-serif font-bold text-sai-charcoal mb-2 pr-8">{cakeName}</h2>
-                    {description && <p className="text-sai-gray leading-relaxed text-sm">{description}</p>}
-                </div>
-
-                {/* Info Block */}
-                <div className="px-6 pb-4 border-b border-gray-100">
-                    <div className="bg-gradient-to-br from-sai-pink/5 to-sai-pink/10 rounded-xl p-3 border border-sai-pink/20">
-                        <p className="text-xs text-gray-600 leading-relaxed">
-                            <Info className="w-4 h-4 text-sai-pink inline mr-1" />
-                            <span className="font-medium">This is a reference image.</span> Customize the design however you like, or request the exact same style. Pricing depends on complexity.
+                <div className="p-6 pb-4 flex-shrink-0 border-b border-hairline">
+                    <h2 className="text-3xl font-serif font-medium text-ink mb-2 pr-10">{cakeName}</h2>
+                    {description && <p className="text-ink-secondary leading-relaxed text-sm mb-3">{description}</p>}
+                    <div className="bg-blush rounded-[10px] p-3 border border-blush-border flex gap-2 items-start">
+                        <Info className="w-4 h-4 text-rose shrink-0 mt-0.5" strokeWidth={1.6} aria-hidden="true" />
+                        <p className="text-xs text-ink-secondary leading-relaxed">
+                            Reference design. Customize size, flavors, and colors when requesting a quote.
                         </p>
                     </div>
                 </div>
 
-                {/* Scrollable Form */}
-                <div className="md:flex-1 md:overflow-y-auto p-6 space-y-6 custom-scrollbar">
-
-                    <h3 className="font-semibold text-lg text-sai-charcoal border-b border-gray-100 pb-2">Configure Your Cake</h3>
-
-                    {/* Size Selector */}
+                <div className="md:flex-1 md:overflow-y-auto p-6 space-y-6 overscroll-contain">
                     <section>
-                        <label className="block text-sm font-medium mb-3 flex items-center gap-2 text-sai-charcoal">
-                            <span className="w-5 h-5 rounded-full bg-pink-100 text-sai-pink flex items-center justify-center text-xs font-bold">1</span>
-                            Select Weight
-                        </label>
-                        <div className="grid grid-cols-3 gap-3">
-                            {CAKE_SIZES.map(size => (
+                        <h3 className="text-sm font-semibold text-ink mb-3">1. Select weight</h3>
+                        <div className="grid grid-cols-3 gap-2.5">
+                            {CAKE_SIZES.map((size) => (
                                 <button
                                     key={size.id}
+                                    type="button"
                                     onClick={() => setSelectedSize(size)}
-                                    className={`p-3 rounded-xl border text-center transition-all ${selectedSize.id === size.id
-                                        ? 'border-sai-pink bg-pink-50 ring-1 ring-sai-pink'
-                                        : 'border-gray-200 hover:border-pink-200 hover:bg-pink-50/50'
-                                        }`}
+                                    className={`min-h-[56px] p-3 rounded-[10px] border text-left transition-colors ${
+                                        selectedSize.id === size.id
+                                            ? 'border-rose bg-blush ring-1 ring-rose'
+                                            : 'border-hairline bg-canvas hover:border-border-strong'
+                                    }`}
                                 >
-                                    <div className="font-bold text-gray-800">{size.weight}</div>
-                                    <div className="text-[10px] text-gray-500 mt-1">{size.serves} pax</div>
+                                    <div className="font-semibold text-ink text-sm tabular-nums">{size.weight}</div>
+                                    <div className="text-xs text-ink-muted mt-0.5 tabular-nums">{size.serves} pax</div>
                                 </button>
                             ))}
                         </div>
                     </section>
 
-                    {/* Base Flavor */}
                     <section>
-                        <label className="block text-sm font-medium mb-3 flex items-center gap-2 text-sai-charcoal">
-                            <span className="w-5 h-5 rounded-full bg-pink-100 text-sai-pink flex items-center justify-center text-xs font-bold">2</span>
-                            Base Flavor
-                        </label>
+                        <h3 className="text-sm font-semibold text-ink mb-3">2. Base flavor</h3>
                         <div className="grid grid-cols-2 gap-2">
-                            {CAKE_BASES.map(base => (
+                            {CAKE_BASES.map((base) => (
                                 <button
                                     key={base.id}
+                                    type="button"
                                     onClick={() => setSelectedBase(base)}
-                                    className={`px-3 py-3 rounded-lg border text-left text-sm transition-all flex justify-between items-center ${selectedBase.id === base.id
-                                        ? 'border-sai-pink bg-pink-50 text-sai-pink font-medium ring-1 ring-sai-pink'
-                                        : 'border-gray-200 hover:border-pink-200 hover:bg-pink-50/50 text-gray-600'
-                                        }`}
+                                    className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-left text-sm transition-colors flex justify-between items-center gap-2 ${
+                                        selectedBase.id === base.id
+                                            ? 'border-rose bg-blush text-rose font-medium ring-1 ring-rose'
+                                            : 'border-hairline bg-canvas hover:border-border-strong text-ink-secondary'
+                                    }`}
                                 >
-                                    <span>{base.label}</span>
+                                    <span className="truncate">{base.label}</span>
                                     {base.type === 'premium' && (
-                                        <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded">Prem</span>
+                                        <span className="text-[11px] bg-subtle text-ink-secondary px-1.5 py-0.5 rounded font-medium shrink-0">
+                                            Prem
+                                        </span>
                                     )}
                                 </button>
                             ))}
                         </div>
                     </section>
 
-                    {/* Frosting */}
                     <section>
-                        <label className="block text-sm font-medium mb-3 flex items-center gap-2 text-sai-charcoal">
-                            <span className="w-5 h-5 rounded-full bg-pink-100 text-sai-pink flex items-center justify-center text-xs font-bold">3</span>
-                            Frosting
-                        </label>
+                        <h3 className="text-sm font-semibold text-ink mb-3">3. Frosting</h3>
                         <div className="grid grid-cols-2 gap-2">
-                            {CAKE_FROSTINGS.map(frosting => (
+                            {CAKE_FROSTINGS.map((frosting) => (
                                 <button
                                     key={frosting.id}
+                                    type="button"
                                     onClick={() => setSelectedFrosting(frosting)}
-                                    className={`px-3 py-3 rounded-lg border text-left text-sm transition-all flex justify-between items-center ${selectedFrosting.id === frosting.id
-                                        ? 'border-sai-pink bg-pink-50 text-sai-pink font-medium ring-1 ring-sai-pink'
-                                        : 'border-gray-200 hover:border-pink-200 hover:bg-pink-50/50 text-gray-600'
-                                        }`}
+                                    className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-left text-sm transition-colors flex justify-between items-center gap-2 ${
+                                        selectedFrosting.id === frosting.id
+                                            ? 'border-rose bg-blush text-rose font-medium ring-1 ring-rose'
+                                            : 'border-hairline bg-canvas hover:border-border-strong text-ink-secondary'
+                                    }`}
                                 >
-                                    <span>{frosting.label}</span>
+                                    <span className="truncate">{frosting.label}</span>
                                     {frosting.type === 'premium' && (
-                                        <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded">Prem</span>
+                                        <span className="text-[11px] bg-subtle text-ink-secondary px-1.5 py-0.5 rounded font-medium shrink-0">
+                                            Prem
+                                        </span>
                                     )}
                                 </button>
                             ))}
                         </div>
                     </section>
 
-                    {/* Dietary Options */}
                     <section>
-                        <label className="block text-sm font-medium text-sai-charcoal mb-2">Dietary Options</label>
+                        <span className="block text-sm font-semibold text-ink mb-2">Dietary options</span>
                         <div className="space-y-2">
                             {CAKE_DIETARY_OPTIONS.map((opt) => (
-                                <label key={opt.id} className="flex items-center gap-2 cursor-pointer group">
+                                <label key={opt.id} className="flex items-center gap-2.5 cursor-pointer min-h-[36px]">
                                     <input
                                         type="checkbox"
                                         checked={selectedDietaryOptions.includes(opt.id)}
@@ -193,62 +178,64 @@ export default function CakeDetailContent({
                                             if (e.target.checked) {
                                                 setSelectedDietaryOptions([...selectedDietaryOptions, opt.id]);
                                             } else {
-                                                setSelectedDietaryOptions(selectedDietaryOptions.filter(id => id !== opt.id));
+                                                setSelectedDietaryOptions(selectedDietaryOptions.filter((id) => id !== opt.id));
                                             }
                                         }}
-                                        className="w-4 h-4 text-sai-pink border-gray-300 rounded focus:ring-sai-pink cursor-pointer"
+                                        className="w-4 h-4 accent-rose rounded"
                                     />
-                                    <span className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">
-                                        {opt.label}
-                                    </span>
+                                    <span className="text-sm text-ink-secondary">{opt.label}</span>
                                 </label>
                             ))}
                         </div>
                     </section>
 
-                    {/* Text Inputs */}
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-sai-charcoal mb-2">
-                                Design Notes <span className="text-gray-400 font-normal">(Optional)</span>
+                            <label htmlFor="cake-detail-notes" className="block text-sm font-medium text-ink mb-1.5">
+                                Design notes <span className="text-ink-muted font-normal">(optional)</span>
                             </label>
                             <textarea
+                                id="cake-detail-notes"
                                 value={designNotes}
                                 onChange={(e) => setDesignNotes(e.target.value)}
-                                placeholder="Describe your desired design, colors, themes..."
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-sai-pink focus:border-sai-pink text-sm min-h-[80px] resize-none placeholder:text-gray-400"
+                                placeholder="Describe desired colors, theme, or topper…"
+                                className="w-full px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none text-sm min-h-[84px] resize-none placeholder:text-ink-muted"
                                 maxLength={500}
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-sai-charcoal mb-2">
-                                Message on Cake <span className="text-gray-400 font-normal">(Optional)</span>
+                            <label htmlFor="cake-detail-message" className="block text-sm font-medium text-ink mb-1.5">
+                                Message on cake <span className="text-ink-muted font-normal">(optional)</span>
                             </label>
                             <input
+                                id="cake-detail-message"
                                 type="text"
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
-                                placeholder="e.g. Happy Birthday Sarah!"
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-sai-pink focus:border-sai-pink text-sm placeholder:text-gray-400"
+                                placeholder="Example: Happy Birthday Sarah"
+                                className="w-full h-11 px-3.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none text-sm placeholder:text-ink-muted"
                                 maxLength={30}
                             />
                         </div>
 
-                        {/* Quantity */}
                         <div>
-                            <label className="block text-sm font-medium text-sai-charcoal mb-2">Quantity</label>
-                            <div className="flex items-center gap-3">
+                            <span className="block text-sm font-medium text-ink mb-1.5">Quantity</span>
+                            <div className="inline-flex items-center gap-1 border border-border-strong rounded-[10px] p-1 bg-canvas">
                                 <button
+                                    type="button"
+                                    aria-label="Decrease quantity"
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors"
+                                    className="w-9 h-9 rounded-lg hover:bg-surface flex items-center justify-center text-ink transition-colors"
                                 >
                                     -
                                 </button>
-                                <span className="w-12 text-center font-semibold text-lg">{quantity}</span>
+                                <span className="w-10 text-center font-semibold text-sm text-ink tabular-nums">{quantity}</span>
                                 <button
+                                    type="button"
+                                    aria-label="Increase quantity"
                                     onClick={() => setQuantity(quantity + 1)}
-                                    className="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors"
+                                    className="w-9 h-9 rounded-lg hover:bg-surface flex items-center justify-center text-ink transition-colors"
                                 >
                                     +
                                 </button>
@@ -257,18 +244,18 @@ export default function CakeDetailContent({
                     </div>
                 </div>
 
-                {/* Footer */}
-                <div className="p-6 border-t border-gray-100 bg-white flex-shrink-0 pb-32 md:pb-6">
-                    <p className="text-xs text-gray-500 mb-3 text-center">
-                        Pricing depends on design complexity. We&apos;ll confirm the final price on WhatsApp.
+                <div className="p-5 sm:p-6 border-t border-hairline bg-surface flex-shrink-0 pb-24 md:pb-6">
+                    <p className="text-xs text-ink-muted mb-3">
+                        Final pricing depends on design complexity and is confirmed on WhatsApp.
                     </p>
-                    <Button
+                    <button
+                        type="button"
                         onClick={handleRequestQuote}
-                        className="w-full py-6 text-lg rounded-xl shadow-lg bg-green-600 hover:bg-green-700 text-white"
+                        className="w-full min-h-[48px] px-5 rounded-[10px] bg-rose hover:bg-rose-hover text-surface text-sm font-medium transition-colors flex items-center justify-center gap-2"
                     >
-                        <MessageCircle className="w-5 h-5 mr-2" />
-                        Request Quote on WhatsApp
-                    </Button>
+                        <MessageCircle className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+                        Request quote on WhatsApp
+                    </button>
                 </div>
             </div>
         </div>

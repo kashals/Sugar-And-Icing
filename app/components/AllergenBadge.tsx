@@ -1,20 +1,20 @@
 export default function AllergenBadge({ tag }: { tag: string }) {
     const displayText = tag
         .replace(/-/g, ' ')
-        .replace(/\b\w/g, c => c.toUpperCase());
+        .replace(/\b\w/g, (c) => c.toUpperCase());
 
     const isWarning = tag.startsWith('contains-');
     const isAvailable = tag.endsWith('-available');
 
     const colorClasses = isWarning
-        ? 'bg-red-50 text-red-700 border-red-200'
+        ? 'bg-[#FDF1F0] text-[#9A2C20] border-[#F0CBC6]'
         : isAvailable
-            ? 'bg-green-50 text-green-700 border-green-200'
-            : 'bg-gray-50 text-gray-700 border-gray-200';
+          ? 'bg-[#EDF7F1] text-[#15633B] border-[#C5E5D2]'
+          : 'bg-subtle text-ink-secondary border-hairline';
 
     return (
         <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${colorClasses}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${colorClasses}`}
         >
             {displayText}
         </span>

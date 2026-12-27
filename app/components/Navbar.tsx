@@ -6,15 +6,11 @@ import { usePathname } from 'next/navigation';
 import { ShoppingBag, User as UserIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
-import {
-    Navbar as AceternityNavbar,
-    NavBody,
-    NavItems,
-} from '@/components/ui/resizable-navbar';
 import { useCart } from '@/hooks/useCart';
 import InboxTrigger from './InboxTrigger';
+import { EASE_EDITORIAL } from './ui/MotionPrimitives';
 
 function UserAvatar({ user, avatarUrl }: { user: User; avatarUrl: string | null }) {
     const [imageLoaded, setImageLoaded] = useState(false);
@@ -25,42 +21,41 @@ function UserAvatar({ user, avatarUrl }: { user: User; avatarUrl: string | null 
     const initial = (metaFirstName || user.email || 'U')[0]?.toUpperCase() ?? 'U';
 
     return (
-        <Link href="/profile" aria-label="Open profile">
-            <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center text-white font-semibold text-sm hover:opacity-85 transition-opacity overflow-hidden relative ${
-                    avatarUrl ? 'bg-neutral-100' : 'bg-sai-pink-dark'
-                }`}
-            >
-                {avatarUrl ? (
-                    <>
-                        <Image
-                            src={avatarUrl}
-                            alt="Profile avatar"
-                            fill
-                            sizes="36px"
-                            className={`object-cover transition-opacity duration-200 ${
-                                imageLoaded ? 'opacity-100' : 'opacity-0'
-                            }`}
-                            onLoad={() => setImageLoaded(true)}
-                        />
-                        {!imageLoaded && <div className="absolute inset-0 bg-neutral-200 animate-pulse" />}
-                    </>
-                ) : (
-                    initial
-                )}
-            </div>
+        <Link
+            href="/profile"
+            aria-label="Open profile"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-surface font-medium text-sm hover:opacity-90 transition-opacity overflow-hidden relative border border-hairline bg-rose"
+        >
+            {avatarUrl ? (
+                <>
+                    <Image
+                        src={avatarUrl}
+                        alt="Profile avatar"
+                        fill
+                        sizes="36px"
+                        className={`object-cover transition-opacity duration-200 ${
+                            imageLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                        onLoad={() => setImageLoaded(true)}
+                    />
+                    {!imageLoaded && <div className="absolute inset-0 bg-subtle" />}
+                </>
+            ) : (
+                initial
+            )}
         </Link>
     );
 }
 
 const NAV_ITEMS = [
     { name: 'Home', link: '/' },
-    { name: 'Custom Cakes', link: '/custom-cakes' },
-    { name: 'Other Treats', link: '/other-treats' },
+    { name: 'Custom cakes', link: '/custom-cakes' },
+    { name: 'Other treats', link: '/other-treats' },
 ];
 
 export default function Navbar() {
     const pathname = usePathname();
+    const prefersReduced = useReducedMotion();
     const [user, setUser] = useState<User | null>(null);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [scrolled, setScrolled] = useState(false);
@@ -109,7 +104,8 @@ export default function Navbar() {
             }
         });
 
-        const handleScroll = () => setScrolled(window.scrollY > 100);
+        const handleScroll = () => setScrolled(window.scrollY > 12);
+        handleScroll();
         window.addEventListener('scroll', handleScroll, { passive: true });
 
         const handleProfileUpdate = async () => {
@@ -128,80 +124,122 @@ export default function Navbar() {
         };
     }, []);
 
-    if (pathname?.startsWith('/admin')) return null;
-
-    const isLoginPage = pathname === '/login';
+    if (pathname?.startsWith('/admin') || pathname === '/login') return null;
 
     return (
-        <AceternityNavbar className={`top-2 text-sai-charcoal ${isLoginPage ? 'hidden lg:block' : ''}`}>
-            <NavBody className="py-1 px-4 h-12">
-                <Link href="/" className="relative z-20 mr-4 flex items-center space-x-3 w-[220px]">
+        <header
+            className={`hidden lg:block sticky top-0 z-40 w-full h-16 transition-[background-color,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                scrolled
+                    ? 'bg-surface/95 backdrop-blur-md border-b border-hairline shadow-[0_1px_2px_rgba(35,26,27,0.04)]'
+                    : 'bg-canvas/85 border-b border-transparent'
+            }`}
+        >
+            <div className="max-w-7xl mx-auto h-full px-6 lg:px-8 flex items-center justify-between gap-6">
+                <Link
+                    href="/"
+                    className="flex items-center gap-2.5 shrink-0 focus-visible:outline-2 focus-visible:outline-rose rounded-md"
+                >
                     <Image
                         src="/images/logo/icon-pink.svg"
-                        alt="Sugar And Icing"
-                        width={32}
-                        height={32}
-                        className="object-contain flex-shrink-0"
+                        alt=""
+                        width={28}
+                        height={28}
+                        className="object-contain shrink-0"
                     />
-                    <div className="relative h-7 w-full overflow-hidden flex items-center">
-                        <AnimatePresence mode="wait">
-                            <motion.span
-                                key={scrolled ? 'short' : 'full'}
-                                initial={{ y: -16, opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                exit={{ y: 16, opacity: 0 }}
-                                transition={{ duration: 0.18 }}
-                                className="absolute left-0 font-medium text-[#525252] whitespace-nowrap text-lg"
-                            >
-                                {scrolled ? 'SAI' : 'Sugar And Icing'}
-                            </motion.span>
-                        </AnimatePresence>
-                    </div>
+                    <span translate="no" className="font-serif text-[22px] font-medium tracking-[-0.015em] text-ink whitespace-nowrap">
+                        Sugar &amp; Icing
+                    </span>
                 </Link>
 
-                <NavItems items={NAV_ITEMS} pathname={pathname} />
+                <nav aria-label="Primary navigation" className="flex items-center gap-1 h-full">
+                    {NAV_ITEMS.map((item) => {
+                        const isActive =
+                            item.link === '/'
+                                ? pathname === '/'
+                                : pathname?.startsWith(item.link);
+                        return (
+                            <Link
+                                key={item.link}
+                                href={item.link}
+                                className={`relative h-full inline-flex items-center px-4 text-sm font-medium transition-colors ${
+                                    isActive ? 'text-ink' : 'text-ink-secondary hover:text-ink'
+                                }`}
+                            >
+                                {item.name}
+                                {isActive && (
+                                    <motion.span
+                                        layoutId="nav-active-seal"
+                                        transition={
+                                            prefersReduced
+                                                ? { duration: 0 }
+                                                : { duration: 0.24, ease: EASE_EDITORIAL }
+                                        }
+                                        className="absolute bottom-0 left-4 right-4 h-[2px] bg-rose rounded-full"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </nav>
 
-                <div className="relative z-20 flex items-center gap-4">
+                <div className="flex items-center gap-3 shrink-0">
                     <InboxTrigger userId={user?.id} />
                     <CartTriggerButton pathname={pathname} />
 
+                    <div className="h-5 w-px bg-hairline mx-1" aria-hidden="true" />
+
                     {authLoading ? (
-                        <div className="w-9 h-9 rounded-full bg-neutral-200 animate-pulse" />
+                        <div className="w-9 h-9 rounded-full bg-subtle" />
                     ) : user ? (
                         <UserAvatar user={user} avatarUrl={avatarUrl} />
                     ) : (
-                        <Link href="/login" className="group p-1" aria-label="Sign in">
-                            <UserIcon
-                                className={`w-5 h-5 transition-colors ${
-                                    pathname === '/login' ? 'text-sai-pink-dark' : 'text-sai-charcoal group-hover:text-sai-pink-dark'
-                                }`}
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
+                        <Link
+                            href="/login"
+                            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors rounded-[10px]"
+                        >
+                            <UserIcon className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                            <span>Sign in</span>
                         </Link>
                     )}
                 </div>
-            </NavBody>
-        </AceternityNavbar>
+            </div>
+        </header>
     );
 }
 
 function CartTriggerButton({ pathname }: { pathname?: string }) {
-    const { totalItems, isLoading } = useCart();
-    const count = totalItems();
+    const count = useCart((s) => s.items.length);
+    const isLoading = useCart((s) => s.isLoading);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        const rafId = window.requestAnimationFrame(() => {
+            if (active) setMounted(true);
+        });
+        return () => {
+            active = false;
+            window.cancelAnimationFrame(rafId);
+        };
+    }, []);
+
+    const displayCount = mounted && !isLoading ? count : 0;
 
     return (
-        <Link href="/cart" className="relative group p-1" aria-label="Open cart">
-            <ShoppingBag
-                className={`w-5 h-5 transition-colors ${
-                    pathname === '/cart' ? 'text-sai-pink-dark' : 'text-sai-charcoal group-hover:text-sai-pink-dark'
-                }`}
-                strokeWidth={2}
-                aria-hidden="true"
-            />
-            {!isLoading && count > 0 && (
-                <span className="absolute -top-1 -right-1 bg-sai-pink-dark text-white text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
-                    {count}
+        <Link
+            href="/cart"
+            className={`relative inline-flex items-center justify-center w-9 h-9 rounded-[10px] transition-colors ${
+                pathname === '/cart'
+                    ? 'bg-blush text-rose'
+                    : 'text-ink-secondary hover:text-ink hover:bg-subtle'
+            }`}
+            aria-label={displayCount > 0 ? `Open cart (${displayCount} items)` : 'Open cart'}
+        >
+            <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+            {displayCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-rose text-surface text-[10px] font-semibold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center tabular-nums">
+                    {displayCount}
                 </span>
             )}
         </Link>

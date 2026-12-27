@@ -14,11 +14,12 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                     {images.length > 0 ? (
                         images.map((img, index) => (
                             <CarouselItem key={index}>
-                                <div className="relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 shadow-lg">
+                                <div className="relative aspect-square rounded-2xl overflow-hidden bg-subtle border border-hairline">
                                     <Image
                                         src={img}
-                                        alt={`${productName} - Image ${index + 1}`}
+                                        alt={`${productName} image ${index + 1}`}
                                         fill
+                                        sizes="(max-width: 768px) 100vw, 50vw"
                                         className="object-cover"
                                     />
                                 </div>
@@ -26,8 +27,8 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                         ))
                     ) : (
                         <CarouselItem>
-                            <div className="relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 shadow-lg flex items-center justify-center">
-                                <span className="text-gray-400">No image</span>
+                            <div className="relative aspect-square rounded-2xl overflow-hidden bg-subtle border border-hairline flex items-center justify-center">
+                                <span className="text-sm text-ink-muted">No image</span>
                             </div>
                         </CarouselItem>
                     )}

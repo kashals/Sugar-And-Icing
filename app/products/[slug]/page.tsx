@@ -59,16 +59,15 @@ export default function ProductPage() {
     ].filter((u): u is string => Boolean(u));
 
     return (
-        <div className="min-h-screen bg-white md:pt-28">
-            {/* mobile header */}
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 md:hidden">
-                <Link href="/other-treats" className="inline-flex items-center gap-2 text-sai-charcoal">
-                    <ArrowLeft className="w-5 h-5" />
-                    <span className="font-medium">Back</span>
+        <div className="min-h-screen bg-canvas">
+            <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 flex items-center md:hidden">
+                <Link href="/other-treats" className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Back</span>
                 </Link>
             </div>
 
-            <div className="max-w-4xl mx-auto p-4 pb-32 md:pb-8">
+            <div className="max-w-4xl mx-auto px-5 py-6 pb-32 md:py-10 md:pb-12">
                 <ProductGallery images={images} productName={product.name} />
 
                 <div className="space-y-4">

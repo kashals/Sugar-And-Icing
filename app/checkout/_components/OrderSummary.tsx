@@ -37,33 +37,33 @@ export default function OrderSummary({
     const isDeliveryValid = isScheduleValid && (deliveryType === 'pickup' || Boolean(selectedAddress));
 
     return (
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-200 sticky top-24">
-            <h2 className="text-lg font-bold text-sai-charcoal mb-4">Order Summary</h2>
+        <div className="bg-surface p-6 rounded-2xl border border-hairline sticky top-24">
+            <h2 className="font-serif text-2xl font-medium text-ink mb-5">Order summary</h2>
 
             <div className="space-y-4 mb-6">
                 {cartItems.map((item) => (
                     <div key={item.id} className="flex gap-3">
-                        <div className="relative w-16 h-16 rounded-md overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
+                        <div className="relative w-14 h-14 rounded-[10px] overflow-hidden bg-subtle border border-hairline flex-shrink-0">
                             {item.image_url ? (
-                                <Image src={item.image_url} alt={item.name} fill className="object-cover" />
+                                <Image src={item.image_url} alt={item.name} fill sizes="56px" className="object-cover" />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-[10px] text-neutral-400">
+                                <div className="w-full h-full flex items-center justify-center text-[10px] text-ink-muted">
                                     No image
                                 </div>
                             )}
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-sai-charcoal truncate">{item.name}</p>
-                            <p className="text-sm text-sai-pink-dark font-semibold">
+                            <p className="text-sm font-medium text-ink truncate">{item.name}</p>
+                            <p className="text-sm text-ink-secondary font-medium tabular-nums">
                                 RM {(item.price * item.quantity).toFixed(2)}
                             </p>
-                            <p className="text-xs text-neutral-500">Qty: {item.quantity}</p>
+                            <p className="text-xs text-ink-muted tabular-nums">Qty: {item.quantity}</p>
                         </div>
                     </div>
                 ))}
             </div>
 
-            <div className="border-t border-neutral-200 pt-4 flex justify-between text-base font-bold text-sai-charcoal">
+            <div className="border-t border-hairline pt-4 flex justify-between text-base font-semibold text-ink tabular-nums">
                 <span>Total</span>
                 <span>RM {cartTotal.toFixed(2)}</span>
             </div>
@@ -73,7 +73,7 @@ export default function OrderSummary({
                     type="submit"
                     form="checkout-form"
                     disabled={isProcessing || !isContactComplete || !isDeliveryValid}
-                    className="w-full min-h-[48px] bg-sai-charcoal text-white py-4 rounded-xl font-bold hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] bg-rose text-surface py-3.5 rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 tabular-nums"
                 >
                     {isProcessing ? (
                         <Loader2 className="animate-spin w-5 h-5" aria-hidden="true" />

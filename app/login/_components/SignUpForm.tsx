@@ -1,11 +1,10 @@
 'use client';
 
-import { Eye, EyeOff, Check, X, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff, ChevronDown, Loader2 } from 'lucide-react';
 import { IconBrandFacebookFilled } from '@tabler/icons-react';
 import { useState } from 'react';
 import { signUp, signInWithOAuth } from '@/lib/auth';
 import { emailSchema, nameSchema, passwordSchema, usernameSchema } from '@/lib/validations';
-import confetti from 'canvas-confetti';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/hooks/useCart';
 import {
@@ -37,7 +36,7 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
     const calculatePasswordStrength = (password: string) => {
-        if (!password) return { score: 0, level: 'empty', label: '', color: '#e5e7eb', bars: 0 };
+        if (!password) return { level: 'empty', label: '', color: '#E4DDD5', bars: 0 };
 
         let score = 0;
         if (password.length >= 8) score += 1;
@@ -47,9 +46,9 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
         if (/[0-9]/.test(password)) score += 1;
         if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
-        if (score <= 2) return { score, level: 'weak', label: 'Weak', color: '#dc2626', bars: 1 };
-        if (score <= 4) return { score, level: 'medium', label: 'Medium', color: '#d97706', bars: 2 };
-        return { score, level: 'strong', label: 'Strong', color: '#059669', bars: 4 };
+        if (score <= 2) return { level: 'weak', label: 'Weak', color: '#B42318', bars: 1 };
+        if (score <= 4) return { level: 'medium', label: 'Fair', color: '#B56B09', bars: 2 };
+        return { level: 'strong', label: 'Strong', color: '#15633B', bars: 4 };
     };
 
     const passwordStrength = calculatePasswordStrength(signUpPassword);
@@ -116,7 +115,6 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
             }
 
             onSuccess(signUpEmail);
-            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
         } catch {
             setErrors({ general: 'Failed to create account. Please try again.' });
         } finally {
@@ -124,56 +122,80 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
         }
     };
 
+    const inputClass =
+        'w-full h-10 rounded-[10px] border border-border-strong bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose disabled:opacity-60 transition-colors';
+
     return (
-        <div className="form-container sign-up-container">
-            <form onSubmit={handleSignUp}>
-                <h1>Create Account</h1>
-                <span className="auth-subtitle">Join Sugar &amp; Icing to track orders and save preferences</span>
+        <form onSubmit={handleSignUp} className="space-y-2.5">
+            <div className="mb-3.5">
+                <h1 className="font-serif text-4xl font-medium tracking-[-0.02em] text-ink">
+                    Create account
+                </h1>
+                <p className="text-sm text-ink-secondary mt-1.5">
+                    Save delivery addresses, track orders, and store cake reminders.
+                </p>
+            </div>
 
-                <label htmlFor="signup-username" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Username</label>
-                <input
-                    id="signup-username"
-                    type="text"
-                    placeholder="Choose a unique username"
-                    value={signUpUsername}
-                    onChange={(e) => setSignUpUsername(e.target.value)}
-                    required
-                    disabled={loading}
-                    autoComplete="username"
-                />
-                {errors.username && <div className="field-error">{errors.username}</div>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label htmlFor="signup-username" className="block text-sm font-medium text-ink mb-1">
+                        Username
+                    </label>
+                    <input
+                        id="signup-username"
+                        type="text"
+                        spellCheck={false}
+                        placeholder="Choose a username"
+                        value={signUpUsername}
+                        onChange={(e) => setSignUpUsername(e.target.value)}
+                        required
+                        disabled={loading}
+                        autoComplete="username"
+                        className={inputClass}
+                    />
+                    {errors.username && <p className="text-xs text-[#9A2C20] mt-1">{errors.username}</p>}
+                </div>
 
-                <label htmlFor="signup-firstname" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">First Name</label>
-                <input
-                    id="signup-firstname"
-                    type="text"
-                    placeholder="Enter your first name"
-                    value={signUpFirstName}
-                    onChange={(e) => setSignUpFirstName(e.target.value)}
-                    required
-                    disabled={loading}
-                    autoComplete="given-name"
-                />
-                {errors.firstName && <div className="field-error">{errors.firstName}</div>}
+                <div>
+                    <label htmlFor="signup-firstname" className="block text-sm font-medium text-ink mb-1">
+                        First name
+                    </label>
+                    <input
+                        id="signup-firstname"
+                        type="text"
+                        placeholder="Your first name"
+                        value={signUpFirstName}
+                        onChange={(e) => setSignUpFirstName(e.target.value)}
+                        required
+                        disabled={loading}
+                        autoComplete="given-name"
+                        className={inputClass}
+                    />
+                    {errors.firstName && <p className="text-xs text-[#9A2C20] mt-1">{errors.firstName}</p>}
+                </div>
+            </div>
 
-                <label htmlFor="signup-phone" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Phone Number</label>
-                <div className="phone-input-group">
+            <div>
+                <label htmlFor="signup-phone" className="block text-sm font-medium text-ink mb-1">
+                    Phone number
+                </label>
+                <div className="flex gap-2">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
                                 aria-label="Select country code"
-                                className="flex items-center justify-between min-w-[90px] border-0 border-b-2 border-neutral-200 hover:border-sai-pink bg-transparent px-2 py-4 text-[15px] text-sai-charcoal mt-2"
+                                className="h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink inline-flex items-center gap-1.5 shrink-0 hover:bg-subtle transition-colors tabular-nums"
                             >
                                 <span>{countryCode === '+60' ? 'MY +60' : 'IN +91'}</span>
-                                <ChevronDown className="w-3 h-3 ml-2" aria-hidden="true" />
+                                <ChevronDown className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                            <DropdownMenuItem onSelect={() => setCountryCode('+60')} className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink-dark cursor-pointer">
+                        <DropdownMenuContent className="bg-surface border border-hairline rounded-xl p-1">
+                            <DropdownMenuItem onSelect={() => setCountryCode('+60')} className="cursor-pointer rounded-lg text-sm">
                                 MY +60 (Malaysia)
                             </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setCountryCode('+91')} className="hover:bg-sai-pink/5 focus:bg-sai-pink/10 focus:text-sai-pink-dark cursor-pointer">
+                            <DropdownMenuItem onSelect={() => setCountryCode('+91')} className="cursor-pointer rounded-lg text-sm">
                                 IN +91 (India)
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -181,32 +203,43 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                     <input
                         id="signup-phone"
                         type="tel"
+                        inputMode="numeric"
                         placeholder="123456789"
                         value={signUpPhone}
                         onChange={(e) => setSignUpPhone(e.target.value.replace(/\D/g, ''))}
                         required
                         disabled={loading}
                         autoComplete="tel-national"
-                        className="phone-input"
+                        className={inputClass}
                     />
                 </div>
-                {errors.phone && <div className="field-error">{errors.phone}</div>}
+                {errors.phone && <p className="text-xs text-[#9A2C20] mt-1">{errors.phone}</p>}
+            </div>
 
-                <label htmlFor="signup-email" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Email</label>
+            <div>
+                <label htmlFor="signup-email" className="block text-sm font-medium text-ink mb-1">
+                    Email
+                </label>
                 <input
                     id="signup-email"
                     type="email"
-                    placeholder="Enter your email address"
+                    spellCheck={false}
+                    placeholder="you@example.com"
                     value={signUpEmail}
                     onChange={(e) => setSignUpEmail(e.target.value)}
                     required
                     disabled={loading}
                     autoComplete="email"
+                    className={inputClass}
                 />
-                {errors.email && <div className="field-error">{errors.email}</div>}
+                {errors.email && <p className="text-xs text-[#9A2C20] mt-1">{errors.email}</p>}
+            </div>
 
-                <label htmlFor="signup-password" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Password</label>
-                <div className="password-input-group">
+            <div>
+                <label htmlFor="signup-password" className="block text-sm font-medium text-ink mb-1">
+                    Password
+                </label>
+                <div className="relative">
                     <input
                         id="signup-password"
                         type={showSignUpPassword ? 'text' : 'password'}
@@ -217,140 +250,154 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                         minLength={8}
                         disabled={loading}
                         autoComplete="new-password"
+                        className={`${inputClass} pr-11`}
                     />
                     <button
                         type="button"
-                        className="password-toggle"
                         aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
                         onClick={() => setShowSignUpPassword(!showSignUpPassword)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
                     >
-                        {showSignUpPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                        {showSignUpPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
                     </button>
-                    {signUpPassword && (
-                        <div className="password-status-icon">
-                            <div className={`status-circle ${passwordStrength.level === 'weak' ? 'status-weak' : passwordStrength.level === 'medium' ? 'status-medium' : 'status-strong'}`}>
-                                {passwordStrength.level === 'weak' ? <X className="w-4 h-4 text-white" aria-hidden="true" /> : <Check className="w-4 h-4 text-white" aria-hidden="true" />}
-                            </div>
-                        </div>
-                    )}
                 </div>
-                {errors.password && <div className="field-error">{errors.password}</div>}
-
                 {signUpPassword && (
-                    <div className="password-strength-enhanced">
-                        <div className="strength-bars">
+                    <div className="flex items-center gap-2 mt-2">
+                        <div className="flex-1 grid grid-cols-4 gap-1 h-1.5">
                             {[1, 2, 3, 4].map((bar) => (
-                                <div
+                                <span
                                     key={bar}
-                                    className={`strength-bar ${bar <= passwordStrength.bars ? 'active' : ''}`}
-                                    style={{ backgroundColor: bar <= passwordStrength.bars ? passwordStrength.color : '#e5e7eb' }}
+                                    className="rounded-full transition-colors"
+                                    style={{
+                                        backgroundColor:
+                                            bar <= passwordStrength.bars ? passwordStrength.color : '#EAE4DE',
+                                    }}
                                 />
                             ))}
                         </div>
-                        <span className="strength-label-enhanced" style={{ color: passwordStrength.color }}>
+                        <span className="text-xs font-medium min-w-[44px] text-right" style={{ color: passwordStrength.color }}>
                             {passwordStrength.label}
                         </span>
                     </div>
                 )}
+                {errors.password && <p className="text-xs text-[#9A2C20] mt-1">{errors.password}</p>}
+            </div>
 
-                <label htmlFor="signup-confirm-password" className="text-sm font-semibold text-gray-700 mt-4 mb-1 block">Confirm Password</label>
-                <div className="password-input-group">
+            <div>
+                <label htmlFor="signup-confirm-password" className="block text-sm font-medium text-ink mb-1">
+                    Confirm password
+                </label>
+                <div className="relative">
                     <input
                         id="signup-confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}
-                        placeholder="Confirm your password"
+                        placeholder="Re-enter your password"
                         value={signUpConfirmPassword}
                         onChange={(e) => setSignUpConfirmPassword(e.target.value)}
                         required
                         disabled={loading}
                         autoComplete="new-password"
+                        className={`${inputClass} pr-11`}
                     />
                     <button
                         type="button"
-                        className="password-toggle"
                         aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
                     >
-                        {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
                     </button>
                 </div>
-                {errors.confirmPassword && <div className="field-error">{errors.confirmPassword}</div>}
+                {errors.confirmPassword && <p className="text-xs text-[#9A2C20] mt-1">{errors.confirmPassword}</p>}
+            </div>
 
-                <div className="flex justify-center w-full my-4">
-                    <TurnstileWidget
-                        onVerify={(token) => {
-                            setTurnstileToken(token);
-                            if (errors.general?.includes('timeout-or-duplicate')) {
-                                const newErrors = { ...errors };
-                                delete newErrors.general;
-                                setErrors(newErrors);
-                            }
-                        }}
-                        retry="auto"
-                        theme="light"
-                    />
+            <div className="w-full min-h-[70px] py-1 flex items-center justify-center overflow-hidden">
+                <TurnstileWidget
+                    onVerify={(token) => {
+                        setTurnstileToken(token);
+                        if (errors.general?.includes('timeout-or-duplicate')) {
+                            const nextErrors = { ...errors };
+                            delete nextErrors.general;
+                            setErrors(nextErrors);
+                        }
+                    }}
+                    retry="auto"
+                    theme="light"
+                />
+            </div>
+
+            {errors.general && (
+                <div className="p-3 bg-[#FDF1F0] border border-[#F0CBC6] rounded-[10px] text-sm text-[#9A2C20]" role="alert">
+                    {errors.general}
                 </div>
+            )}
 
-                {errors.general && <div className="error-message" role="alert">{errors.general}</div>}
+            <button
+                type="submit"
+                disabled={loading || !turnstileToken}
+                className="w-full min-h-[46px] rounded-[10px] bg-ink text-canvas text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
+            >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                {loading ? 'Creating account…' : 'Create account'}
+            </button>
 
-                <button type="submit" disabled={loading || !turnstileToken}>
-                    {loading ? 'Creating...' : 'Create Account'}
+            <div className="relative py-1">
+                <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-hairline" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                    <span className="px-3 bg-canvas text-ink-muted font-medium">Or continue with</span>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+                <button
+                    type="button"
+                    aria-label="Sign up with Google"
+                    onClick={async () => {
+                        try {
+                            await signInWithOAuth('google');
+                        } catch {
+                            setErrors({ general: 'Failed to initialize Google login.' });
+                        }
+                    }}
+                    className="min-h-[44px] rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors inline-flex items-center justify-center gap-2"
+                >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                    </svg>
+                    Google
                 </button>
+                <button
+                    type="button"
+                    aria-label="Sign up with Facebook"
+                    onClick={async () => {
+                        try {
+                            await signInWithOAuth('facebook');
+                        } catch {
+                            setErrors({ general: 'Failed to initialize Facebook login.' });
+                        }
+                    }}
+                    className="min-h-[44px] rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors inline-flex items-center justify-center gap-2"
+                >
+                    <IconBrandFacebookFilled className="w-4 h-4 text-[#1877F2]" aria-hidden="true" />
+                    Facebook
+                </button>
+            </div>
 
-                <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200" />
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                        <span className="px-4 bg-white text-gray-500 font-medium">Or</span>
-                    </div>
-                </div>
-
-                <div className="flex flex-row justify-center sm:justify-start gap-4 mb-6 w-full">
-                    <button
-                        type="button"
-                        className="social-btn"
-                        aria-label="Sign up with Facebook"
-                        onClick={async () => {
-                            try {
-                                await signInWithOAuth('facebook');
-                            } catch {
-                                setErrors({ general: 'Failed to initialize Facebook login.' });
-                            }
-                        }}
-                    >
-                        <IconBrandFacebookFilled className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2 text-[#1877F2]" aria-hidden="true" />
-                        <span className="hidden sm:inline">Facebook</span>
-                    </button>
-                    <button
-                        type="button"
-                        className="social-btn"
-                        aria-label="Sign up with Google"
-                        onClick={async () => {
-                            try {
-                                await signInWithOAuth('google');
-                            } catch {
-                                setErrors({ general: 'Failed to initialize Google login.' });
-                            }
-                        }}
-                    >
-                        <svg className="w-7 h-7 sm:w-5 sm:h-5 sm:mr-2" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-                        </svg>
-                        <span className="hidden sm:inline">Google</span>
-                    </button>
-                </div>
-
-                <div className="auth-bottom-link">
-                    <span>Already have an account? </span>
-                    <button type="button" onClick={() => { setIsSignUp(false); setErrors({}); }}>
-                        Log in
-                    </button>
-                </div>
-            </form>
-        </div>
+            <p className="text-center text-sm text-ink-secondary pt-1">
+                Already have an account?{' '}
+                <button
+                    type="button"
+                    onClick={() => { setIsSignUp(false); setErrors({}); }}
+                    className="text-rose font-medium hover:underline"
+                >
+                    Sign in
+                </button>
+            </p>
+        </form>
     );
 }

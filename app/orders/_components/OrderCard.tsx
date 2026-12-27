@@ -20,20 +20,20 @@ export default function OrderCard({ order }: OrderCardProps) {
     const [expanded, setExpanded] = useState(false);
 
     return (
-        <div className="border border-neutral-200 rounded-2xl p-4 md:p-6 mb-4 hover:border-pink-200 transition-colors bg-white">
+        <div className="border border-hairline rounded-2xl p-4 md:p-6 mb-4 hover:border-border-strong transition-colors bg-surface">
             <div className="flex items-start justify-between mb-4">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <span className="font-serif font-bold text-sai-charcoal">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="font-mono text-sm font-medium text-ink">
                             Order #{order.id.slice(0, 8).toUpperCase()}
                         </span>
                         <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border ${getOrderStatusBadgeClass(order.status)}`}
+                            className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getOrderStatusBadgeClass(order.status)}`}
                         >
                             {getOrderStatusLabel(order.status)}
                         </span>
                     </div>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-ink-muted tabular-nums">
                         {new Date(order.created_at).toLocaleDateString(undefined, {
                             year: 'numeric',
                             month: 'long',
@@ -41,22 +41,22 @@ export default function OrderCard({ order }: OrderCardProps) {
                         })}
                     </p>
                 </div>
-                <div className="text-right">
-                    <p className="font-bold text-sai-pink-dark">RM {Number(order.total_amount).toFixed(2)}</p>
-                    <p className="text-xs text-neutral-500">
+                <div className="text-right tabular-nums">
+                    <p className="font-semibold text-ink">RM {Number(order.total_amount).toFixed(2)}</p>
+                    <p className="text-xs text-ink-muted">
                         {order.items_count ?? order.order_items?.length ?? 1} item(s)
                     </p>
                 </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-4 border-t border-neutral-100">
+            <div className="flex items-center gap-3 pt-4 border-t border-hairline">
                 <button
                     type="button"
                     onClick={() => setExpanded((prev) => !prev)}
-                    className="flex-1 min-h-[40px] py-2 text-xs font-semibold text-sai-charcoal bg-neutral-50 rounded-lg hover:bg-neutral-100 transition-colors flex items-center justify-center gap-1"
+                    className="flex-1 min-h-[40px] py-2 text-xs font-medium text-ink bg-canvas border border-hairline rounded-[10px] hover:bg-subtle transition-colors flex items-center justify-center gap-1"
                 >
                     {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
-                    {expanded ? 'Hide Details' : 'View Details'}
+                    {expanded ? 'Hide details' : 'View details'}
                 </button>
             </div>
 

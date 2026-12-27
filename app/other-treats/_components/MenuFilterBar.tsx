@@ -29,84 +29,73 @@ export default function MenuFilterBar({
     paginatedCount,
     totalCount,
     isFilterModalOpen,
-    setIsFilterModalOpen
+    setIsFilterModalOpen,
 }: MenuFilterBarProps) {
     return (
         <>
-            {/* Desktop: Search & Filters Toolbar */}
-            <section className="hidden md:block px-6 py-6">
-                <div className="max-w-6xl mx-auto">
-                    <div className="mb-6 max-w-md mx-auto">
+            <section className="hidden md:block max-w-7xl mx-auto px-6 lg:px-8 pb-6">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-hairline">
+                    <CategoryTabs
+                        categories={categories}
+                        activeCategory={activeCategory}
+                        onCategoryChange={setActiveCategory}
+                    />
+
+                    <div className="flex items-center gap-3 shrink-0">
                         <SharedSearchBar
                             searchQuery={searchQuery}
                             setSearchQuery={setSearchQuery}
-                            placeholder="Search products..."
+                            placeholder="Search treats…"
+                            className="w-64"
                         />
-                    </div>
-
-                    {/* Category Filters - Centered */}
-                    <div className="flex justify-center mb-4">
-                        <CategoryTabs
-                            categories={categories}
-                            activeCategory={activeCategory}
-                            onCategoryChange={setActiveCategory}
-                        />
-                    </div>
-
-                    {/* Results Bar: Count + Sort */}
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-sm text-gray-600">
-                            Showing <span className="font-semibold">{paginatedCount}</span> of <span className="font-semibold">{totalCount}</span> products
-                        </p>
                         <SharedFilterDropdown
                             options={[
-                                { label: 'Newest First', value: 'newest' },
-                                { label: 'Price: Low to High', value: 'price-low' },
-                                { label: 'Price: High to Low', value: 'price-high' },
-                                { label: 'Name: A-Z', value: 'name' }
+                                { label: 'Newest first', value: 'newest' },
+                                { label: 'Price: low to high', value: 'price-low' },
+                                { label: 'Price: high to low', value: 'price-high' },
+                                { label: 'Name: A to Z', value: 'name' },
                             ]}
                             activeValue={sortBy}
                             onFilterChange={(val) => setSortBy(val as 'newest' | 'price-low' | 'price-high' | 'name')}
                             triggerLabel={
-                                sortBy === 'newest' ? 'Newest First' :
-                                    sortBy === 'price-low' ? 'Price: Low to High' :
-                                        sortBy === 'price-high' ? 'Price: High to Low' :
-                                            'Name: A-Z'
+                                sortBy === 'newest'
+                                    ? 'Newest first'
+                                    : sortBy === 'price-low'
+                                      ? 'Price: low to high'
+                                      : sortBy === 'price-high'
+                                        ? 'Price: high to low'
+                                        : 'Name: A to Z'
                             }
                             triggerIcon={null}
                         />
                     </div>
                 </div>
+
+                <p className="text-xs font-medium text-ink-muted mt-4 tabular-nums">
+                    Showing {paginatedCount} of {totalCount} items
+                </p>
             </section>
 
-            {/* Mobile: Search Bar + Filter Button */}
-            <section className="md:hidden px-6 pt-6 pb-4">
+            <section className="md:hidden px-5 pt-2 pb-4 space-y-3">
                 <div className="flex gap-2">
-                    {/* Search Bar */}
-                    <div className="relative flex-1">
-                        <SharedSearchBar
-                            searchQuery={searchQuery}
-                            setSearchQuery={setSearchQuery}
-                            placeholder="Search products..."
-                        />
-                    </div>
-
-                    {/* Filter Button */}
+                    <SharedSearchBar
+                        searchQuery={searchQuery}
+                        setSearchQuery={setSearchQuery}
+                        placeholder="Search treats…"
+                    />
                     <button
+                        type="button"
                         onClick={() => setIsFilterModalOpen(true)}
-                        className="relative w-12 h-12 rounded-xl bg-sai-pink text-white flex items-center justify-center hover:bg-sai-pink/90 transition-colors"
+                        aria-label="Open sort options"
+                        className="relative w-11 h-11 shrink-0 rounded-[10px] bg-surface border border-border-strong text-ink flex items-center justify-center hover:border-ink/40 transition-colors"
                     >
-                        <SlidersHorizontal className="w-5 h-5" />
-                        {/* Active filter indicator */}
+                        <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                         {sortBy !== 'newest' && (
-                            <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-sai-white" />
+                            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose rounded-full ring-2 ring-canvas" />
                         )}
                     </button>
                 </div>
-            </section>
 
-            {/* Mobile: Category Tabs */}
-            <section className="md:hidden px-6 pb-6">
                 <CategoryTabs
                     categories={categories}
                     activeCategory={activeCategory}
@@ -114,7 +103,6 @@ export default function MenuFilterBar({
                 />
             </section>
 
-            {/* Filter Modal */}
             <FilterModal
                 isOpen={isFilterModalOpen}
                 onClose={() => setIsFilterModalOpen(false)}

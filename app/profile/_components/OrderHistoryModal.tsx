@@ -114,41 +114,46 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 h-screen w-screen bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+                        className="fixed inset-0 h-screen w-screen bg-espresso/55 backdrop-blur-[2px] z-[60] flex items-center justify-center p-4"
                     >
                         <motion.div
                             initial={{ scale: 0.98, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.98, opacity: 0 }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-gray-50 w-full max-w-5xl h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-100"
+                            className="bg-canvas w-full max-w-5xl h-[85vh] rounded-[20px] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] flex flex-col overflow-hidden border border-hairline overscroll-contain"
                         >
-                            <div className="bg-white px-8 py-6 flex items-center justify-between border-b border-gray-100">
+                            <div className="bg-surface px-7 py-5 flex items-center justify-between border-b border-hairline">
                                 <div>
-                                    <h2 className="text-2xl font-serif font-bold text-sai-charcoal">Order History</h2>
-                                    <p className="text-sm text-gray-500 mt-1">Track your past purchases</p>
+                                    <h2 className="text-3xl font-serif font-medium text-ink">Order history</h2>
+                                    <p className="text-sm text-ink-secondary mt-0.5">Track your past and active purchases</p>
                                 </div>
-                                <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors">
-                                    <X className="w-6 h-6" />
+                                <button
+                                    type="button"
+                                    aria-label="Close order history"
+                                    onClick={onClose}
+                                    className="w-10 h-10 hover:bg-subtle rounded-[10px] border border-hairline flex items-center justify-center text-ink-secondary hover:text-ink transition-colors"
+                                >
+                                    <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                                 </button>
                             </div>
 
-                            <div className="bg-white border-b border-gray-100 px-6 overflow-x-auto no-scrollbar">
-                                <div className="flex w-max min-w-full gap-8">
-                                    {TABS.map(tab => (
+                            <div className="bg-surface border-b border-hairline px-6 overflow-x-auto scrollbar-hide">
+                                <div className="flex w-max min-w-full gap-6">
+                                    {TABS.map((tab) => (
                                         <button
                                             key={tab.id}
+                                            type="button"
                                             onClick={() => setActiveTab(tab.id)}
-                                            className={`
-                                                relative py-4 text-sm font-medium transition-colors whitespace-nowrap
-                                                ${activeTab === tab.id ? 'text-sai-pink' : 'text-gray-500 hover:text-gray-700'}
-                                            `}
+                                            className={`relative py-3.5 text-sm font-medium transition-colors whitespace-nowrap ${
+                                                activeTab === tab.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                                            }`}
                                         >
                                             {tab.label}
                                             {activeTab === tab.id && (
                                                 <motion.div
                                                     layoutId="activeTab"
-                                                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-sai-pink rounded-full"
+                                                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-rose rounded-full"
                                                 />
                                             )}
                                         </button>
@@ -346,15 +351,13 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
     };
 
     return (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow duration-200">
-            {/* Header: Shop/Status */}
-            <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between text-sm bg-white">
+        <div className="bg-surface rounded-2xl border border-hairline overflow-hidden hover:border-border-strong transition-colors">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between text-sm bg-surface">
                 <div className="flex items-center gap-3">
-                    <span className="font-semibold text-sai-charcoal">Order #{order.id.slice(0, 8).toUpperCase()}</span>
-                    <span className="text-gray-400 text-xs">•</span>
-                    <span className="text-gray-500 text-xs">{new Date(order.created_at).toLocaleDateString()}</span>
+                    <span className="font-mono text-xs font-medium text-ink">Order #{order.id.slice(0, 8).toUpperCase()}</span>
+                    <span className="text-ink-muted text-xs tabular-nums">{new Date(order.created_at).toLocaleDateString()}</span>
                 </div>
-                <div className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusConfig.color} uppercase tracking-wide`}>
+                <div className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${statusConfig.color}`}>
                     {statusConfig.text}
                 </div>
             </div>

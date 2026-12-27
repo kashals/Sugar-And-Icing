@@ -179,7 +179,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                                 required
                                                 autoComplete="current-password"
-                                                className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark outline-none transition-all pr-12"
+                                                className="w-full min-h-[44px] px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none transition-colors pr-12"
                                                 placeholder="Enter current password"
                                             />
                                             <button
@@ -205,7 +205,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                                                 onChange={(e) => setNewPassword(e.target.value)}
                                                 required
                                                 autoComplete="new-password"
-                                                className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark outline-none transition-all pr-12"
+                                                className="w-full min-h-[44px] px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none transition-colors pr-12"
                                                 placeholder="Enter new password"
                                             />
                                             <button
@@ -232,7 +232,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                                 required
                                                 autoComplete="new-password"
-                                                className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark outline-none transition-all pr-12"
+                                                className="w-full min-h-[44px] px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose outline-none transition-colors pr-12"
                                                 placeholder="Confirm new password"
                                             />
                                             <button

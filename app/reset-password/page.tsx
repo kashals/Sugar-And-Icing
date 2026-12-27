@@ -85,22 +85,22 @@ export default function ResetPasswordPage() {
 
     if (checkingSession) {
         return (
-            <div className="min-h-screen flex items-center justify-center px-4 bg-sai-white">
-                <Loader2 className="w-8 h-8 animate-spin text-sai-pink" aria-label="Verifying reset link" />
+            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
+                <Loader2 className="w-7 h-7 animate-spin text-rose" aria-label="Verifying reset link" />
             </div>
         );
     }
 
     if (success) {
         return (
-            <div className="min-h-screen flex items-center justify-center px-4 bg-sai-white">
-                <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8 border border-neutral-200 text-center">
-                    <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Check className="w-8 h-8 text-emerald-700" aria-hidden="true" />
+            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
+                <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline text-center space-y-3">
+                    <div className="w-12 h-12 bg-[#EDF7F1] rounded-xl flex items-center justify-center mx-auto">
+                        <Check className="w-6 h-6 text-[#15633B]" strokeWidth={1.8} aria-hidden="true" />
                     </div>
-                    <h1 className="text-2xl font-bold text-sai-charcoal mb-2">Password Reset</h1>
-                    <p className="text-neutral-600 mb-2">Your password has been updated.</p>
-                    <p className="text-sm text-neutral-500">Redirecting to sign in...</p>
+                    <h1 className="text-3xl font-serif font-medium text-ink">Password updated</h1>
+                    <p className="text-sm text-ink-secondary">Your password has been reset.</p>
+                    <p className="text-xs text-ink-muted">Redirecting to sign in…</p>
                 </div>
             </div>
         );
@@ -108,18 +108,18 @@ export default function ResetPasswordPage() {
 
     if (!sessionReady) {
         return (
-            <div className="min-h-screen flex items-center justify-center px-4 bg-sai-white">
-                <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8 border border-neutral-200 text-center">
-                    <AlertCircle className="w-12 h-12 text-amber-600 mx-auto mb-4" aria-hidden="true" />
-                    <h1 className="text-2xl font-bold text-sai-charcoal mb-2">Invalid or Expired Link</h1>
-                    <p className="text-neutral-600 mb-6">
+            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
+                <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline text-center space-y-4">
+                    <AlertCircle className="w-10 h-10 text-[#8F5109] mx-auto" strokeWidth={1.6} aria-hidden="true" />
+                    <h1 className="text-3xl font-serif font-medium text-ink">Link expired</h1>
+                    <p className="text-sm text-ink-secondary leading-relaxed">
                         This password reset link has expired or was already used.
                     </p>
                     <Link
                         href="/forgot-password"
-                        className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 bg-sai-charcoal text-white rounded-xl font-medium hover:bg-black transition-colors"
+                        className="inline-flex items-center justify-center min-h-[44px] px-6 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors"
                     >
-                        Request New Link
+                        Request new link
                     </Link>
                 </div>
             </div>
@@ -127,22 +127,22 @@ export default function ResetPasswordPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-sai-white">
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8 border border-neutral-200">
-                <div className="flex items-center gap-3 mb-6">
-                    <div className="w-12 h-12 bg-sai-pink-light rounded-full flex items-center justify-center">
-                        <Lock className="w-6 h-6 text-sai-pink-dark" aria-hidden="true" />
+        <div className="min-h-[80vh] flex items-center justify-center px-5 py-16 bg-canvas">
+            <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline">
+                <div className="flex items-center gap-3.5 mb-6">
+                    <div className="w-11 h-11 bg-blush rounded-xl flex items-center justify-center shrink-0">
+                        <Lock className="w-5 h-5 text-rose" strokeWidth={1.6} aria-hidden="true" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-sai-charcoal">Set New Password</h1>
-                        <p className="text-neutral-600 text-sm">Minimum 8 characters with a letter and number.</p>
+                        <h1 className="text-3xl font-serif font-medium text-ink">Set new password</h1>
+                        <p className="text-ink-secondary text-sm">Minimum 8 characters with a letter and number.</p>
                     </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label htmlFor="reset-password" className="block text-sm font-medium text-neutral-700 mb-1">
-                            New Password
+                        <label htmlFor="reset-password" className="block text-sm font-medium text-ink mb-1.5">
+                            New password
                         </label>
                         <div className="relative">
                             <input
@@ -153,22 +153,22 @@ export default function ResetPasswordPage() {
                                 required
                                 autoComplete="new-password"
                                 placeholder="Enter new password"
-                                className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark outline-none transition-all pr-12"
+                                className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
                             />
                             <button
                                 type="button"
                                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-800"
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink"
                             >
-                                {showPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
+                                {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
                             </button>
                         </div>
                     </div>
 
                     <div>
-                        <label htmlFor="reset-confirm" className="block text-sm font-medium text-neutral-700 mb-1">
-                            Confirm Password
+                        <label htmlFor="reset-confirm" className="block text-sm font-medium text-ink mb-1.5">
+                            Confirm password
                         </label>
                         <div className="relative">
                             <input
@@ -178,38 +178,38 @@ export default function ResetPasswordPage() {
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 required
                                 autoComplete="new-password"
-                                placeholder="Confirm new password"
-                                className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark outline-none transition-all pr-12"
+                                placeholder="Re-enter new password"
+                                className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
                             />
                             <button
                                 type="button"
                                 aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-800"
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink"
                             >
-                                {showConfirmPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
+                                {showConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
                             </button>
                         </div>
                     </div>
 
                     {error && (
-                        <div className="p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
-                            <p className="text-sm text-red-700">{error}</p>
+                        <div className="p-3 bg-[#FDF1F0] border border-[#F0CBC6] rounded-[10px]" role="alert">
+                            <p className="text-sm text-[#9A2C20]">{error}</p>
                         </div>
                     )}
 
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full min-h-[44px] px-4 py-3 bg-sai-charcoal text-white rounded-xl font-medium hover:bg-black transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="w-full min-h-[46px] px-4 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {loading ? (
                             <>
-                                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-                                Updating...
+                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                Updating…
                             </>
                         ) : (
-                            'Update Password'
+                            'Update password'
                         )}
                     </button>
                 </form>

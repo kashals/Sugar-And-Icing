@@ -1,11 +1,11 @@
-import { ChevronDown, Filter } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import React from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 
 export interface FilterOption {
     label: string;
@@ -16,49 +16,59 @@ interface SharedFilterDropdownProps {
     options: FilterOption[];
     activeValue: string;
     onFilterChange: (value: string) => void;
-    align?: "start" | "center" | "end";
+    align?: 'start' | 'center' | 'end';
     triggerLabel?: string;
     triggerIcon?: React.ReactNode;
+    iconOnly?: boolean;
 }
 
 export default function SharedFilterDropdown({
     options,
     activeValue,
     onFilterChange,
-    align = "end",
+    align = 'end',
     triggerLabel,
-    triggerIcon
+    triggerIcon,
+    iconOnly = false,
 }: SharedFilterDropdownProps) {
-    const activeOption = options.find(o => o.value === activeValue);
-    const displayLabel = triggerLabel || activeOption?.label || "Filter";
-    const icon = triggerIcon !== undefined ? triggerIcon : <Filter className="w-4 h-4 text-gray-500" />;
+    const activeOption = options.find((o) => o.value === activeValue);
+    const displayLabel = triggerLabel || activeOption?.label || 'Filter';
+    const showLabel = !iconOnly;
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                {triggerLabel || (triggerIcon && !triggerLabel === false) ? (
-                    <button className="flex items-center justify-between gap-3 px-4 py-2 bg-white border border-gray-200 rounded-xl hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-sai-pink/20 transition-all font-medium text-sm text-sai-charcoal h-[42px] whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                {showLabel ? (
+                    <button
+                        type="button"
+                        className="inline-flex items-center justify-between gap-2.5 px-3.5 bg-surface border border-border-strong rounded-[10px] hover:border-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors font-medium text-sm text-ink h-11 whitespace-nowrap"
+                    >
+                        <span className="inline-flex items-center gap-2">
                             {triggerIcon}
                             <span>{displayLabel}</span>
-                        </div>
-                        <ChevronDown className="w-4 h-4 text-gray-400 group-data-[state=open]:rotate-180 transition-transform" />
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.6} aria-hidden="true" />
                     </button>
                 ) : (
-                    <button className="flex items-center justify-center p-2 bg-white border border-gray-200 rounded-xl hover:border-sai-pink/50 focus:outline-none focus:ring-2 focus:ring-sai-pink/20 transition-all min-w-[42px] h-[42px]">
-                        {icon}
+                    <button
+                        type="button"
+                        aria-label={displayLabel}
+                        className="inline-flex items-center justify-center p-2 bg-surface border border-border-strong rounded-[10px] hover:border-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors min-w-[44px] h-11"
+                    >
+                        <SlidersHorizontal className="w-4 h-4 text-ink-secondary" strokeWidth={1.6} aria-hidden="true" />
                     </button>
                 )}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align={align} className="w-48 bg-white border border-gray-100 rounded-xl shadow-lg p-1 z-50">
+            <DropdownMenuContent align={align} className="w-52 bg-surface border border-hairline rounded-xl shadow-[0_8px_24px_-12px_rgba(35,26,27,0.16)] p-1 z-50">
                 {options.map((option) => (
                     <DropdownMenuItem
                         key={option.value}
                         onClick={() => onFilterChange(option.value)}
-                        className={`cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors ${activeValue === option.value
-                            ? 'bg-pink-50 text-sai-pink font-medium'
-                            : 'text-gray-700 hover:bg-gray-50 hover:text-sai-pink'
-                            }`}
+                        className={`cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors ${
+                            activeValue === option.value
+                                ? 'bg-blush text-rose font-medium'
+                                : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                        }`}
                     >
                         {option.label}
                     </DropdownMenuItem>

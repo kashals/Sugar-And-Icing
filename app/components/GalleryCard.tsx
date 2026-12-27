@@ -11,12 +11,12 @@ interface Props {
 export default function GalleryCard({ name, description, image_url, onRequestQuote }: Props) {
     const footerContent = (
         <button
+            type="button"
             onClick={onRequestQuote}
-            className="w-full px-6 py-2 rounded-full text-white font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
-            style={{ backgroundColor: 'var(--color-sai-pink)' }}
-            aria-label={`View details for ${name}`}
+            className="w-full min-h-[40px] px-4 py-2 rounded-[10px] bg-ink text-canvas text-sm font-medium hover:bg-rose transition-colors flex items-center justify-center after:absolute after:inset-0 after:content-['']"
+            aria-label={`Request quote for ${name}`}
         >
-            View Details
+            View and quote
         </button>
     );
 
@@ -25,6 +25,7 @@ export default function GalleryCard({ name, description, image_url, onRequestQuo
             name={name}
             description={description}
             image_url={image_url}
+            onClick={onRequestQuote}
             footerContent={footerContent}
             displayMode="grid"
         />

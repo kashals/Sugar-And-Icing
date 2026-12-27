@@ -35,25 +35,25 @@ export default function BaseCard({
         }
     };
 
-    const interactiveProps = onClick
-        ? {
-              onClick,
-              onKeyDown: handleKeyDown,
-              role: 'button' as const,
-              tabIndex: 0,
-          }
-        : {};
+    const interactiveProps =
+        onClick && !footerContent
+            ? {
+                  onClick,
+                  onKeyDown: handleKeyDown,
+                  role: 'button' as const,
+                  tabIndex: 0,
+              }
+            : {};
 
     if (displayMode === 'list') {
         return (
             <article
                 {...interactiveProps}
-                className={`flex gap-4 bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow border-l-4 ${
-                    onClick ? 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sai-pink-dark' : ''
-                } h-[140px] ${className}`}
-                style={{ borderLeftColor: 'var(--color-sai-pink)' }}
+                className={`group relative flex gap-3.5 bg-surface border border-hairline rounded-2xl p-3 overflow-hidden transition-colors ${
+                    onClick ? 'hover:border-border-strong cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose' : ''
+                } min-h-[124px] ${className}`}
             >
-                <div className="w-24 flex-shrink-0 bg-sai-white flex items-center justify-center relative">
+                <div className="w-24 h-24 self-center flex-shrink-0 bg-subtle rounded-[10px] overflow-hidden flex items-center justify-center relative">
                     {cleanImageUrl ? (
                         <Image
                             src={cleanImageUrl}
@@ -63,39 +63,41 @@ export default function BaseCard({
                             className="object-cover"
                         />
                     ) : (
-                        <span className="text-xs text-neutral-400">No image</span>
+                        <span className="text-[11px] text-ink-muted">No image</span>
                     )}
                 </div>
 
-                <div className="flex-1 py-3 pr-3 flex flex-col justify-between min-w-0">
+                <div className="flex-1 py-0.5 flex flex-col justify-between min-w-0">
                     <div>
                         {category && (
-                            <div className="text-xs font-bold uppercase tracking-wider mb-1 text-sai-pink-dark">
+                            <p className="text-[12px] font-medium text-ink-muted mb-0.5 truncate">
                                 {category}
-                            </div>
+                            </p>
                         )}
 
-                        <h3 className="text-base font-bold mb-1 text-sai-pink-dark font-serif truncate">
+                        <h3 className="text-[18px] leading-snug font-medium text-ink font-serif truncate">
                             {name}
                         </h3>
 
-                        <p className="text-xs text-neutral-600 line-clamp-1 mb-2">
-                            {description || <span className="text-neutral-400 italic">No description added</span>}
-                        </p>
+                        {description && (
+                            <p className="text-xs text-ink-secondary line-clamp-1 mt-0.5">
+                                {description}
+                            </p>
+                        )}
 
                         {tags && tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mb-2">
+                            <div className="flex flex-wrap gap-1 mt-2">
                                 {tags.slice(0, 1).map((tag) => (
                                     <AllergenBadge key={tag} tag={tag} />
                                 ))}
                                 {tags.length > 1 && (
-                                    <span className="text-xs text-neutral-500">+{tags.length - 1}</span>
+                                    <span className="text-[11px] text-ink-muted tabular-nums">+{tags.length - 1}</span>
                                 )}
                             </div>
                         )}
                     </div>
 
-                    {footerContent && <div className="mt-auto w-full">{footerContent}</div>}
+                    {footerContent && <div className="mt-2.5 w-full">{footerContent}</div>}
                 </div>
             </article>
         );
@@ -104,49 +106,44 @@ export default function BaseCard({
     return (
         <article
             {...interactiveProps}
-            className={`rounded-lg overflow-hidden bg-white flex flex-col shadow-sm hover:shadow-md transition-shadow h-full ${
-                onClick ? 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sai-pink-dark' : ''
+            className={`group relative rounded-2xl overflow-hidden bg-surface border border-hairline flex flex-col transition-[border-color,box-shadow] duration-200 h-full ${
+                onClick
+                    ? 'hover:border-border-strong hover:shadow-[0_8px_24px_-12px_rgba(35,26,27,0.12)] cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose'
+                    : ''
             } ${className}`}
-            style={{ borderTop: '4px solid var(--color-sai-pink)' }}
         >
-            <div className="h-48 flex items-center justify-center bg-sai-white flex-shrink-0 relative">
+            <div className="aspect-[4/3] w-full flex items-center justify-center bg-subtle flex-shrink-0 relative overflow-hidden">
                 {cleanImageUrl ? (
                     <Image
                         src={cleanImageUrl}
                         alt={name}
                         fill
                         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover"
+                        className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                     />
                 ) : (
-                    <span className="text-sm text-neutral-400">No image</span>
+                    <span className="text-sm text-ink-muted">No image</span>
                 )}
             </div>
 
-            <div className="p-6 flex flex-col flex-grow bg-sai-pink-light">
+            <div className="p-5 flex flex-col flex-grow">
                 {category && (
-                    <div className="text-xs font-bold uppercase tracking-wider mb-2 text-sai-pink-dark">
+                    <p className="text-xs font-medium text-ink-muted mb-1">
                         {category}
-                    </div>
+                    </p>
                 )}
 
-                <h3 className="text-xl font-bold mb-2 break-words text-sai-pink-dark font-serif">
+                <h3 className="text-[22px] leading-snug font-medium text-ink font-serif mb-1.5 break-words">
                     {name}
                 </h3>
 
-                <p
-                    className="text-sm mb-4 line-clamp-2 min-h-[3em] max-h-[3em]"
-                    style={{
-                        color: description ? 'var(--color-sai-text-gray)' : 'var(--color-sai-gray)',
-                    }}
-                    title={description || 'No description added'}
-                >
-                    {description || <span className="text-neutral-500 italic">No description added</span>}
+                <p className="text-sm leading-relaxed text-ink-secondary mb-4 line-clamp-2 min-h-[2.85em]">
+                    {description || 'Baked fresh to order in Brickfields.'}
                 </p>
 
                 {tags && tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mb-3">
-                        {tags.map((tag) => (
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                        {tags.slice(0, 3).map((tag) => (
                             <AllergenBadge key={tag} tag={tag} />
                         ))}
                     </div>
@@ -154,7 +151,11 @@ export default function BaseCard({
 
                 <div className="flex-grow" />
 
-                {footerContent && <div className="mt-auto w-full">{footerContent}</div>}
+                {footerContent && (
+                    <div className="pt-3 border-t border-hairline w-full">
+                        {footerContent}
+                    </div>
+                )}
             </div>
         </article>
     );

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Package, Plus, ArrowUpRight, ArrowDownRight, ClipboardList, AlertTriangle, Settings } from 'lucide-react';
+import { Package, Plus, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { formatCurrency } from '@/lib/utils';
@@ -19,14 +19,16 @@ function calcDelta(current: number, previous: number): number | null {
 
 function DeltaBadge({ delta, suffix }: { delta: number | null; suffix: string }) {
     if (delta === null) {
-        return <span className="text-xs font-medium text-neutral-500">No prior month data</span>;
+        return <span className="text-xs text-ink-muted">No prior month baseline</span>;
     }
     const positive = delta >= 0;
     return (
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 text-xs font-medium tabular-nums">
             <span
-                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full ${
-                    positive ? 'text-emerald-700 bg-emerald-50' : 'text-red-700 bg-red-50'
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border ${
+                    positive
+                        ? 'text-[#15633B] bg-[#EDF7F1] border-[#C5E5D2]'
+                        : 'text-[#9A2C20] bg-[#FDF1F0] border-[#F0CBC6]'
                 }`}
             >
                 {positive ? (
@@ -36,7 +38,7 @@ function DeltaBadge({ delta, suffix }: { delta: number | null; suffix: string })
                 )}
                 {Math.abs(delta).toFixed(0)}%
             </span>
-            <span className="text-neutral-500">{suffix}</span>
+            <span className="text-ink-muted">{suffix}</span>
         </div>
     );
 }
@@ -165,14 +167,14 @@ export default async function AdminDashboardPage() {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pb-5 border-b border-hairline">
                 <div>
-                    <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Dashboard Overview</h1>
-                    <p className="text-neutral-600 mt-1 text-sm">
+                    <h1 className="text-4xl font-serif font-medium text-ink tracking-[-0.02em]">Overview</h1>
+                    <p className="text-ink-secondary mt-1 text-sm">
                         Live sales, orders, inventory alerts, and store performance.
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <ExcelExportButton
                         data={allOrders.map((order) => ({
                             OrderID: order.id,
@@ -191,37 +193,45 @@ export default async function AdminDashboardPage() {
                     />
                     <Link
                         href="/admin/orders/new"
-                        className="inline-flex items-center justify-center gap-2 px-4 h-[42px] bg-sai-charcoal rounded-xl text-sm font-semibold text-white hover:bg-black transition-colors"
+                        className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors"
                     >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                        New Order
+                        <Plus className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                        New order
                     </Link>
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                    <p className="text-xs font-semibold text-neutral-500 mb-3">All-Time Sales</p>
-                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(totalSales)}</p>
-                    <p className="text-xs text-neutral-500">Across all paid and fulfilled orders</p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted mb-2.5">All-time sales</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                        {formatCurrency(totalSales)}
+                    </p>
+                    <p className="text-xs text-ink-muted">Paid and fulfilled orders</p>
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                    <p className="text-xs font-semibold text-neutral-500 mb-3">Total Orders</p>
-                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{allOrders.length}</p>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted mb-2.5">Total orders</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                        {allOrders.length}
+                    </p>
                     <DeltaBadge delta={calcDelta(currentMonthOrders, lastMonthOrders)} suffix="vs last month" />
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                    <p className="text-xs font-semibold text-neutral-500 mb-3">This Month Revenue</p>
-                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{formatCurrency(currentMonthRevenue)}</p>
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted mb-2.5">This month revenue</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                        {formatCurrency(currentMonthRevenue)}
+                    </p>
                     <DeltaBadge delta={calcDelta(currentMonthRevenue, lastMonthRevenue)} suffix="vs last month" />
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                    <p className="text-xs font-semibold text-neutral-500 mb-3">Total Customers</p>
-                    <p className="text-3xl font-serif font-bold text-sai-charcoal mb-2">{allCustomers.length}</p>
-                    <DeltaBadge delta={calcDelta(currentMonthCustomers, lastMonthCustomers)} suffix="new vs last month" />
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-muted mb-2.5">Total customers</p>
+                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                        {allCustomers.length}
+                    </p>
+                    <DeltaBadge delta={calcDelta(currentMonthCustomers, lastMonthCustomers)} suffix="vs last month" />
                 </div>
             </div>
 
@@ -233,31 +243,31 @@ export default async function AdminDashboardPage() {
                 lastMonthRevenue={lastMonthRevenue}
             />
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between p-6 border-b border-neutral-100">
-                    <h2 className="text-xl font-serif font-bold text-sai-charcoal">Top Selling Products</h2>
+            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
+                <div className="flex items-center justify-between p-5 border-b border-hairline">
+                    <h2 className="text-xl font-serif font-medium text-ink">Top selling products</h2>
                     <Link
                         href="/admin/products"
-                        className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 border border-neutral-200 rounded-lg text-sm font-semibold text-sai-charcoal hover:bg-neutral-50 transition-colors"
+                        className="inline-flex items-center h-9 px-3.5 border border-border-strong rounded-[10px] text-xs font-medium text-ink hover:bg-subtle transition-colors"
                     >
-                        Manage Products
+                        Manage products
                     </Link>
                 </div>
                 <div className="w-full overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[640px]">
                         <thead>
-                            <tr className="border-b border-neutral-100 bg-neutral-50/60">
-                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Product</th>
-                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Category</th>
-                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Avg Price</th>
-                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Units Sold</th>
-                                <th className="py-3.5 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-wider text-right">Revenue</th>
+                            <tr className="border-b border-hairline bg-admin-bg">
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted">Product</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted">Category</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted text-right">Avg price</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted text-right">Units sold</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted text-right">Revenue</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-hairline">
                             {topSellingProducts.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="py-10 text-center text-sm text-neutral-500">
+                                    <td colSpan={5} className="py-10 text-center text-sm text-ink-muted">
                                         No completed sales data yet.
                                     </td>
                                 </tr>
@@ -265,23 +275,23 @@ export default async function AdminDashboardPage() {
                                 topSellingProducts.map((product) => {
                                     const avgPrice = product.quantity > 0 ? product.totalAmount / product.quantity : 0;
                                     return (
-                                        <tr key={product.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50 transition-colors">
-                                            <td className="py-4 px-6">
+                                        <tr key={product.id} className="hover:bg-admin-bg/70 transition-colors">
+                                            <td className="py-3.5 px-5">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg bg-neutral-100 overflow-hidden flex items-center justify-center shrink-0 relative">
+                                                    <div className="w-9 h-9 rounded-lg bg-subtle overflow-hidden flex items-center justify-center shrink-0 relative border border-hairline">
                                                         {product.imageUrl ? (
-                                                            <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+                                                            <Image src={product.imageUrl} alt={product.name} fill sizes="36px" className="object-cover" />
                                                         ) : (
-                                                            <Package className="w-4 h-4 text-neutral-400" aria-hidden="true" />
+                                                            <Package className="w-4 h-4 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
                                                         )}
                                                     </div>
-                                                    <span className="text-sm font-semibold text-sai-charcoal">{product.name}</span>
+                                                    <span className="text-sm font-medium text-ink">{product.name}</span>
                                                 </div>
                                             </td>
-                                            <td className="py-4 px-6 text-sm text-neutral-600">{product.categoryName}</td>
-                                            <td className="py-4 px-6 text-sm text-neutral-700 text-right">{formatCurrency(avgPrice)}</td>
-                                            <td className="py-4 px-6 text-sm font-semibold text-sai-charcoal text-right">{product.quantity}</td>
-                                            <td className="py-4 px-6 text-sm font-serif font-bold text-sai-charcoal text-right">
+                                            <td className="py-3.5 px-5 text-sm text-ink-secondary">{product.categoryName}</td>
+                                            <td className="py-3.5 px-5 text-sm text-ink-secondary text-right tabular-nums">{formatCurrency(avgPrice)}</td>
+                                            <td className="py-3.5 px-5 text-sm font-medium text-ink text-right tabular-nums">{product.quantity}</td>
+                                            <td className="py-3.5 px-5 text-sm font-semibold text-ink text-right tabular-nums">
                                                 {formatCurrency(product.totalAmount)}
                                             </td>
                                         </tr>
@@ -296,44 +306,29 @@ export default async function AdminDashboardPage() {
             <div className="grid gap-4 md:grid-cols-3">
                 <Link
                     href="/admin/orders"
-                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
                 >
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500 mb-1">Orders Needing Attention</p>
-                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{pendingActionOrders}</p>
-                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Open order queue</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-sai-pink-light flex items-center justify-center text-sai-pink-dark">
-                        <ClipboardList className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                    <p className="text-xs font-medium text-ink-muted mb-1">Orders needing attention</p>
+                    <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{pendingActionOrders}</p>
+                    <p className="text-xs text-rose font-medium mt-2">Open order queue</p>
                 </Link>
 
                 <Link
                     href="/admin/inventory"
-                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
                 >
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500 mb-1">Low Stock Alerts</p>
-                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{lowStockCount}</p>
-                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Review inventory levels</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700">
-                        <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                    <p className="text-xs font-medium text-ink-muted mb-1">Low stock alerts</p>
+                    <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{lowStockCount}</p>
+                    <p className="text-xs text-rose font-medium mt-2">Review inventory levels</p>
                 </Link>
 
                 <Link
                     href="/admin/settings"
-                    className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 hover:border-sai-pink-dark transition-colors flex items-center justify-between"
+                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
                 >
-                    <div>
-                        <p className="text-xs font-semibold text-neutral-500 mb-1">Monthly Goal</p>
-                        <p className="text-2xl font-serif font-bold text-sai-charcoal">{formatCurrency(targetGoal)}</p>
-                        <p className="text-xs text-sai-pink-dark font-medium mt-1">Update store settings</p>
-                    </div>
-                    <div className="w-11 h-11 rounded-xl bg-neutral-100 flex items-center justify-center text-sai-charcoal">
-                        <Settings className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                    <p className="text-xs font-medium text-ink-muted mb-1">Monthly goal</p>
+                    <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{formatCurrency(targetGoal)}</p>
+                    <p className="text-xs text-rose font-medium mt-2">Update store settings</p>
                 </Link>
             </div>
         </div>

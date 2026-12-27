@@ -223,18 +223,18 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-4">
+            <div className="rounded-2xl border border-hairline bg-surface p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 mb-4">
                 <SharedSearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
-                    placeholder="Search by product name..."
+                    placeholder="Search by product name…"
                     className="w-full xl:w-72 flex-shrink-0"
                 />
 
-                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
                     <SharedFilterDropdown
                         options={[
-                            { label: 'All Statuses', value: 'All' },
+                            { label: 'All statuses', value: 'All' },
                             { label: 'Available', value: 'Active' },
                             { label: 'Unavailable', value: 'Hidden' },
                         ]}
@@ -243,7 +243,7 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                     />
                     <SharedFilterDropdown
                         options={[
-                            { label: 'All Categories', value: 'All' },
+                            { label: 'All categories', value: 'All' },
                             ...uniqueCategories.map((c) => ({ label: c, value: c })),
                         ]}
                         activeValue={categoryFilter}
@@ -252,7 +252,7 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                     />
                     <SharedFilterDropdown
                         options={[
-                            { label: 'All Types', value: 'All' },
+                            { label: 'All types', value: 'All' },
                             ...uniqueTypes.map((t) => ({ label: t, value: t })),
                         ]}
                         activeValue={typeFilter}
@@ -261,8 +261,8 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                     />
                     <SharedFilterDropdown
                         options={[
-                            { label: 'Newest First', value: 'newest' },
-                            { label: 'Most Sold', value: 'times_sold_desc' },
+                            { label: 'Newest first', value: 'newest' },
+                            { label: 'Most sold', value: 'times_sold_desc' },
                         ]}
                         activeValue={sortOption}
                         onFilterChange={(v) => { setSortOption(v); setCurrentPage(1); }}
@@ -286,17 +286,17 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                     />
                     <Link
                         href="/admin/products/new"
-                        className="inline-flex items-center justify-center gap-2 px-5 bg-sai-charcoal rounded-xl text-sm font-semibold text-white hover:bg-black transition-colors h-[42px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-2 px-4 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors h-10 whitespace-nowrap"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
-                        Add New
+                        Add product
                     </Link>
                 </div>
             </div>
 
             {selectedIds.size > 0 && (
-                <div className="mb-4 px-4 py-3 rounded-xl bg-sai-pink-light/50 border border-sai-pink/40 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-sai-charcoal">
+                <div className="mb-4 px-4 py-3 rounded-xl bg-blush border border-blush-border flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-ink tabular-nums">
                         {selectedIds.size} product(s) selected
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
@@ -304,22 +304,22 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => void handleBulkAvailability(true)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[10px] bg-surface border border-border-strong text-[#15633B] text-xs font-medium hover:bg-[#EDF7F1] disabled:opacity-50"
                         >
-                            Mark Available
+                            Mark available
                         </button>
                         <button
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => void handleBulkAvailability(false)}
-                            className="px-3 py-1.5 rounded-lg bg-neutral-700 text-white text-xs font-semibold hover:bg-neutral-900 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[10px] bg-surface border border-border-strong text-ink text-xs font-medium hover:bg-subtle disabled:opacity-50"
                         >
-                            Mark Unavailable
+                            Mark unavailable
                         </button>
                         <button
                             type="button"
                             onClick={() => setSelectedIds(new Set())}
-                            className="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-semibold hover:bg-neutral-50"
+                            className="px-3 py-1.5 rounded-[10px] text-ink-secondary text-xs font-medium hover:text-ink"
                         >
                             Clear
                         </button>
@@ -327,24 +327,25 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-neutral-100 bg-neutral-50/50">
-                                <th className="py-4 px-5 w-12 text-center">
+                            <tr className="border-b border-hairline bg-admin-bg">
+                                <th className="py-3 px-5 w-12 text-center">
                                     <SharedTableCheckbox
                                         checked={selectedIds.size === paginatedProducts.length && paginatedProducts.length > 0}
                                         onClick={toggleSelectAll}
+                                        label="Select all products"
                                     />
                                 </th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Product</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Category</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Price</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-center">Stock</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-center">Status</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-center">Sales</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-right">Actions</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Product</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Category</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Price</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-center">Stock</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-center">Status</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-center">Sales</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -394,9 +395,9 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="py-5 px-5 font-medium text-neutral-700 whitespace-nowrap">
+                                        <td className="py-4 px-5 font-medium text-ink whitespace-nowrap tabular-nums">
                                             {product.product_type === 'cake' ? (
-                                                <span className="font-semibold text-sai-charcoal">Custom Quote</span>
+                                                <span className="text-ink-secondary">Custom quote</span>
                                             ) : (
                                                 formatCurrency(product.base_price)
                                             )}
@@ -436,8 +437,8 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                                 />
                                             </button>
                                             <span
-                                                className={`block text-[10px] font-bold uppercase mt-1 ${
-                                                    product.is_available ? 'text-emerald-700' : 'text-neutral-500'
+                                                className={`block text-[11px] font-medium mt-1 ${
+                                                    product.is_available ? 'text-[#15633B]' : 'text-ink-muted'
                                                 }`}
                                             >
                                                 {product.is_available ? 'Active' : 'Hidden'}

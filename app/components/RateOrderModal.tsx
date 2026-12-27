@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, Star, Camera, Video, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Order, OrderItem } from '@/types';
+import { EASE_EDITORIAL } from './ui/MotionPrimitives';
 
 const supabase = createClient();
 
@@ -49,6 +50,7 @@ function extractProductId(item: OrderItem): string | undefined {
 
 export default function RateOrderModal({ isOpen, onClose, order, userId }: RateOrderModalProps) {
     const [reviews, setReviews] = useState<Record<string, ProductReview>>({});
+    const prefersReduced = useReducedMotion();
     const [submitting, setSubmitting] = useState(false);
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [preview, setPreview] = useState<{ type: 'image' | 'video'; url: string } | null>(null);
@@ -311,19 +313,20 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                     className="fixed inset-0 z-[120] flex items-center justify-center p-4"
                 >
                     <motion.div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        className="absolute inset-0 bg-espresso/50 backdrop-blur-[2px]"
                         onClick={submitting ? undefined : onClose}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.18 }}
                     />
 
                     <motion.div
-                        initial={{ y: 10, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: 10, opacity: 0 }}
-                        transition={{ type: 'spring', damping: 20 }}
-                        className="relative bg-white rounded-3xl w-full max-w-3xl max-h-[85vh] overflow-y-auto shadow-2xl border border-neutral-100"
+                        initial={prefersReduced ? { opacity: 0 } : { y: 12, opacity: 0, scale: 0.98 }}
+                        animate={{ y: 0, opacity: 1, scale: 1 }}
+                        exit={prefersReduced ? { opacity: 0 } : { y: 8, opacity: 0, scale: 0.98 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_EDITORIAL }}
+                        className="relative bg-surface rounded-[20px] w-full max-w-3xl max-h-[85vh] overflow-y-auto shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] border border-hairline overscroll-contain"
                     >
                         <button
                             type="button"
@@ -587,7 +590,7 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                                     type="button"
                                     disabled={submitting || hasSubmitted}
                                     onClick={onClose}
-                                    className="px-4 py-2 rounded-xl border border-neutral-200 text-neutral-700 disabled:opacity-50"
+                                    className="min-h-[44px] px-4 py-2 rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors disabled:opacity-50"
                                 >
                                     Cancel
                                 </button>
@@ -595,9 +598,9 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                                     type="button"
                                     disabled={submitting || hasSubmitted}
                                     onClick={() => void handleSubmit()}
-                                    className="px-5 py-2.5 bg-sai-pink-dark text-white rounded-xl font-semibold hover:bg-pink-800 transition-colors disabled:opacity-70"
+                                    className="min-h-[44px] px-5 py-2.5 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors disabled:opacity-60"
                                 >
-                                    {submitting ? 'Submitting...' : hasSubmitted ? 'Submitted' : 'Submit Reviews'}
+                                    {submitting ? 'Submitting…' : hasSubmitted ? 'Submitted' : 'Submit reviews'}
                                 </button>
                             </div>
                         </div>

@@ -37,6 +37,39 @@ export interface OrderRow {
     profiles: OrderProfile | null;
 }
 
+function CustomerAvatar({
+    avatarUrl,
+    customerName,
+    firstName,
+    lastName,
+    email,
+}: {
+    avatarUrl: string | null | undefined;
+    customerName: string;
+    firstName: string | null | undefined;
+    lastName: string | null | undefined;
+    email: string | null | undefined;
+}) {
+    const [imgError, setImgError] = useState(false);
+
+    return (
+        <div className="w-9 h-9 rounded-full bg-blush text-rose flex items-center justify-center text-xs font-semibold overflow-hidden relative shrink-0 border border-hairline">
+            {avatarUrl && !imgError ? (
+                <Image
+                    src={avatarUrl}
+                    alt={customerName}
+                    fill
+                    sizes="36px"
+                    className="object-cover"
+                    onError={() => setImgError(true)}
+                />
+            ) : (
+                getInitials(firstName ?? undefined, lastName ?? undefined, email ?? undefined)
+            )}
+        </div>
+    );
+}
+
 export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
     const router = useRouter();
     const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
@@ -187,23 +220,23 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-4">
+            <div className="rounded-2xl border border-hairline bg-surface p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 mb-4">
                 <SharedSearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
-                    placeholder="Search order ID, name, or email..."
+                    placeholder="Search order ID, name, or email…"
                     className="w-full xl:w-72 flex-shrink-0"
                 />
 
-                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
                     <SharedFilterDropdown
                         options={[
-                            { label: 'All Statuses', value: 'All' },
-                            { label: 'To Pay', value: 'pending_payment' },
+                            { label: 'All statuses', value: 'All' },
+                            { label: 'To pay', value: 'pending_payment' },
                             { label: 'Paid', value: 'paid' },
                             { label: 'Preparing', value: 'preparing' },
-                            { label: 'Ready to Pickup', value: 'ready_to_pickup' },
-                            { label: 'Out for Delivery', value: 'out_for_delivery' },
+                            { label: 'Ready to pickup', value: 'ready_to_pickup' },
+                            { label: 'Out for delivery', value: 'out_for_delivery' },
                             { label: 'Delivered', value: 'delivered' },
                             { label: 'Completed', value: 'completed' },
                             { label: 'Cancelled', value: 'cancelled' },
@@ -214,7 +247,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                     />
                     <SharedFilterDropdown
                         options={[
-                            { label: 'All Types', value: 'All' },
+                            { label: 'All types', value: 'All' },
                             { label: 'Delivery', value: 'delivery' },
                             { label: 'Pickup', value: 'pickup' },
                         ]}
@@ -223,10 +256,10 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                     />
                     <SharedFilterDropdown
                         options={[
-                            { label: 'Newest First', value: 'newest' },
-                            { label: 'Oldest First', value: 'oldest' },
-                            { label: 'Highest Total', value: 'amount_desc' },
-                            { label: 'Lowest Total', value: 'amount_asc' },
+                            { label: 'Newest first', value: 'newest' },
+                            { label: 'Oldest first', value: 'oldest' },
+                            { label: 'Highest total', value: 'amount_desc' },
+                            { label: 'Lowest total', value: 'amount_asc' },
                         ]}
                         activeValue={sortOption}
                         onFilterChange={(v) => { setSortOption(v); setCurrentPage(1); }}
@@ -250,17 +283,17 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                     />
                     <Link
                         href="/admin/orders/new"
-                        className="inline-flex items-center justify-center gap-2 px-5 bg-sai-charcoal rounded-xl text-sm font-semibold text-white hover:bg-black transition-colors h-[42px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-2 px-4 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors h-10 whitespace-nowrap"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
-                        New Order
+                        New order
                     </Link>
                 </div>
             </div>
 
             {selectedIds.size > 0 && (
-                <div className="mb-4 px-4 py-3 rounded-xl bg-sai-pink-light/50 border border-sai-pink/40 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-sai-charcoal">
+                <div className="mb-4 px-4 py-3 rounded-xl bg-blush border border-blush-border flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-ink tabular-nums">
                         {selectedIds.size} order(s) selected
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
@@ -268,30 +301,30 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => void handleBulkStatus('preparing')}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[10px] bg-surface border border-border-strong text-rose text-xs font-medium hover:bg-canvas disabled:opacity-50"
                         >
-                            Mark Preparing
+                            Mark preparing
                         </button>
                         <button
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => void handleBulkStatus('ready_to_pickup')}
-                            className="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[10px] bg-surface border border-border-strong text-[#2B4B80] text-xs font-medium hover:bg-[#EFF3FA] disabled:opacity-50"
                         >
-                            Ready to Pickup
+                            Ready to pickup
                         </button>
                         <button
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => void handleBulkStatus('completed')}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[10px] bg-surface border border-border-strong text-[#15633B] text-xs font-medium hover:bg-[#EDF7F1] disabled:opacity-50"
                         >
-                            Mark Completed
+                            Mark completed
                         </button>
                         <button
                             type="button"
                             onClick={() => setSelectedIds(new Set())}
-                            className="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-semibold"
+                            className="px-3 py-1.5 rounded-[10px] text-ink-secondary text-xs font-medium hover:text-ink"
                         >
                             Clear
                         </button>
@@ -299,24 +332,25 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-neutral-100 bg-neutral-50/50">
-                                <th className="py-4 px-5 w-12 text-center">
+                            <tr className="border-b border-hairline bg-admin-bg">
+                                <th className="py-3 px-5 w-12 text-center">
                                     <SharedTableCheckbox
                                         checked={selectedIds.size === paginatedOrders.length && paginatedOrders.length > 0}
                                         onClick={toggleSelectAll}
+                                        label="Select all orders"
                                     />
                                 </th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Order</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Customer</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Status</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Fulfillment</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap">Schedule</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-right">Total</th>
-                                <th className="py-4 px-5 text-[11px] font-bold text-neutral-500 uppercase tracking-wider whitespace-nowrap text-right">Actions</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Order</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Customer</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Status</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Fulfillment</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">Schedule</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-right">Total</th>
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -331,7 +365,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                                     <tr
                                         key={order.id}
                                         onClick={() => router.push(`/admin/orders/${order.id}`)}
-                                        className={`border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60 transition-colors cursor-pointer ${isSelected ? 'bg-sai-pink-light/20' : ''}`}
+                                        className={`border-b border-hairline last:border-0 hover:bg-admin-bg/70 transition-colors cursor-pointer ${isSelected ? 'bg-blush/50' : ''}`}
                                     >
                                         <td className="py-5 px-5 text-center" onClick={(e) => { e.stopPropagation(); toggleSelect(order.id); }}>
                                             <SharedTableCheckbox
@@ -340,53 +374,53 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                                             />
                                         </td>
                                         <td className="py-5 px-5 whitespace-nowrap">
-                                            <p className="font-mono text-xs font-bold text-sai-charcoal">
+                                            <p className="font-mono text-xs font-bold text-ink">
                                                 #{order.id.slice(0, 8).toUpperCase()}
                                             </p>
-                                            <p className="text-[11px] text-neutral-500 mt-0.5">
+                                            <p className="text-[11px] text-ink-muted mt-0.5">
                                                 {format(new Date(order.created_at), 'MMM d, yyyy')}
                                             </p>
                                         </td>
                                         <td className="py-5 px-5 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-full bg-sai-pink-light text-sai-pink-dark flex items-center justify-center text-xs font-bold overflow-hidden relative shrink-0">
-                                                    {p?.avatar_url ? (
-                                                        <Image src={p.avatar_url} alt={customerName} fill className="object-cover" />
-                                                    ) : (
-                                                        getInitials(p?.first_name ?? undefined, p?.last_name ?? undefined, p?.email ?? undefined)
-                                                    )}
-                                                </div>
+                                                <CustomerAvatar
+                                                    avatarUrl={p?.avatar_url}
+                                                    customerName={customerName}
+                                                    firstName={p?.first_name}
+                                                    lastName={p?.last_name}
+                                                    email={p?.email}
+                                                />
                                                 <div>
-                                                    <p className="text-sm font-semibold text-sai-charcoal">{customerName}</p>
-                                                    <p className="text-xs text-neutral-500">
+                                                    <p className="text-sm font-semibold text-ink">{customerName}</p>
+                                                    <p className="text-xs text-ink-muted">
                                                         {order.item_count} item{order.item_count === 1 ? '' : 's'}
                                                     </p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-5 px-5 whitespace-nowrap">
-                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${getOrderStatusBadgeClass(order.status)}`}>
+                                        <td className="py-4 px-5 whitespace-nowrap">
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${getOrderStatusBadgeClass(order.status)}`}>
                                                 {getOrderStatusLabel(order.status)}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-5 whitespace-nowrap text-sm text-neutral-700 capitalize">
+                                        <td className="py-5 px-5 whitespace-nowrap text-sm text-ink-secondary capitalize">
                                             {order.delivery_type || 'N/A'}
                                         </td>
                                         <td className="py-5 px-5 whitespace-nowrap">
                                             {order.delivery_date ? (
                                                 <div>
-                                                    <p className="text-sm font-medium text-sai-charcoal">
+                                                    <p className="text-sm font-medium text-ink">
                                                         {format(new Date(order.delivery_date), 'MMM d, yyyy')}
                                                     </p>
                                                     {order.delivery_slot && (
-                                                        <p className="text-xs text-neutral-500">{order.delivery_slot}</p>
+                                                        <p className="text-xs text-ink-muted">{order.delivery_slot}</p>
                                                     )}
                                                 </div>
                                             ) : (
-                                                <span className="text-xs text-neutral-500">Unscheduled</span>
+                                                <span className="text-xs text-ink-muted">Unscheduled</span>
                                             )}
                                         </td>
-                                        <td className="py-5 px-5 whitespace-nowrap text-right font-serif font-bold text-sai-charcoal">
+                                        <td className="py-4 px-5 whitespace-nowrap text-right font-semibold text-ink tabular-nums">
                                             {formatCurrency(Number(order.total_amount))}
                                         </td>
                                         <td className="py-5 px-5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
@@ -394,7 +428,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                                                 <Link
                                                     href={`/admin/orders/${order.id}`}
                                                     aria-label={`View order ${order.id.slice(0, 8)}`}
-                                                    className="p-2 text-neutral-500 hover:text-sai-charcoal hover:bg-neutral-100 rounded-lg transition-colors"
+                                                    className="p-2 text-ink-muted hover:text-ink hover:bg-subtle rounded-lg transition-colors"
                                                 >
                                                     <Eye className="h-4 w-4" aria-hidden="true" />
                                                 </Link>
@@ -402,7 +436,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                                                     type="button"
                                                     aria-label={`Delete order ${order.id.slice(0, 8)}`}
                                                     onClick={() => setDeleteTarget(order)}
-                                                    className="p-2 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="p-2 text-ink-muted hover:text-[#9A2C20] hover:bg-[#FDF1F0] rounded-lg transition-colors"
                                                 >
                                                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                 </button>
@@ -413,8 +447,8 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                             })}
                             {paginatedOrders.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="py-12 px-6 text-center text-neutral-500">
-                                        <ShoppingBag className="w-8 h-8 text-neutral-300 mx-auto mb-2" aria-hidden="true" />
+                                    <td colSpan={8} className="py-12 px-6 text-center text-ink-muted">
+                                        <ShoppingBag className="w-8 h-8 text-hairline mx-auto mb-2" aria-hidden="true" />
                                         <p className="text-sm font-medium">No orders match your filters.</p>
                                     </td>
                                 </tr>
@@ -423,9 +457,9 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                     </table>
                 </div>
 
-                <div className="border-t border-neutral-100 p-4 flex flex-col items-center justify-center gap-3 text-sm text-neutral-600 bg-white">
+                <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">
                     <span>
-                        <strong className="text-sai-charcoal">{filteredOrders.length}</strong> order(s) found
+                        <strong className="text-ink">{filteredOrders.length}</strong> order(s) found
                     </span>
                     <SharedPagination
                         currentPage={safePage}

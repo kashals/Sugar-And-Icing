@@ -61,20 +61,18 @@ export default function CustomCakesClient({
     };
 
     return (
-        <div className="min-h-screen bg-sai-white relative pb-24 lg:pb-0">
-            <header className="lg:hidden sticky top-0 z-40 bg-sai-white/95 backdrop-blur-md border-b border-neutral-200 px-4 py-4">
-                <div className="flex items-center justify-between">
-                    <h1 className="text-lg font-semibold text-sai-charcoal">Custom Cakes</h1>
-                    <Link href="/" aria-label="Sugar And Icing home">
-                        <Image
-                            src="/images/logo/icon-pink.svg"
-                            alt="Sugar And Icing"
-                            width={40}
-                            height={40}
-                            className="object-contain"
-                        />
-                    </Link>
-                </div>
+        <div className="min-h-screen bg-canvas relative pb-24 lg:pb-0">
+            <header className="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 flex items-center justify-between">
+                <span className="text-sm font-medium text-ink">Custom cakes</span>
+                <Link href="/" aria-label="Sugar & Icing home">
+                    <Image
+                        src="/images/logo/icon-pink.svg"
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="object-contain"
+                    />
+                </Link>
             </header>
 
             <CakeHeader />

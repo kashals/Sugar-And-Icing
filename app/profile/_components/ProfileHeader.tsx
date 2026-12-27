@@ -15,7 +15,7 @@ export default function ProfileHeader({ user, profile, orders = [] }: ProfileHea
             ? user.user_metadata.first_name
             : '';
     const firstName =
-        metaFirstName || profile?.first_name || user?.email?.split('@')[0] || 'Guest';
+        metaFirstName || profile?.first_name || user?.email?.split('@')[0] || 'Account';
 
     const activeOrdersCount = orders.filter((o) =>
         ['pending_payment', 'paid', 'processing', 'preparing', 'shipped', 'ready_to_pickup', 'out_for_delivery'].includes(
@@ -28,34 +28,32 @@ export default function ProfileHeader({ user, profile, orders = [] }: ProfileHea
         : new Date().getFullYear();
 
     return (
-        <div className="max-w-7xl mx-auto px-6 pb-6 relative">
-            <div className="flex flex-col md:flex-row items-start justify-between text-left">
-                <div className="flex-1 w-full">
-                    <h1 className="text-4xl md:text-5xl font-bold text-sai-charcoal mb-2">
-                        Hey, {firstName}!
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-6 relative">
+            <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="font-serif text-4xl sm:text-5xl font-medium tracking-[-0.02em] text-ink">
+                        {firstName}
                     </h1>
-                    <p className="text-lg md:text-xl text-sai-charcoal/80">
-                        Your bakery account and order history.
-                    </p>
-                    <p className="mt-4 text-sai-charcoal/70 max-w-2xl text-left">
-                        Manage saved addresses, upcoming occasion reminders, and recent orders.
+                    <p className="text-sm sm:text-base text-ink-secondary mt-2 max-w-xl">
+                        Manage saved delivery addresses, occasion reminders, and recent bakery orders.
                     </p>
                 </div>
-                <div className="absolute top-0 right-6 md:hidden">
+                <div className="lg:hidden shrink-0">
                     <InboxTrigger
                         userId={user?.id}
-                        className="w-10 h-10 bg-white rounded-full shadow-sm flex items-center justify-center border border-neutral-100"
+                        className="w-10 h-10 bg-surface rounded-[10px] flex items-center justify-center border border-hairline"
                     />
                 </div>
             </div>
 
-            <div className="flex gap-3 mt-6 md:mt-4 justify-center md:justify-start">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-pink-50 border border-pink-200 rounded-full">
-                    <span className="text-sm font-medium text-sai-charcoal">Active Orders</span>
-                    <span className="text-sm font-bold text-sai-pink-dark">{activeOrdersCount}</span>
+            <div className="flex flex-wrap gap-3 mt-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blush border border-blush-border rounded-[10px] text-xs">
+                    <span className="font-medium text-ink-secondary">Active orders</span>
+                    <span className="font-semibold text-rose tabular-nums">{activeOrdersCount}</span>
                 </div>
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-full">
-                    <span className="text-sm font-medium text-sai-charcoal">Member Since {memberSince}</span>
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-surface border border-hairline rounded-[10px] text-xs">
+                    <span className="font-medium text-ink-secondary">Member since</span>
+                    <span className="font-semibold text-ink tabular-nums">{memberSince}</span>
                 </div>
             </div>
         </div>

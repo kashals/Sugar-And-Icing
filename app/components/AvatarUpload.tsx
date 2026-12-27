@@ -174,7 +174,7 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                 <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="px-4 py-2 bg-sai-pink text-white rounded-lg text-sm font-medium hover:bg-sai-pink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="px-4 py-2 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                     {preview ? 'Change Photo' : 'Upload Photo'}
                 </button>
@@ -183,7 +183,7 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                     <button
                         onClick={() => setShowDeleteModal(true)}
                         disabled={uploading}
-                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                        className="px-4 py-2 bg-subtle text-ink rounded-[10px] text-sm font-medium hover:bg-hairline disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                     >
                         <X className="w-4 h-4" />
                         Remove

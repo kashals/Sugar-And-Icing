@@ -6,11 +6,11 @@ import { X, Star, ShoppingCart, ChevronDown, Check, Info } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import AllergenBadge from './AllergenBadge';
-import { motion, AnimatePresence } from 'framer-motion';
-import Counter from './Counter';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { useCart } from '@/hooks/useCart';
 import type { Product } from '@/types';
+import { EASE_EDITORIAL } from './ui/MotionPrimitives';
 import {
     calculateLineTotal,
     createStableMetadataKey,
@@ -55,6 +55,7 @@ const REVIEWS_PAGE_SIZE = 5;
 
 export default function ProductDetailModal({ productId, isOpen, onClose }: ProductDetailModalProps) {
     const supabase = createClient();
+    const prefersReduced = useReducedMotion();
     const [product, setProduct] = useState<Product | null>(null);
     const [options, setOptions] = useState<ProductOption[]>([]);
     const [reviews, setReviews] = useState<ReviewItem[]>([]);
@@ -341,65 +342,66 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                        transition={{ duration: prefersReduced ? 0 : 0.18 }}
+                        className="absolute inset-0 bg-espresso/60 backdrop-blur-[2px]"
                         onClick={onClose}
                     />
 
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 12 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.96, y: 10 }}
-                        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                        className="relative bg-white rounded-3xl max-w-5xl w-full h-[90vh] md:h-[85vh] shadow-2xl overflow-hidden flex flex-col"
+                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_EDITORIAL }}
+                        className="relative bg-surface border border-hairline rounded-[20px] max-w-5xl w-full h-[90vh] md:h-[85vh] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] overflow-hidden flex flex-col overscroll-contain"
                     >
                         <button
                             type="button"
                             aria-label="Close product details"
                             onClick={onClose}
-                            className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center transition-colors"
+                            className="absolute top-4 right-4 z-20 w-10 h-10 rounded-[10px] bg-surface border border-hairline hover:bg-subtle flex items-center justify-center transition-colors text-ink"
                         >
-                            <X className="w-5 h-5 text-sai-charcoal" aria-hidden="true" />
+                            <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                         </button>
 
                         {loading ? (
                             <div className="flex flex-col lg:flex-row h-full overflow-hidden animate-pulse">
-                                <div className="lg:w-2/5 p-6 bg-neutral-50 border-r border-neutral-100 flex items-center justify-center">
-                                    <div className="aspect-square w-full max-w-[340px] rounded-2xl bg-neutral-200" />
+                                <div className="lg:w-2/5 p-6 bg-subtle border-r border-hairline flex items-center justify-center">
+                                    <div className="aspect-square w-full max-w-[340px] rounded-2xl bg-hairline" />
                                 </div>
-                                <div className="lg:w-3/5 p-6 space-y-6">
-                                    <div className="h-8 w-3/4 bg-neutral-200 rounded-lg" />
-                                    <div className="h-4 w-full bg-neutral-200 rounded" />
-                                    <div className="h-4 w-5/6 bg-neutral-200 rounded" />
-                                    <div className="h-12 w-full bg-neutral-100 rounded-xl" />
+                                <div className="lg:w-3/5 p-6 space-y-6 bg-surface">
+                                    <div className="h-8 w-3/4 bg-subtle rounded-lg" />
+                                    <div className="h-4 w-full bg-subtle rounded" />
+                                    <div className="h-4 w-5/6 bg-subtle rounded" />
+                                    <div className="h-12 w-full bg-canvas rounded-xl" />
                                 </div>
                             </div>
                         ) : !product ? (
-                            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                                <h2 className="text-2xl font-serif font-bold text-sai-charcoal mb-2">Product Unavailable</h2>
-                                <p className="text-neutral-600 mb-6">This item is no longer available.</p>
+                            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-surface">
+                                <h2 className="text-2xl font-serif font-medium text-ink mb-2">Product Unavailable</h2>
+                                <p className="text-ink-secondary mb-6">This item is no longer available.</p>
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="min-h-[44px] px-6 py-2 bg-sai-charcoal text-white rounded-xl font-medium"
+                                    className="min-h-[44px] px-6 py-2 bg-ink text-canvas rounded-[10px] font-medium hover:bg-rose transition-colors"
                                 >
                                     Close
                                 </button>
                             </div>
                         ) : (
                             <div className="flex flex-col lg:flex-row h-full overflow-hidden">
-                                <div className="lg:w-2/5 flex flex-col h-full bg-neutral-50 border-r border-neutral-100">
+                                <div className="lg:w-2/5 flex flex-col h-full bg-subtle border-r border-hairline">
                                     <div className="flex-1 overflow-y-auto p-6 flex flex-col justify-center">
                                         <Carousel className="w-full">
                                             <CarouselContent>
                                                 {images.length > 0 ? (
                                                     images.map((img, index) => (
                                                         <CarouselItem key={img}>
-                                                            <div className="relative aspect-square rounded-2xl overflow-hidden bg-white shadow-sm border border-neutral-100">
+                                                            <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-surface border border-hairline">
                                                                 <Image
                                                                     src={img}
                                                                     alt={`${product.name} ${index + 1}`}
                                                                     fill
+                                                                    sizes="(max-width: 1024px) 90vw, 40vw"
                                                                     className="object-cover"
                                                                 />
                                                             </div>
@@ -407,8 +409,8 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                     ))
                                                 ) : (
                                                     <CarouselItem>
-                                                        <div className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-100 flex items-center justify-center">
-                                                            <span className="text-neutral-500 text-sm">No image</span>
+                                                        <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-canvas flex items-center justify-center border border-hairline">
+                                                            <span className="text-ink-muted text-sm">No image</span>
                                                         </div>
                                                     </CarouselItem>
                                                 )}
@@ -422,41 +424,41 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                         </Carousel>
                                     </div>
 
-                                    <div className="p-6 border-t border-neutral-200 bg-white flex-shrink-0">
+                                    <div className="p-6 border-t border-hairline bg-surface flex-shrink-0">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="bg-amber-50 p-2 rounded-lg">
-                                                    <Star className="w-5 h-5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                                                <div className="bg-[#FEF6E7] p-2 rounded-[10px]">
+                                                    <Star className="w-4 h-4 fill-[#C88A1E] text-[#C88A1E]" aria-hidden="true" />
                                                 </div>
                                                 <div>
-                                                    <div className="flex items-baseline gap-1">
-                                                        <span className="font-bold text-xl text-sai-charcoal">
+                                                    <div className="flex items-baseline gap-1 tabular-nums">
+                                                        <span className="font-semibold text-lg text-ink">
                                                             {(product.average_rating ?? 0).toFixed(1)}
                                                         </span>
-                                                        <span className="text-neutral-500 text-sm">/ 5.0</span>
+                                                        <span className="text-ink-muted text-xs">/ 5.0</span>
                                                     </div>
-                                                    <span className="text-xs text-neutral-600">{product.review_count ?? 0} Reviews</span>
+                                                    <span className="text-xs text-ink-muted tabular-nums">{product.review_count ?? 0} reviews</span>
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <div className="text-xs text-neutral-500 uppercase tracking-wider font-semibold mb-0.5">Sold</div>
-                                                <div className="font-bold text-xl text-sai-charcoal">{product.times_sold ?? 0}</div>
+                                                <div className="text-xs text-ink-muted font-medium mb-0.5">Sold</div>
+                                                <div className="font-semibold text-lg text-ink tabular-nums">{product.times_sold ?? 0}</div>
                                             </div>
                                         </div>
 
-                                        <div className="mt-4 pt-4 border-t border-neutral-100">
-                                            <p className="text-xs text-neutral-600 leading-relaxed flex gap-2">
-                                                <Info className="w-4 h-4 text-sai-pink-dark flex-shrink-0" aria-hidden="true" />
+                                        <div className="mt-4 pt-4 border-t border-hairline">
+                                            <p className="text-xs text-ink-secondary leading-relaxed flex gap-2">
+                                                <Info className="w-4 h-4 text-rose flex-shrink-0" strokeWidth={1.6} aria-hidden="true" />
                                                 <span>Product images are for reference. Customized items may vary slightly.</span>
                                             </p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="lg:w-3/5 flex flex-col h-full bg-white relative">
+                                <div className="lg:w-3/5 flex flex-col h-full bg-surface relative">
                                     <div className="flex-1 overflow-y-auto p-6 space-y-6">
                                         <div>
-                                            <h2 className="text-3xl font-serif font-bold text-sai-charcoal mb-2 pr-12">
+                                            <h2 className="text-3xl font-serif font-medium text-ink mb-2 pr-12">
                                                 {product.name}
                                             </h2>
 
@@ -468,28 +470,28 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                 </div>
                                             )}
 
-                                            <p className="text-neutral-600 leading-relaxed text-sm whitespace-pre-wrap">
+                                            <p className="text-ink-secondary leading-relaxed text-sm whitespace-pre-wrap">
                                                 {product.description || 'No description provided.'}
                                             </p>
                                         </div>
 
                                         {product.customizable && (
-                                            <div className="border-t border-neutral-100 pt-6 space-y-5">
-                                                <h3 className="font-semibold text-lg text-sai-charcoal">Customize Your Order</h3>
+                                            <div className="border-t border-hairline pt-6 space-y-5">
+                                                <h3 className="font-semibold text-lg text-ink">Customize your order</h3>
 
                                                 {sizeOptions.length > 0 && (
                                                     <div>
-                                                        <label className="block text-sm font-medium mb-2 text-neutral-700">Size *</label>
+                                                        <label className="block text-sm font-medium mb-2 text-ink">Size *</label>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <button
                                                                     type="button"
-                                                                    className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl hover:border-sai-pink-dark transition-colors flex justify-between items-center text-left bg-neutral-50/50"
+                                                                    className="w-full min-h-[44px] px-4 py-3 border border-border-strong rounded-[10px] hover:border-rose transition-colors flex justify-between items-center text-left bg-canvas"
                                                                 >
-                                                                    <span className="text-sm text-sai-charcoal font-medium">
+                                                                    <span className="text-sm text-ink font-medium">
                                                                         {selectedSize || 'Select size...'}
                                                                     </span>
-                                                                    <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                                                    <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                                                                 </button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)] max-h-60 overflow-y-auto">
@@ -501,7 +503,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                     >
                                                                         {opt.option_name}
                                                                         {(opt.price_modifier ?? 0) > 0 && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold tabular-nums">
                                                                                 (+RM {Number(opt.price_modifier).toFixed(2)})
                                                                             </span>
                                                                         )}
@@ -514,17 +516,17 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
 
                                                 {baseOptions.length > 0 && (
                                                     <div>
-                                                        <label className="block text-sm font-medium mb-2 text-neutral-700">Base Flavor *</label>
+                                                        <label className="block text-sm font-medium mb-2 text-ink">Base flavor *</label>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <button
                                                                     type="button"
-                                                                    className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl hover:border-sai-pink-dark transition-colors flex justify-between items-center text-left bg-neutral-50/50"
+                                                                    className="w-full min-h-[44px] px-4 py-3 border border-border-strong rounded-[10px] hover:border-rose transition-colors flex justify-between items-center text-left bg-canvas"
                                                                 >
-                                                                    <span className="text-sm text-sai-charcoal font-medium">
+                                                                    <span className="text-sm text-ink font-medium">
                                                                         {selectedBase || 'Select flavor...'}
                                                                     </span>
-                                                                    <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                                                    <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                                                                 </button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)] max-h-60 overflow-y-auto">
@@ -536,12 +538,12 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                     >
                                                                         {opt.option_name}
                                                                         {opt.is_premium && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold bg-sai-pink-light px-2 py-0.5 rounded-full">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold bg-blush px-2 py-0.5 rounded-full">
                                                                                 Premium
                                                                             </span>
                                                                         )}
                                                                         {(opt.price_modifier ?? 0) > 0 && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold tabular-nums">
                                                                                 (+RM {Number(opt.price_modifier).toFixed(2)})
                                                                             </span>
                                                                         )}
@@ -554,17 +556,17 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
 
                                                 {frostingOptions.length > 0 && (
                                                     <div>
-                                                        <label className="block text-sm font-medium mb-2 text-neutral-700">Frosting *</label>
+                                                        <label className="block text-sm font-medium mb-2 text-ink">Frosting *</label>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <button
                                                                     type="button"
-                                                                    className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl hover:border-sai-pink-dark transition-colors flex justify-between items-center text-left bg-neutral-50/50"
+                                                                    className="w-full min-h-[44px] px-4 py-3 border border-border-strong rounded-[10px] hover:border-rose transition-colors flex justify-between items-center text-left bg-canvas"
                                                                 >
-                                                                    <span className="text-sm text-sai-charcoal font-medium">
+                                                                    <span className="text-sm text-ink font-medium">
                                                                         {selectedFrosting || 'Select frosting...'}
                                                                     </span>
-                                                                    <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                                                    <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                                                                 </button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)] max-h-60 overflow-y-auto">
@@ -576,12 +578,12 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                     >
                                                                         {opt.option_name}
                                                                         {opt.is_premium && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold bg-sai-pink-light px-2 py-0.5 rounded-full">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold bg-blush px-2 py-0.5 rounded-full">
                                                                                 Premium
                                                                             </span>
                                                                         )}
                                                                         {(opt.price_modifier ?? 0) > 0 && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold tabular-nums">
                                                                                 (+RM {Number(opt.price_modifier).toFixed(2)})
                                                                             </span>
                                                                         )}
@@ -594,21 +596,21 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
 
                                                 {toppingOptions.length > 0 && (
                                                     <div>
-                                                        <label className="block text-sm font-medium mb-2 text-neutral-700">
-                                                            Topping <span className="text-neutral-500 font-normal">(Optional)</span>
+                                                        <label className="block text-sm font-medium mb-2 text-ink">
+                                                            Topping <span className="text-ink-muted font-normal">(optional)</span>
                                                         </label>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <button
                                                                     type="button"
-                                                                    className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl hover:border-sai-pink-dark transition-colors flex justify-between items-center text-left bg-neutral-50/50"
+                                                                    className="w-full min-h-[44px] px-4 py-3 border border-border-strong rounded-[10px] hover:border-rose transition-colors flex justify-between items-center text-left bg-canvas"
                                                                 >
-                                                                    <span className="text-sm text-sai-charcoal font-medium">
+                                                                    <span className="text-sm text-ink font-medium">
                                                                         {selectedTopping === 'None'
                                                                             ? `No topping (RM ${Number(product.base_price).toFixed(2)} each)`
                                                                             : selectedTopping}
                                                                     </span>
-                                                                    <ChevronDown className="w-4 h-4 text-neutral-500" aria-hidden="true" />
+                                                                    <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                                                                 </button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent className="w-[var(--radix-dropdown-menu-trigger-width)]">
@@ -623,7 +625,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                     >
                                                                         {opt.option_name}
                                                                         {(opt.price_modifier ?? 0) > 0 && (
-                                                                            <span className="text-sai-pink-dark ml-1 text-xs font-semibold">
+                                                                            <span className="text-rose ml-1 text-xs font-semibold tabular-nums">
                                                                                 (+RM {Number(opt.price_modifier).toFixed(2)})
                                                                             </span>
                                                                         )}
@@ -636,7 +638,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
 
                                                 {dietaryOptions.length > 0 && (
                                                     <div>
-                                                        <span className="block text-sm font-medium mb-2 text-neutral-700">Dietary Options</span>
+                                                        <span className="block text-sm font-medium mb-2 text-ink">Dietary options</span>
                                                         <div className="space-y-2">
                                                             {dietaryOptions.map((opt) => (
                                                                 <label key={opt.id} className="flex items-center gap-2 cursor-pointer min-h-[36px]">
@@ -650,16 +652,16 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                                 setSelectedDietaryOptions((prev) => prev.filter((name) => name !== opt.option_name));
                                                                             }
                                                                         }}
-                                                                        className="w-4 h-4 accent-sai-pink-dark rounded cursor-pointer"
+                                                                        className="w-4 h-4 accent-rose rounded cursor-pointer"
                                                                     />
-                                                                    <span className="text-sm text-neutral-700">
+                                                                    <span className="text-sm text-ink-secondary">
                                                                         {opt.option_name}{' '}
                                                                         {(opt.price_modifier ?? 0) > 0 ? (
-                                                                            <span className="text-sai-pink-dark font-medium">
+                                                                            <span className="text-rose font-medium tabular-nums">
                                                                                 (+RM {Number(opt.price_modifier).toFixed(2)})
                                                                             </span>
                                                                         ) : (
-                                                                            <span className="text-emerald-700 font-medium">(Free)</span>
+                                                                            <span className="text-[#15633B] font-medium">(Free)</span>
                                                                         )}
                                                                     </span>
                                                                 </label>
@@ -669,41 +671,41 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                 )}
 
                                                 <div>
-                                                    <label htmlFor="modal-design-notes" className="block text-sm font-medium mb-2 text-neutral-700">
-                                                        Notes <span className="text-neutral-500 font-normal">(Optional)</span>
+                                                    <label htmlFor="modal-design-notes" className="block text-sm font-medium mb-2 text-ink">
+                                                        Notes <span className="text-ink-muted font-normal">(optional)</span>
                                                     </label>
                                                     <textarea
                                                         id="modal-design-notes"
                                                         value={designNotes}
                                                         onChange={(e) => setDesignNotes(e.target.value)}
-                                                        placeholder="Describe your desired design, colors, or special requests..."
-                                                        className="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-sai-pink/30 focus:border-sai-pink-dark min-h-[96px] resize-none text-sm outline-none"
+                                                        placeholder="Describe your desired design, colors, or special requests…"
+                                                        className="w-full px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose min-h-[96px] resize-none text-sm outline-none placeholder:text-ink-muted"
                                                         maxLength={500}
                                                     />
-                                                    <p className="text-xs text-neutral-500 mt-1 text-right">{designNotes.length}/500 characters</p>
+                                                    <p className="text-xs text-ink-muted mt-1 text-right tabular-nums">{designNotes.length}/500 characters</p>
                                                 </div>
                                             </div>
                                         )}
 
-                                        <div className="border-t border-neutral-100 pt-4">
-                                            <span className="block text-sm font-medium mb-2 text-neutral-700">
+                                        <div className="border-t border-hairline pt-4">
+                                            <span className="block text-sm font-medium mb-2 text-ink">
                                                 {isCupcakeSet ? 'Quantity (sets of 6 pcs)' : 'Quantity'}
                                             </span>
-                                            <div className="flex items-center gap-3">
+                                            <div className="inline-flex items-center gap-1 border border-border-strong rounded-[10px] p-1 bg-canvas">
                                                 <button
                                                     type="button"
                                                     aria-label="Decrease quantity"
                                                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                                                    className="w-11 h-11 rounded-xl border border-neutral-200 hover:bg-neutral-50 flex items-center justify-center text-neutral-700 font-semibold"
+                                                    className="w-9 h-9 rounded-lg hover:bg-surface flex items-center justify-center text-ink font-medium transition-colors"
                                                 >
                                                     -
                                                 </button>
-                                                <span className="w-12 text-center font-bold text-lg text-sai-charcoal">{quantity}</span>
+                                                <span className="w-10 text-center font-semibold text-sm text-ink tabular-nums">{quantity}</span>
                                                 <button
                                                     type="button"
                                                     aria-label="Increase quantity"
                                                     onClick={() => setQuantity((q) => Math.min(100, q + 1))}
-                                                    className="w-11 h-11 rounded-xl border border-neutral-200 hover:bg-neutral-50 flex items-center justify-center text-neutral-700 font-semibold"
+                                                    className="w-9 h-9 rounded-lg hover:bg-surface flex items-center justify-center text-ink font-medium transition-colors"
                                                 >
                                                     +
                                                 </button>
@@ -711,41 +713,41 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                         </div>
 
                                         {reviews.length > 0 && (
-                                            <div className="border-t border-neutral-100 pt-6 pb-4">
-                                                <h3 className="font-semibold text-lg mb-4 text-sai-charcoal">Customer Reviews</h3>
-                                                <div className="space-y-4">
+                                            <div className="border-t border-hairline pt-6 pb-4">
+                                                <h3 className="font-sans font-semibold text-base mb-4 text-ink">Customer reviews</h3>
+                                                <div className="space-y-3">
                                                     {reviews.map((review) => {
                                                         const isExpanded = Boolean(expandedReviews[review.id]);
                                                         const comment = review.comment ?? '';
                                                         const shouldTruncate = comment.length > 80;
                                                         const previewText = shouldTruncate && !isExpanded ? comment.slice(0, 80).trim() : comment;
                                                         return (
-                                                            <div key={review.id} className="bg-neutral-50 rounded-xl p-4">
+                                                            <div key={review.id} className="bg-canvas border border-hairline rounded-xl p-4">
                                                                 <div className="flex items-center gap-2 mb-2">
                                                                     <div className="flex" aria-label={`${review.rating} out of 5 stars`}>
                                                                         {[...Array(5)].map((_, i) => (
                                                                             <Star
                                                                                 key={i}
-                                                                                className={`w-3.5 h-3.5 ${i < review.rating ? 'fill-amber-400 text-amber-400' : 'text-neutral-300'}`}
+                                                                                className={`w-3.5 h-3.5 ${i < review.rating ? 'fill-[#C88A1E] text-[#C88A1E]' : 'text-hairline'}`}
                                                                                 aria-hidden="true"
                                                                             />
                                                                         ))}
                                                                     </div>
-                                                                    <span className="text-sm font-semibold text-sai-charcoal">
+                                                                    <span className="text-sm font-medium text-ink">
                                                                         {review.profiles?.username || review.profiles?.first_name || 'Customer'}
                                                                     </span>
-                                                                    <span className="text-xs text-neutral-500">
+                                                                    <span className="text-xs text-ink-muted tabular-nums">
                                                                         {review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}
                                                                     </span>
                                                                 </div>
-                                                                <p className="text-sm text-neutral-700 leading-relaxed whitespace-pre-wrap break-words">
+                                                                <p className="text-sm text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
                                                                     {previewText}
-                                                                    {shouldTruncate && !isExpanded && '... '}
+                                                                    {shouldTruncate && !isExpanded && '… '}
                                                                     {shouldTruncate && (
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setExpandedReviews((prev) => ({ ...prev, [review.id]: !prev[review.id] }))}
-                                                                            className="ml-1 text-sai-pink-dark text-sm font-medium hover:underline"
+                                                                            className="ml-1 text-rose text-sm font-medium hover:underline"
                                                                         >
                                                                             {isExpanded ? 'less' : 'more'}
                                                                         </button>
@@ -762,9 +764,9 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                             type="button"
                                                             onClick={() => void loadMoreReviews()}
                                                             disabled={loadingMoreReviews}
-                                                            className="text-sm text-neutral-600 hover:text-sai-charcoal inline-flex items-center gap-1"
+                                                            className="text-sm text-ink-secondary hover:text-ink inline-flex items-center gap-1"
                                                         >
-                                                            {loadingMoreReviews ? 'Loading...' : 'Load more reviews'}
+                                                            {loadingMoreReviews ? 'Loading…' : 'Load more reviews'}
                                                             <ChevronDown className="w-4 h-4" aria-hidden="true" />
                                                         </button>
                                                     </div>
@@ -773,47 +775,36 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                         )}
                                     </div>
 
-                                    <div className="px-6 py-5 border-t border-neutral-100 bg-white flex-shrink-0 z-10 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.08)]">
+                                    <div className="px-6 py-5 border-t border-hairline bg-surface flex-shrink-0 z-10">
                                         <div className="flex items-center justify-between mb-3">
                                             <div>
-                                                <div className="text-xs font-medium text-neutral-500 mb-0.5">Total Price</div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-2xl font-bold font-serif text-sai-charcoal">RM</span>
-                                                    <Counter
-                                                        value={lineTotal}
-                                                        fontSize={28}
-                                                        padding={0}
-                                                        gap={2}
-                                                        textColor="var(--color-sai-charcoal)"
-                                                        fontWeight="bold"
-                                                        gradientHeight={8}
-                                                        gradientFrom="white"
-                                                        gradientTo="transparent"
-                                                    />
-                                                </div>
+                                                <div className="text-xs font-medium text-ink-muted mb-0.5">Total price</div>
+                                                <span className="text-2xl font-semibold text-ink tabular-nums">
+                                                    RM {lineTotal.toFixed(2)}
+                                                </span>
                                             </div>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => void handleAddToCart()}
                                             disabled={missingRequired || isAdded}
-                                            className={`w-full min-h-[48px] py-3 text-base rounded-xl font-bold transition-colors flex items-center justify-center gap-2 ${
+                                            className={`w-full min-h-[48px] py-3 text-sm rounded-[10px] font-medium transition-colors flex items-center justify-center gap-2 ${
                                                 missingRequired
-                                                    ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
+                                                    ? 'bg-subtle text-ink-muted cursor-not-allowed'
                                                     : isAdded
-                                                      ? 'bg-emerald-600 text-white'
-                                                      : 'bg-sai-charcoal text-white hover:bg-black'
+                                                      ? 'bg-[#15633B] text-surface'
+                                                      : 'bg-ink text-surface hover:bg-rose'
                                             }`}
                                         >
                                             {isAdded ? (
                                                 <>
-                                                    <Check className="w-5 h-5" aria-hidden="true" />
-                                                    Added to Cart
+                                                    <Check className="w-4 h-4" aria-hidden="true" />
+                                                    Added to cart
                                                 </>
                                             ) : (
                                                 <>
-                                                    <ShoppingCart className="w-5 h-5" aria-hidden="true" />
-                                                    {missingRequired ? 'Select Required Options' : 'Add to Cart'}
+                                                    <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                                                    {missingRequired ? 'Select required options' : 'Add to cart'}
                                                 </>
                                             )}
                                         </button>

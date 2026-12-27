@@ -1,14 +1,12 @@
 export default function MenuHeader() {
     return (
-        <section className="px-6 pt-20 md:pt-28 pb-6">
-            <div className="max-w-4xl mx-auto text-center">
-                <p className="text-xs md:text-sm font-semibold tracking-[0.2em] uppercase text-sai-charcoal/70 mb-3">
-                    Sweet cravings sorted
-                </p>
-                <h1 className="font-serif text-4xl md:text-5xl font-normal text-sai-pink-dark">
-                    Freshly Baked Treats
-                </h1>
-            </div>
+        <section className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-6 lg:pt-12 pb-6">
+            <h1 className="font-serif text-4xl sm:text-5xl font-medium tracking-[-0.02em] text-ink">
+                Daily treats
+            </h1>
+            <p className="text-sm sm:text-base text-ink-secondary mt-2 max-w-xl">
+                Small-batch brownies, cupcakes, fruitcakes, and loaves available for direct online ordering.
+            </p>
         </section>
     );
 }

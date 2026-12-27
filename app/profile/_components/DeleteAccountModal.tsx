@@ -193,7 +193,7 @@ export default function DeleteAccountModal({ isOpen, onClose }: DeleteAccountMod
                                         value={confirmText}
                                         onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
                                         placeholder="Type DELETE"
-                                        className="w-full min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-600 outline-none transition-all text-center font-mono text-lg tracking-widest"
+                                        className="w-full min-h-[44px] px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#B42318]/20 focus:border-[#B42318] outline-none transition-colors text-center font-mono text-lg tracking-wider"
                                     />
 
                                     <div className="flex gap-3 pt-2">

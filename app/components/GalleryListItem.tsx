@@ -13,14 +13,12 @@ export default function GalleryListItem({ name, description, image_url, onReques
     const footerContent = (
         <div className="flex justify-end w-full">
             <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onRequestQuote();
-                }}
-                className="px-3 py-1.5 rounded-full text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-1"
-                style={{ backgroundColor: 'var(--color-sai-pink)' }}
+                type="button"
+                onClick={onRequestQuote}
+                aria-label={`Request quote for ${name}`}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-ink text-canvas text-xs font-medium hover:bg-rose transition-colors inline-flex items-center gap-1.5 after:absolute after:inset-0 after:content-['']"
             >
-                <MessageCircle className="w-3 h-3" />
+                <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.7} aria-hidden="true" />
                 Quote
             </button>
         </div>

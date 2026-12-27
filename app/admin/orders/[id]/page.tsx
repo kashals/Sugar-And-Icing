@@ -157,7 +157,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                             </h3>
                             <div className="border border-neutral-200 rounded-xl overflow-x-auto">
                                 <table className="w-full text-left min-w-[500px]">
-                                    <thead className="bg-neutral-50 text-[11px] font-bold uppercase tracking-wider text-neutral-500 border-b border-neutral-200">
+                                    <thead className="bg-admin-bg text-xs font-medium text-ink-muted border-b border-hairline">
                                         <tr>
                                             <th className="py-3.5 px-5">Product</th>
                                             <th className="py-3.5 px-5 text-center">Qty</th>
@@ -218,7 +218,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                                     </tbody>
                                     <tfoot className="bg-neutral-50 border-t border-neutral-200">
                                         <tr>
-                                            <td colSpan={3} className="py-4 px-5 text-right font-bold text-neutral-600 uppercase tracking-wider text-xs">
+                                            <td colSpan={3} className="py-4 px-5 text-right font-medium text-ink-secondary text-sm">
                                                 Grand Total
                                             </td>
                                             <td className="py-4 px-5 text-right text-xl font-serif font-bold text-sai-charcoal">

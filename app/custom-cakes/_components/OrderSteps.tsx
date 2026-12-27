@@ -1,61 +1,37 @@
-import NumberBadge from '@/components/ui/number-badge';
-
 export default function OrderSteps() {
+    const steps = [
+        {
+            title: '1. Share your idea',
+            body: 'Send your reference photo, occasion date, and guest count on WhatsApp.',
+        },
+        {
+            title: '2. Confirm your quote',
+            body: 'We agree on weight, sponge flavor, frosting, and final decoration pricing.',
+        },
+        {
+            title: '3. Fresh bake and handover',
+            body: 'Your cake is baked to order for Brickfields pickup or local 50470 delivery.',
+        },
+    ];
+
     return (
-        <section className="bg-gradient-to-br from-pink-50 to-purple-50 py-16 px-4 md:px-8 pb-16">
-            <div className="max-w-6xl mx-auto">
-                <h3 className="font-serif text-3xl text-center text-sai-charcoal mb-8">
-                    How Custom Orders Work
-                </h3>
+        <section className="bg-subtle border-t border-hairline py-16 px-5 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto">
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink mb-10">
+                    How custom orders work
+                </h2>
 
-                {/* Desktop: 3 columns */}
-                <div className="hidden md:grid md:grid-cols-3 gap-6">
-                    <div className="text-center">
-                        <NumberBadge number={1} size="lg" className="mx-auto mb-4" />
-                        <h4 className="font-semibold text-sai-charcoal mb-2">Share Your Vision</h4>
-                        <p className="text-sm text-sai-gray">
-                            Message us on WhatsApp with your cake idea, occasion, and preferences
-                        </p>
-                    </div>
-                    <div className="text-center">
-                        <NumberBadge number={2} size="lg" className="mx-auto mb-4" />
-                        <h4 className="font-semibold text-sai-charcoal mb-2">Get a Quote</h4>
-                        <p className="text-sm text-sai-gray">
-                            We&apos;ll discuss details like size, design, flavors, and provide pricing
-                        </p>
-                    </div>
-                    <div className="text-center">
-                        <NumberBadge number={3} size="lg" className="mx-auto mb-4" />
-                        <h4 className="font-semibold text-sai-charcoal mb-2">Enjoy Your Cake</h4>
-                        <p className="text-sm text-sai-gray">
-                            We&apos;ll bake it fresh and deliver to your location in KL Sentral area
-                        </p>
-                    </div>
-                </div>
-
-                {/* Mobile: Compact list */}
-                <div className="md:hidden space-y-4">
-                    <div className="flex gap-3 items-start">
-                        <NumberBadge number={1} size="md" className="flex-shrink-0" />
-                        <div>
-                            <h4 className="font-semibold text-sai-charcoal mb-1">Share Your Vision</h4>
-                            <p className="text-sm text-sai-gray">Message us on WhatsApp with your cake idea</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-6 border-t border-hairline">
+                    {steps.map((step) => (
+                        <div key={step.title} className="space-y-2">
+                            <h3 className="font-sans text-base font-semibold text-ink">
+                                {step.title}
+                            </h3>
+                            <p className="text-sm text-ink-secondary leading-relaxed max-w-sm">
+                                {step.body}
+                            </p>
                         </div>
-                    </div>
-                    <div className="flex gap-3 items-start">
-                        <NumberBadge number={2} size="md" className="flex-shrink-0" />
-                        <div>
-                            <h4 className="font-semibold text-sai-charcoal mb-1">Get a Quote</h4>
-                            <p className="text-sm text-gray-500">We&apos;ll discuss size, design, and pricing</p>
-                        </div>
-                    </div>
-                    <div className="flex gap-3 items-start">
-                        <NumberBadge number={3} size="md" className="flex-shrink-0" />
-                        <div>
-                            <h4 className="font-semibold text-sai-charcoal mb-1">Enjoy Your Cake</h4>
-                            <p className="text-sm text-sai-gray">Fresh baked and delivered in KL Sentral</p>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             </div>
         </section>

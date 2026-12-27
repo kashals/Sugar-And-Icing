@@ -46,6 +46,7 @@ export default function TurnstileWidget({ onVerify, theme = 'auto', retry = 'nev
             sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!,
             theme,
             retry,
+            size: 'normal',
             callback: (token: string) => {
                 onVerifyRef.current(token);
             },
@@ -58,7 +59,7 @@ export default function TurnstileWidget({ onVerify, theme = 'auto', retry = 'nev
         };
     }, [scriptLoaded, theme, retry]);
 
-    return <div ref={containerRef} className="my-4" />;
+    return <div ref={containerRef} className="relative w-full max-w-[300px] min-h-[65px] mx-auto my-1 overflow-hidden flex items-center justify-center" />;
 }
 
 // Add types for window.turnstile
@@ -71,6 +72,7 @@ declare global {
                     sitekey: string;
                     theme?: 'light' | 'dark' | 'auto';
                     retry?: 'auto' | 'never';
+                    size?: 'normal' | 'compact' | 'flexible';
                     callback?: (token: string) => void;
                 }
             ) => string;

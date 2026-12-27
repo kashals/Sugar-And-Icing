@@ -35,11 +35,10 @@ interface CustomersInteractiveTableProps {
 }
 
 const AVATAR_COLORS = [
-    'bg-pink-100 text-pink-700',
-    'bg-purple-100 text-purple-700',
-    'bg-teal-100 text-teal-700',
-    'bg-amber-100 text-amber-800',
-    'bg-indigo-100 text-indigo-700',
+    'bg-blush text-rose',
+    'bg-subtle text-ink',
+    'bg-blush/70 text-ink',
+    'bg-subtle text-ink-secondary',
 ];
 
 const SORT_OPTIONS: { label: string; value: SortOption }[] = [
@@ -241,30 +240,30 @@ export function CustomersInteractiveTable({
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-neutral-100 bg-neutral-50/60">
-                                <th className="py-4 px-6 w-12 text-center">
-                                    <SharedTableCheckbox checked={allSelected} onClick={toggleSelectAll} />
+                            <tr className="border-b border-hairline bg-admin-bg">
+                                <th className="py-3 px-5 w-12 text-center">
+                                    <SharedTableCheckbox checked={allSelected} onClick={toggleSelectAll} label="Select all customers" />
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap">
-                                    Customer Info
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">
+                                    Customer
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap">
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">
                                     Phone
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap">
-                                    Joined Date
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap">
+                                    Joined
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap text-center">
-                                    Total Orders
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-center">
+                                    Orders
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap text-right">
-                                    Total Spent
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-right">
+                                    Total spent
                                 </th>
-                                <th className="py-4 px-6 text-[11px] font-bold text-neutral-500 uppercase tracking-widest whitespace-nowrap text-right">
+                                <th className="py-3 px-5 text-xs font-medium text-ink-muted whitespace-nowrap text-right">
                                     Actions
                                 </th>
                             </tr>
@@ -348,13 +347,13 @@ export function CustomersInteractiveTable({
                                                 ? format(new Date(customer.created_at), 'MMM do, yyyy')
                                                 : '--'}
                                         </td>
-                                        <td className="py-5 px-6 whitespace-nowrap text-center">
-                                            <span className="inline-block px-3 py-1 bg-neutral-100 rounded-lg text-sm font-bold text-sai-charcoal">
+                                        <td className="py-4 px-5 whitespace-nowrap text-center tabular-nums">
+                                            <span className="inline-block px-2.5 py-0.5 bg-subtle rounded-md text-xs font-semibold text-ink">
                                                 {realOrdersCount}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-6 whitespace-nowrap text-right text-sm font-bold text-sai-charcoal">
-                                            {spent > 0 ? `RM ${spent.toFixed(2)}` : '--'}
+                                        <td className="py-4 px-5 whitespace-nowrap text-right text-sm font-semibold text-ink tabular-nums">
+                                            {spent > 0 ? `RM ${spent.toFixed(2)}` : '-'}
                                         </td>
                                         <td className="py-5 px-6 whitespace-nowrap text-right">
                                             <div className="flex items-center justify-end gap-1">

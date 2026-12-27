@@ -15,7 +15,7 @@ export default async function AddNewProductPage() {
             <div className="max-w-[1600px] mx-auto p-4 md:p-8 space-y-8">
                 {/* Header section */}
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[28px] md:text-[32px] font-extrabold tracking-tight text-sai-charcoal font-display">
+                    <h1 className="text-3xl sm:text-4xl font-serif font-medium tracking-[-0.02em] text-ink">
                         Add New Product
                     </h1>
                     <div className="flex items-center text-sm font-medium text-neutral-400">
