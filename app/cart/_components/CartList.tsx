@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import ConfirmationModal from '@/app/components/ConfirmationModal';
+import AlertModal from '@/app/components/AlertModal';
 import { generateProductSlug } from '@/lib/slugify';
 
 function CartItemThumb({ src, alt }: { src: string | null | undefined; alt: string }) {
@@ -114,16 +114,16 @@ export default function CartList() {
                 })}
             </ul>
 
-            <ConfirmationModal
+            <AlertModal
                 isOpen={Boolean(itemToRemove)}
                 onClose={() => setItemToRemove(null)}
                 onConfirm={() => {
                     if (itemToRemove) removeItem(itemToRemove);
                 }}
-                title="Remove Item?"
-                description="Remove this item from your cart?"
-                confirmLabel="Remove"
-                variant="danger"
+                title="Remove item?"
+                message="Remove this item from your cart?"
+                confirmText="Remove"
+                type="delete"
             />
         </div>
     );

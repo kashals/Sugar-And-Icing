@@ -6,6 +6,9 @@ import { Camera, Upload, X, Loader2, ZoomIn, ZoomOut, RotateCw } from 'lucide-re
 import { uploadAvatar, deleteAvatar } from '@/lib/services/profileService';
 import Cropper, { ReactCropperElement } from 'react-cropper';
 import 'cropperjs/dist/cropper.css';
+import { Modal, ModalFooter, ModalHeader } from '@/app/components/ui/Modal';
+import { buttonClass } from '@/app/components/ui/Button';
+import AlertModal from './AlertModal';
 
 const circleCropStyle = `
   .cropper-view-box, .cropper-face {
@@ -207,73 +210,100 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                 onChange={handleFileSelect}
             />
 
-            {showCropModal && imageSrc && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                    <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-                        <div className="p-4 border-b border-gray-100 flex justify-between items-center">
-                            <h3 className="font-bold text-lg text-sai-charcoal">Adjust Photo</h3>
-                            <button onClick={() => setShowCropModal(false)} className="text-gray-400 hover:text-gray-600">
-                                <X className="w-6 h-6" />
-                            </button>
-                        </div>
+            <Modal
+                isOpen={Boolean(showCropModal && imageSrc)}
+                onClose={() => setShowCropModal(false)}
+                size="md"
+                zIndex="elevated"
+                preventClose={uploading}
+                ariaLabel="Adjust photo"
+            >
+                <ModalHeader
+                    title="Adjust photo"
+                    description="Drag to reposition, or use the controls below to zoom and rotate."
+                    onClose={() => setShowCropModal(false)}
+                    closeDisabled={uploading}
+                    bordered
+                />
 
-                        <div className="relative h-80 w-full bg-black/90">
-                            <Cropper
-                                src={imageSrc}
-                                style={{ height: '100%', width: '100%' }}
-                                initialAspectRatio={1}
-                                aspectRatio={1}
-                                guides={false}
-                                viewMode={1}
-                                dragMode="move"
-                                cropBoxMovable={false}
-                                cropBoxResizable={false}
-                                toggleDragModeOnDblclick={false}
-                                background={false}
-                                ref={cropperRef}
-                            />
-                        </div>
-
-                        <div className="p-6 flex justify-between items-center bg-white">
-                            <div className="flex gap-2">
-                                <button onClick={() => cropperRef.current?.cropper.zoom(0.1)} className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200" type="button">
-                                    <ZoomIn className="w-5 h-5 text-gray-600" />
-                                </button>
-                                <button onClick={() => cropperRef.current?.cropper.zoom(-0.1)} className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200" type="button">
-                                    <ZoomOut className="w-5 h-5 text-gray-600" />
-                                </button>
-                                <button onClick={() => cropperRef.current?.cropper.rotate(90)} className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200" type="button">
-                                    <RotateCw className="w-5 h-5 text-gray-600" />
-                                </button>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={handleSaveCrop}
-                                disabled={uploading}
-                                className="h-10 px-5 bg-rose text-surface text-sm font-medium rounded-[10px] hover:bg-rose-hover transition-colors inline-flex items-center gap-2"
-                            >
-                                {uploading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                                Set photo
-                            </button>
-                        </div>
-                    </div>
+                <div className="relative h-80 w-full bg-espresso">
+                    {imageSrc && (
+                        <Cropper
+                            src={imageSrc}
+                            style={{ height: '100%', width: '100%' }}
+                            initialAspectRatio={1}
+                            aspectRatio={1}
+                            guides={false}
+                            viewMode={1}
+                            dragMode="move"
+                            cropBoxMovable={false}
+                            cropBoxResizable={false}
+                            toggleDragModeOnDblclick={false}
+                            background={false}
+                            ref={cropperRef}
+                        />
+                    )}
                 </div>
-            )}
 
-            {showDeleteModal && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)} />
-                    <div className="relative bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl">
-                        <h3 className="text-lg font-bold text-sai-charcoal mb-2">Remove Profile Picture?</h3>
-                        <p className="text-gray-600 mb-6">Are you sure you want to remove your profile picture? This cannot be undone.</p>
-                        <div className="flex gap-2.5 justify-end">
-                            <button type="button" onClick={() => setShowDeleteModal(false)} className="h-10 px-4 text-sm text-ink-secondary font-medium hover:bg-subtle rounded-[10px]">Cancel</button>
-                            <button type="button" onClick={confirmDelete} className="h-10 px-4 text-sm bg-[#B42318] text-surface font-medium rounded-[10px] hover:bg-[#912018]">Remove</button>
-                        </div>
+                <ModalFooter className="sm:justify-between">
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            aria-label="Zoom in"
+                            onClick={() => cropperRef.current?.cropper.zoom(0.1)}
+                            className={buttonClass({ variant: 'secondary', size: 'icon' })}
+                        >
+                            <ZoomIn className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Zoom out"
+                            onClick={() => cropperRef.current?.cropper.zoom(-0.1)}
+                            className={buttonClass({ variant: 'secondary', size: 'icon' })}
+                        >
+                            <ZoomOut className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Rotate 90 degrees"
+                            onClick={() => cropperRef.current?.cropper.rotate(90)}
+                            className={buttonClass({ variant: 'secondary', size: 'icon' })}
+                        >
+                            <RotateCw className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                        </button>
                     </div>
-                </div>
-            )}
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            disabled={uploading}
+                            onClick={() => setShowCropModal(false)}
+                            className={buttonClass({ variant: 'secondary', size: 'md', className: 'w-full sm:w-auto' })}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSaveCrop}
+                            disabled={uploading}
+                            className={buttonClass({ variant: 'primary', size: 'md', className: 'w-full sm:w-auto' })}
+                        >
+                            {uploading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                            Set photo
+                        </button>
+                    </div>
+                </ModalFooter>
+            </Modal>
+
+            <AlertModal
+                isOpen={showDeleteModal}
+                onClose={() => setShowDeleteModal(false)}
+                onConfirm={confirmDelete}
+                title="Remove profile photo?"
+                message="This removes your current profile picture from your account."
+                type="delete"
+                confirmText="Remove"
+            />
         </div>
     );
 }

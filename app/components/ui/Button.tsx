@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'soft' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const BASE_CLASSES =
@@ -20,6 +20,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
         'bg-transparent text-ink-secondary border border-transparent hover:bg-subtle hover:text-ink',
     danger:
         'bg-[#FDF1F0] text-[#9A2C20] border border-[#F0CBC6] hover:bg-[#FCE4E2]',
+    destructive:
+        'bg-[#B42318] text-surface border border-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(35,26,27,0.18)] hover:bg-[#912018] active:translate-y-[0.5px]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

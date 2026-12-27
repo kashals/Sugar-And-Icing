@@ -6,11 +6,10 @@ import { X, Star, ShoppingCart, ChevronDown, Check, Info } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import AllergenBadge from './AllergenBadge';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { useCart } from '@/hooks/useCart';
 import type { Product } from '@/types';
-import { EASE_EDITORIAL } from './ui/MotionPrimitives';
+import { Modal } from './ui/Modal';
 import {
     calculateLineTotal,
     createStableMetadataKey,
@@ -55,7 +54,6 @@ const REVIEWS_PAGE_SIZE = 5;
 
 export default function ProductDetailModal({ productId, isOpen, onClose }: ProductDetailModalProps) {
     const supabase = createClient();
-    const prefersReduced = useReducedMotion();
     const [product, setProduct] = useState<Product | null>(null);
     const [options, setOptions] = useState<ProductOption[]>([]);
     const [reviews, setReviews] = useState<ReviewItem[]>([]);
@@ -72,15 +70,6 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
     const [selectedDietaryOptions, setSelectedDietaryOptions] = useState<string[]>([]);
     const [isAdded, setIsAdded] = useState(false);
     const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
-
-    useEffect(() => {
-        if (!isOpen) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isOpen, onClose]);
 
     const applyUserPreferences = useCallback(async (loadedOptions: ProductOption[], productType: string) => {
         try {
@@ -335,33 +324,22 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
     };
 
     return (
-        <AnimatePresence>
-            {isOpen && productId && (
-                <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: prefersReduced ? 0 : 0.18 }}
-                        className="absolute inset-0 bg-espresso/60 backdrop-blur-[2px]"
-                        onClick={onClose}
-                    />
-
-                    <motion.div
-                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 12 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
-                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_EDITORIAL }}
-                        className="relative bg-surface border border-hairline rounded-[20px] max-w-5xl w-full h-[90vh] md:h-[85vh] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] overflow-hidden flex flex-col overscroll-contain"
-                    >
-                        <button
-                            type="button"
-                            aria-label="Close product details"
-                            onClick={onClose}
-                            className="absolute top-4 right-4 z-20 w-10 h-10 rounded-[10px] bg-surface border border-hairline hover:bg-subtle flex items-center justify-center transition-colors text-ink"
-                        >
-                            <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-                        </button>
+        <Modal
+            isOpen={Boolean(isOpen && productId)}
+            onClose={onClose}
+            size="2xl"
+            zIndex="base"
+            ariaLabel={product?.name || 'Product details'}
+            panelClassName="h-[90vh] md:h-[85vh] flex flex-col"
+        >
+            <button
+                type="button"
+                aria-label="Close product details"
+                onClick={onClose}
+                className="absolute top-4 right-4 z-20 w-9 h-9 rounded-[9px] bg-surface/95 border border-hairline hover:bg-subtle flex items-center justify-center transition-colors text-ink"
+            >
+                <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
 
                         {loading ? (
                             <div className="flex flex-col lg:flex-row h-full overflow-hidden animate-pulse">
@@ -812,9 +790,6 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                 </div>
                             </div>
                         )}
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
+        </Modal>
     );
 }

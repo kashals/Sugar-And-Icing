@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { EASE_EDITORIAL } from './ui/MotionPrimitives';
+import { buttonClass } from './ui/Button';
 
 interface FilterModalProps {
     isOpen: boolean;
@@ -56,7 +57,7 @@ export default function FilterModal({ isOpen, onClose, sortBy, onSortChange }: F
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: prefersReduced ? 0 : 0.18 }}
-                        className="fixed inset-0 bg-espresso/50 backdrop-blur-[2px]"
+                        className="fixed inset-0 bg-espresso/45 backdrop-blur-[4px]"
                         onClick={handleClose}
                     />
 
@@ -73,7 +74,7 @@ export default function FilterModal({ isOpen, onClose, sortBy, onSortChange }: F
                                 type="button"
                                 onClick={handleClose}
                                 aria-label="Close sort drawer"
-                                className="w-10 h-10 rounded-[10px] bg-subtle flex items-center justify-center text-ink hover:bg-hairline transition-colors"
+                                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
                             >
                                 <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                             </button>
@@ -108,7 +109,7 @@ export default function FilterModal({ isOpen, onClose, sortBy, onSortChange }: F
                         <button
                             type="button"
                             onClick={handleApply}
-                            className="w-full min-h-[48px] bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors"
+                            className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}
                         >
                             Apply sort
                         </button>

@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Search, Filter, ChevronDown } from 'lucide-react';
+import { Filter, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 import { buttonClass } from '@/app/components/ui/Button';
+import { Modal, ModalHeader } from '@/app/components/ui/Modal';
 import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 
 import { CartItem, Order, OrderItem } from '@/types';
-import dynamic from 'next/dynamic';
-import RateOrderModal from '@/app/components/RateOrderModal';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/hooks/useCart';
@@ -105,113 +104,90 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
         setPrevFilterKey(`${activeTab}-${searchQuery}-${sortOption}`);
     }
 
-    if (!isOpen) return null;
-
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="fixed inset-0 h-screen w-screen bg-espresso/55 backdrop-blur-[2px] z-[60] flex items-center justify-center p-4"
-                    >
-                        <motion.div
-                            initial={{ scale: 0.98, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.98, opacity: 0 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="bg-canvas w-full max-w-5xl h-[85vh] rounded-[20px] shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] flex flex-col overflow-hidden border border-hairline overscroll-contain"
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            size="2xl"
+            zIndex="base"
+            ariaLabel="Order history"
+            panelClassName="bg-canvas h-[85vh] flex flex-col"
+        >
+            <ModalHeader
+                title="Order history"
+                description="Track your past and active purchases."
+                onClose={onClose}
+                closeLabel="Close order history"
+                bordered
+                className="bg-surface"
+            />
+
+            <div className="bg-surface border-b border-hairline px-6 overflow-x-auto scrollbar-hide shrink-0">
+                <div className="flex w-max min-w-full gap-6">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`relative py-3.5 text-sm font-medium transition-colors whitespace-nowrap ${
+                                activeTab === tab.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                            }`}
                         >
-                            <div className="bg-surface px-7 py-5 flex items-center justify-between border-b border-hairline">
-                                <div>
-                                    <h2 className="text-3xl font-serif font-medium text-ink">Order history</h2>
-                                    <p className="text-sm text-ink-secondary mt-0.5">Track your past and active purchases</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    aria-label="Close order history"
-                                    onClick={onClose}
-                                    className="w-10 h-10 hover:bg-subtle rounded-[10px] border border-hairline flex items-center justify-center text-ink-secondary hover:text-ink transition-colors"
-                                >
-                                    <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-                                </button>
-                            </div>
-
-                            <div className="bg-surface border-b border-hairline px-6 overflow-x-auto scrollbar-hide">
-                                <div className="flex w-max min-w-full gap-6">
-                                    {TABS.map((tab) => (
-                                        <button
-                                            key={tab.id}
-                                            type="button"
-                                            onClick={() => setActiveTab(tab.id)}
-                                            className={`relative py-3.5 text-sm font-medium transition-colors whitespace-nowrap ${
-                                                activeTab === tab.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                                            }`}
-                                        >
-                                            {tab.label}
-                                            {activeTab === tab.id && (
-                                                <motion.div
-                                                    layoutId="activeTab"
-                                                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-rose rounded-full"
-                                                />
-                                            )}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="bg-canvas p-5 pb-2 border-b border-hairline">
-                                <div className="flex gap-3 items-center pb-3">
-                                    <SharedSearchBar
-                                        searchQuery={searchQuery}
-                                        setSearchQuery={setSearchQuery}
-                                        placeholder="Search by order ID or product name..."
-                                    />
-                                    <SharedFilterDropdown
-                                        options={[
-                                            { label: 'Latest first', value: 'newest' },
-                                            { label: 'Oldest first', value: 'oldest' },
-                                            { label: 'Price: high to low', value: 'price_high' },
-                                            { label: 'Price: low to high', value: 'price_low' }
-                                        ]}
-                                        activeValue={sortOption}
-                                        onFilterChange={setSortOption}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex-1 overflow-y-auto p-6 pt-4 space-y-4">
-                                {paginatedOrders.length > 0 ? (
-                                    paginatedOrders.map(order => (
-                                        <HistoryOrderCard key={order.id} order={order} router={router} onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }} />
-                                    ))
-                                ) : (
-                                    <div className="flex flex-col items-center justify-center h-full text-ink-muted">
-                                        <div className="w-12 h-12 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
-                                            <Filter className="w-5 h-5 text-ink-muted" aria-hidden="true" />
-                                        </div>
-                                        <p className="text-sm font-medium text-ink">No orders found</p>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="bg-surface border-t border-hairline p-4 flex justify-center">
-                                <SharedPagination
-                                    currentPage={page}
-                                    totalPages={totalPages}
-                                    onPageChange={setPage}
+                            {tab.label}
+                            {activeTab === tab.id && (
+                                <motion.div
+                                    layoutId="activeTab"
+                                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-rose rounded-full"
                                 />
-                            </div>
+                            )}
+                        </button>
+                    ))}
+                </div>
+            </div>
 
-                        </motion.div>
-                    </motion.div>
-                </>
-            )
-            }
-        </AnimatePresence >
+            <div className="bg-canvas px-6 pt-4 pb-3 border-b border-hairline shrink-0">
+                <div className="flex gap-3 items-center">
+                    <SharedSearchBar
+                        searchQuery={searchQuery}
+                        setSearchQuery={setSearchQuery}
+                        placeholder="Search by order ID or product name..."
+                    />
+                    <SharedFilterDropdown
+                        options={[
+                            { label: 'Latest first', value: 'newest' },
+                            { label: 'Oldest first', value: 'oldest' },
+                            { label: 'Price: high to low', value: 'price_high' },
+                            { label: 'Price: low to high', value: 'price_low' }
+                        ]}
+                        activeValue={sortOption}
+                        onFilterChange={setSortOption}
+                    />
+                </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {paginatedOrders.length > 0 ? (
+                    paginatedOrders.map(order => (
+                        <HistoryOrderCard key={order.id} order={order} router={router} onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }} />
+                    ))
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-ink-muted">
+                        <div className="w-11 h-11 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
+                            <Filter className="w-4 h-4 text-ink-muted" aria-hidden="true" />
+                        </div>
+                        <p className="text-sm font-medium text-ink">No orders found</p>
+                    </div>
+                )}
+            </div>
+
+            <div className="bg-surface border-t border-hairline p-4 flex justify-center shrink-0">
+                <SharedPagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                />
+            </div>
+        </Modal>
     );
 }
 
@@ -269,24 +245,6 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
         window.addEventListener('reviews-updated', handler);
         return () => window.removeEventListener('reviews-updated', handler);
     }, [order.id, supabase]);
-
-
-    // set status and label color
-
-    const getStatusLabel = (status: string) => {
-        switch (status) {
-            case 'pending_payment': return { text: 'To Pay', color: 'text-orange-600 bg-orange-50 border-orange-100' };
-            case 'paid': return { text: 'Preparing', color: 'text-indigo-600 bg-indigo-50 border-indigo-100' };
-            case 'processing': return { text: 'Preparing', color: 'text-indigo-600 bg-indigo-50 border-indigo-100' };
-            case 'shipped': return { text: 'Ready to Pickup', color: 'text-blue-600 bg-blue-50 border-blue-100' };
-            case 'delivered': return { text: 'Completed', color: 'text-green-600 bg-green-50 border-green-100' };
-            case 'cancelled': return { text: 'Cancelled', color: 'text-gray-500 bg-gray-100 border-gray-200' };
-            case 'refunded': return { text: 'Refunded', color: 'text-red-600 bg-red-50 border-red-100' };
-            default: return { text: status.replace('_', ' '), color: 'text-gray-600 bg-gray-50 border-gray-200' };
-        }
-    };
-
-    const statusConfig = getStatusLabel(order.status);
 
     const getImageUrl = (item: OrderItem): string | null => {
         const product = Array.isArray(item.products) ? item.products[0] : item.products;

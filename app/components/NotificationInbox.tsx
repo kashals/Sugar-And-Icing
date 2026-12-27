@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 import { buttonClass } from '@/app/components/ui/Button';
-import ConfirmationModal from './ConfirmationModal';
+import AlertModal from './AlertModal';
 
 interface Notification {
     id: string;
@@ -294,14 +294,14 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
                 onPageChange={setPage}
             />
 
-            <ConfirmationModal
+            <AlertModal
                 isOpen={confirmation.isOpen}
                 onClose={() => setConfirmation((prev) => ({ ...prev, isOpen: false }))}
                 onConfirm={confirmation.onConfirm}
                 title={confirmation.title}
-                description={confirmation.description}
-                variant={confirmation.variant}
-                confirmLabel={confirmation.confirmLabel}
+                message={confirmation.description}
+                type={confirmation.variant === 'danger' ? 'delete' : 'confirm'}
+                confirmText={confirmation.confirmLabel ?? 'Confirm'}
             />
         </div>
     );

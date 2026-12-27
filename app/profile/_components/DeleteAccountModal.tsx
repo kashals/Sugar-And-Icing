@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
+import { useState, useEffect, useCallback, useId } from 'react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/app/components/ui/Modal';
+import { buttonClass } from '@/app/components/ui/Button';
 
 interface DeleteAccountModalProps {
     isOpen: boolean;
@@ -12,6 +13,7 @@ interface DeleteAccountModalProps {
 }
 
 export default function DeleteAccountModal({ isOpen, onClose }: DeleteAccountModalProps) {
+    const titleId = useId();
     const supabase = createClient();
     const [step, setStep] = useState<'warning' | 'confirm' | 'deleting' | 'error'>('warning');
     const [confirmText, setConfirmText] = useState('');
@@ -44,19 +46,13 @@ export default function DeleteAccountModal({ isOpen, onClose }: DeleteAccountMod
     useEffect(() => {
         if (isOpen) {
             void checkActiveOrders();
-            const onKeyDown = (e: KeyboardEvent) => {
-                if (e.key === 'Escape' && step !== 'deleting') {
-                    onClose();
-                }
-            };
-            window.addEventListener('keydown', onKeyDown);
-            return () => window.removeEventListener('keydown', onKeyDown);
+            return;
         }
         setStep('warning');
         setConfirmText('');
         setError(null);
         setActiveOrderCount(null);
-    }, [isOpen, checkActiveOrders, step, onClose]);
+    }, [isOpen, checkActiveOrders]);
 
     const handleDelete = async () => {
         if (confirmText !== 'DELETE') return;
@@ -87,175 +83,174 @@ export default function DeleteAccountModal({ isOpen, onClose }: DeleteAccountMod
         }
     };
 
+    const hasActiveOrders = activeOrderCount !== null && activeOrderCount > 0;
+
     return (
-        <AnimatePresence>
-            {isOpen && (
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            size="md"
+            zIndex="elevated"
+            tone="danger"
+            preventClose={step === 'deleting'}
+            ariaLabelledBy={titleId}
+        >
+            <ModalHeader
+                title="Delete account"
+                titleId={titleId}
+                description="Permanent removal of your profile and saved bakery details."
+                onClose={step === 'deleting' ? undefined : onClose}
+                bordered
+            />
+
+            {step === 'warning' && (
                 <>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => { if (step !== 'deleting') onClose(); }}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
-                    />
-
-                    <motion.div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-account-title"
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md z-50"
-                    >
-                        <div className="bg-white rounded-2xl shadow-xl p-6 mx-4">
-                            <div className="flex items-center justify-between mb-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                                        <Trash2 className="w-5 h-5 text-red-600" aria-hidden="true" />
-                                    </div>
-                                    <h2 id="delete-account-title" className="text-xl font-bold text-sai-charcoal">
-                                        Delete Account
-                                    </h2>
-                                </div>
-                                {step !== 'deleting' && (
-                                    <button
-                                        type="button"
-                                        aria-label="Close dialog"
-                                        onClick={onClose}
-                                        className="p-2 hover:bg-neutral-100 rounded-full transition-colors"
-                                    >
-                                        <X className="w-5 h-5 text-neutral-600" aria-hidden="true" />
-                                    </button>
-                                )}
-                            </div>
-
-                            {step === 'warning' && (
-                                <div className="space-y-4">
-                                    <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
-                                        <div className="flex gap-3">
-                                            <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                                            <div>
-                                                <p className="font-medium text-red-800">This action cannot be undone</p>
-                                                <p className="text-sm text-red-700 mt-1">
-                                                    Deleting your account permanently removes your profile, saved addresses, occasions, cart, and notifications. Completed order records are anonymized for accounting.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {checkingOrders ? (
-                                        <div className="flex items-center justify-center py-4">
-                                            <Loader2 className="w-5 h-5 animate-spin text-neutral-500" aria-hidden="true" />
-                                            <span className="ml-2 text-neutral-600 text-sm">Checking active orders...</span>
-                                        </div>
-                                    ) : activeOrderCount !== null && activeOrderCount > 0 ? (
-                                        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
-                                            <AlertTriangle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                                            <div>
-                                                <p className="font-medium text-amber-800">You have {activeOrderCount} active order(s)</p>
-                                                <p className="text-sm text-amber-700 mt-1">
-                                                    Wait until all orders are completed, cancelled, or refunded before deleting your account.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ) : null}
-
-                                    <div className="flex gap-3 pt-2">
-                                        <button
-                                            type="button"
-                                            onClick={onClose}
-                                            className="flex-1 min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl text-neutral-700 font-medium hover:bg-neutral-50 transition-colors"
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setStep('confirm')}
-                                            disabled={checkingOrders || (activeOrderCount !== null && activeOrderCount > 0)}
-                                            className="flex-1 min-h-[44px] px-4 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors disabled:opacity-50"
-                                        >
-                                            Continue
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            {step === 'confirm' && (
-                                <div className="space-y-4">
-                                    <label htmlFor="delete-confirm-input" className="block text-neutral-700 text-sm">
-                                        Type <span className="font-mono font-bold text-red-700">DELETE</span> below to confirm:
-                                    </label>
-
-                                    <input
-                                        id="delete-confirm-input"
-                                        type="text"
-                                        value={confirmText}
-                                        onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
-                                        placeholder="Type DELETE"
-                                        className="w-full min-h-[44px] px-3.5 py-2.5 border border-border-strong bg-surface rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#B42318]/20 focus:border-[#B42318] outline-none transition-colors text-center font-mono text-lg tracking-wider"
-                                    />
-
-                                    <div className="flex gap-3 pt-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setStep('warning');
-                                                setConfirmText('');
-                                            }}
-                                            className="flex-1 min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl text-neutral-700 font-medium hover:bg-neutral-50 transition-colors"
-                                        >
-                                            Back
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleDelete}
-                                            disabled={confirmText !== 'DELETE'}
-                                            className="flex-1 min-h-[44px] px-4 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors disabled:opacity-50"
-                                        >
-                                            Delete Forever
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            {step === 'deleting' && (
-                                <div className="text-center py-8">
-                                    <Loader2 className="w-12 h-12 animate-spin text-red-600 mx-auto mb-4" aria-hidden="true" />
-                                    <p className="text-neutral-700 font-medium">Deleting your account...</p>
-                                    <p className="text-sm text-neutral-500 mt-2">Do not close this window.</p>
-                                </div>
-                            )}
-
-                            {step === 'error' && (
-                                <div className="space-y-4">
-                                    <div className="p-4 bg-red-50 border border-red-200 rounded-xl" role="alert">
-                                        <p className="font-medium text-red-800">Failed to delete account</p>
-                                        <p className="text-sm text-red-700 mt-1">{error}</p>
-                                    </div>
-
-                                    <div className="flex gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={onClose}
-                                            className="flex-1 min-h-[44px] px-4 py-3 border border-neutral-200 rounded-xl text-neutral-700 font-medium hover:bg-neutral-50 transition-colors"
-                                        >
-                                            Close
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setStep('confirm')}
-                                            className="flex-1 min-h-[44px] px-4 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors"
-                                        >
-                                            Try Again
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                    <ModalBody className="space-y-4">
+                        <div className="bg-canvas border border-hairline rounded-xl p-4 space-y-2.5">
+                            <p className="text-xs font-semibold text-ink">What happens next</p>
+                            <ul className="space-y-1.5 text-sm text-ink-secondary list-disc list-inside leading-relaxed">
+                                <li>Your profile, addresses, occasions, cart, and inbox are removed.</li>
+                                <li>Your sign-in access is permanently revoked.</li>
+                                <li>Completed order records are anonymized for accounting.</li>
+                            </ul>
                         </div>
-                    </motion.div>
+
+                        {checkingOrders ? (
+                            <div className="flex items-center gap-2 text-sm text-ink-secondary py-1">
+                                <Loader2 className="w-4 h-4 animate-spin text-ink-muted" aria-hidden="true" />
+                                <span>Checking active orders</span>
+                            </div>
+                        ) : hasActiveOrders ? (
+                            <div className="p-3.5 bg-[#FEF6E7] border border-[#F2D8A7] rounded-[10px] flex gap-2.5">
+                                <AlertTriangle className="w-4 h-4 text-[#8F5109] shrink-0 mt-0.5" strokeWidth={1.7} aria-hidden="true" />
+                                <div>
+                                    <p className="text-sm font-medium text-[#8F5109]">
+                                        You have {activeOrderCount} active {activeOrderCount === 1 ? 'order' : 'orders'}
+                                    </p>
+                                    <p className="text-xs text-[#8F5109]/90 mt-0.5 leading-relaxed">
+                                        Wait until all orders are completed, cancelled, or refunded before closing your account.
+                                    </p>
+                                </div>
+                            </div>
+                        ) : null}
+                    </ModalBody>
+
+                    <ModalFooter>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className={buttonClass({
+                                variant: 'secondary',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setStep('confirm')}
+                            disabled={checkingOrders || hasActiveOrders}
+                            className={buttonClass({
+                                variant: 'destructive',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Continue
+                        </button>
+                    </ModalFooter>
                 </>
             )}
-        </AnimatePresence>
+
+            {step === 'confirm' && (
+                <>
+                    <ModalBody className="space-y-3">
+                        <label htmlFor="delete-confirm-input" className="block text-sm text-ink-secondary leading-relaxed">
+                            Type <span className="font-mono font-semibold text-[#9A2C20]">DELETE</span> below to confirm permanent account removal.
+                        </label>
+                        <input
+                            id="delete-confirm-input"
+                            type="text"
+                            value={confirmText}
+                            onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
+                            placeholder="DELETE"
+                            className="w-full h-11 px-3.5 border border-border-strong bg-surface rounded-[10px] text-center font-mono text-sm tracking-widest text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]/20 focus:border-[#B42318] transition-colors"
+                        />
+                    </ModalBody>
+
+                    <ModalFooter>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setStep('warning');
+                                setConfirmText('');
+                            }}
+                            className={buttonClass({
+                                variant: 'secondary',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Back
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void handleDelete()}
+                            disabled={confirmText !== 'DELETE'}
+                            className={buttonClass({
+                                variant: 'destructive',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Delete forever
+                        </button>
+                    </ModalFooter>
+                </>
+            )}
+
+            {step === 'deleting' && (
+                <ModalBody className="py-8 flex items-center gap-3 text-sm text-ink-secondary">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#9A2C20] shrink-0" aria-hidden="true" />
+                    <span>Deleting your account. Do not close this window.</span>
+                </ModalBody>
+            )}
+
+            {step === 'error' && (
+                <>
+                    <ModalBody>
+                        <div className="p-3.5 bg-[#FDF1F0] border border-[#F0CBC6] rounded-[10px]" role="alert">
+                            <p className="text-sm font-medium text-[#9A2C20]">Failed to delete account</p>
+                            <p className="text-sm text-[#9A2C20]/90 mt-1">{error}</p>
+                        </div>
+                    </ModalBody>
+                    <ModalFooter>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className={buttonClass({
+                                variant: 'secondary',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Close
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setStep('confirm')}
+                            className={buttonClass({
+                                variant: 'destructive',
+                                size: 'md',
+                                className: 'w-full sm:w-auto',
+                            })}
+                        >
+                            Try again
+                        </button>
+                    </ModalFooter>
+                </>
+            )}
+        </Modal>
     );
 }
