@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Check, Loader2 } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowLeft, Check, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { emailSchema } from '@/lib/validations';
 import TurnstileWidget from '@/app/components/TurnstileWidget';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export default function ForgotPasswordPage() {
     const supabase = createClient();
@@ -59,60 +61,81 @@ export default function ForgotPasswordPage() {
     };
 
     return (
-        <div className="min-h-[80vh] flex items-center justify-center px-5 py-16 bg-canvas">
-            <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline">
-                {sent ? (
-                    <div className="text-center space-y-4">
-                        <div className="w-12 h-12 bg-[#EDF7F1] rounded-xl flex items-center justify-center mx-auto">
-                            <Check className="w-6 h-6 text-[#15633B]" strokeWidth={1.8} aria-hidden="true" />
-                        </div>
-                        <h1 className="text-3xl font-serif font-medium text-ink">Check your email</h1>
-                        <p className="text-sm text-ink-secondary leading-relaxed">
-                            If an account exists for <strong className="text-ink">{email}</strong>, we sent a password reset link.
-                        </p>
-                        <p className="text-xs text-ink-muted">
-                            Did not receive an email? Check spam or{' '}
-                            <button
-                                type="button"
-                                onClick={() => setSent(false)}
-                                className="text-rose hover:underline font-medium"
-                            >
-                                try again
-                            </button>.
-                        </p>
-                        <div className="pt-2">
-                            <Link
-                                href="/login"
-                                className="inline-flex items-center justify-center min-h-[44px] px-6 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors"
-                            >
-                                Back to sign in
-                            </Link>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <Link
-                            href="/login"
-                            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink mb-6 transition-colors"
-                        >
-                            <ArrowLeft className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
-                            Back to sign in
-                        </Link>
+        <div className="min-h-screen bg-canvas grid grid-cols-1 lg:grid-cols-12 pb-20 lg:pb-0">
+            <div className="lg:col-span-6 flex flex-col justify-between px-5 sm:px-10 lg:px-16 py-6 min-h-screen overflow-x-hidden">
+                <div className="flex items-center justify-between gap-4">
+                    <Link href="/" className="inline-flex items-center gap-2.5">
+                        <Image
+                            src="/images/logo/icon-pink.svg"
+                            alt=""
+                            width={26}
+                            height={26}
+                            className="object-contain"
+                        />
+                        <span translate="no" className="font-serif text-[22px] font-medium text-ink">
+                            Sugar &amp; Icing
+                        </span>
+                    </Link>
+                    <Link
+                        href="/login"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
+                    >
+                        <ArrowLeft className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                        Back to sign in
+                    </Link>
+                </div>
 
-                        <div className="flex items-center gap-3.5 mb-6">
-                            <div className="w-11 h-11 bg-blush rounded-xl flex items-center justify-center shrink-0">
-                                <Mail className="w-5 h-5 text-rose" strokeWidth={1.6} aria-hidden="true" />
+                <div className="w-full max-w-[440px] mx-auto my-8 lg:my-auto py-4">
+                    {sent ? (
+                        <div className="space-y-5">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#EDF7F1] border border-[#C5E5D2] text-[#15633B] text-xs font-medium">
+                                <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                                Reset link sent
                             </div>
-                            <div>
-                                <h1 className="text-3xl font-serif font-medium text-ink">Reset password</h1>
-                                <p className="text-ink-secondary text-sm">Enter your email to receive a reset link.</p>
+                            <div className="space-y-2">
+                                <h1 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-ink">
+                                    Check your inbox
+                                </h1>
+                                <p className="text-sm text-ink-secondary leading-relaxed">
+                                    If an account exists for <strong className="font-medium text-ink">{email}</strong>, we sent instructions to choose a new password.
+                                </p>
+                            </div>
+                            <div className="pt-2 space-y-3">
+                                <Link
+                                    href="/login"
+                                    className={buttonClass({ variant: 'dark', size: 'lg', fullWidth: true })}
+                                >
+                                    Return to sign in
+                                </Link>
+                                <p className="text-xs text-ink-muted text-center">
+                                    Did not receive an email? Check spam or{' '}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSent(false);
+                                            setTurnstileToken(null);
+                                        }}
+                                        className="text-rose hover:underline font-medium"
+                                    >
+                                        send another link
+                                    </button>.
+                                </p>
                             </div>
                         </div>
-
+                    ) : (
                         <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="mb-6">
+                                <h1 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-ink">
+                                    Reset password
+                                </h1>
+                                <p className="text-sm text-ink-secondary mt-1.5 leading-relaxed">
+                                    Enter the email linked to your account and we will send a recovery link.
+                                </p>
+                            </div>
+
                             <div>
                                 <label htmlFor="forgot-email" className="block text-sm font-medium text-ink mb-1.5">
-                                    Email address
+                                    Email
                                 </label>
                                 <input
                                     id="forgot-email"
@@ -121,18 +144,20 @@ export default function ForgotPasswordPage() {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     required
+                                    disabled={loading}
                                     autoComplete="email"
                                     placeholder="you@example.com"
-                                    className="w-full h-11 px-3.5 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
+                                    className="w-full h-11 px-3.5 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose disabled:opacity-60 transition-colors"
                                 />
                             </div>
 
-                            <div className="flex justify-center w-full">
+                            <div className="w-full pt-1">
                                 <TurnstileWidget
                                     onVerify={(token) => {
                                         setTurnstileToken(token);
                                         setError(null);
                                     }}
+                                    onExpire={() => setTurnstileToken(null)}
                                     retry="auto"
                                     theme="light"
                                 />
@@ -147,20 +172,38 @@ export default function ForgotPasswordPage() {
                             <button
                                 type="submit"
                                 disabled={loading || !turnstileToken}
-                                className="w-full min-h-[46px] px-4 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                                className={buttonClass({ variant: 'dark', size: 'lg', fullWidth: true })}
                             >
-                                {loading ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                                        Sending…
-                                    </>
-                                ) : (
-                                    'Send reset link'
-                                )}
+                                {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                                {loading ? 'Sending link' : 'Send reset link'}
                             </button>
                         </form>
-                    </>
-                )}
+                    )}
+                </div>
+
+                <p className="text-xs text-ink-muted">
+                    Brickfields, KL Sentral. Local pickup and 50470 delivery.
+                </p>
+            </div>
+
+            <div className="hidden lg:block lg:col-span-6 relative bg-espresso overflow-hidden sticky top-0 h-screen">
+                <Image
+                    src="/images/hero/baking.png"
+                    alt="Sugar & Icing bakery studio table"
+                    fill
+                    sizes="50vw"
+                    className="object-cover"
+                    priority
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/20 to-transparent" />
+                <div className="absolute bottom-12 left-12 right-12 max-w-md space-y-3 text-canvas">
+                    <h2 className="font-serif text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-canvas">
+                        Custom cakes and treats baked in Brickfields
+                    </h2>
+                    <p className="text-sm text-canvas/80 leading-relaxed">
+                        Track order status, save delivery addresses, and set reminders for upcoming celebrations.
+                    </p>
+                </div>
             </div>
         </div>
     );

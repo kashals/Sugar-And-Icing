@@ -124,7 +124,14 @@ export default function Navbar() {
         };
     }, []);
 
-    if (pathname?.startsWith('/admin') || pathname === '/login') return null;
+    if (
+        pathname?.startsWith('/admin') ||
+        pathname === '/login' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password'
+    ) {
+        return null;
+    }
 
     return (
         <header

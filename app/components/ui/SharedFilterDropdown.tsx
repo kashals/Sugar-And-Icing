@@ -36,7 +36,7 @@ export default function SharedFilterDropdown({
     const showLabel = !iconOnly;
 
     return (
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
                 {showLabel ? (
                     <button

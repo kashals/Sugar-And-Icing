@@ -173,7 +173,7 @@ export default function InboxTrigger({ userId: propUserId, className = '' }: Inb
     };
 
     return (
-        <DropdownMenu open={open} onOpenChange={handleOpenChange}>
+        <DropdownMenu modal={false} open={open} onOpenChange={handleOpenChange}>
             <DropdownMenuTrigger asChild>
                 <button
                     type="button"
@@ -196,7 +196,7 @@ export default function InboxTrigger({ userId: propUserId, className = '' }: Inb
             <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-[340px] max-w-[calc(100vw-1.5rem)] p-0 rounded-2xl bg-surface border border-hairline shadow-[var(--shadow-large)] overflow-hidden z-50"
+                className="w-[340px] max-w-[calc(100vw-1.5rem)] p-0 rounded-2xl bg-surface border border-hairline shadow-[var(--shadow-large)] overflow-hidden z-50 origin-top-right"
             >
                 <div className="px-4 py-3 border-b border-hairline flex items-center justify-between gap-2 bg-surface">
                     <div className="flex items-center gap-2 min-w-0">

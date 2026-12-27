@@ -3,12 +3,12 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Loader2 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { EASE_EDITORIAL } from '@/app/components/ui/MotionPrimitives';
 import SignInForm from './_components/SignInForm';
 import SignUpForm from './_components/SignUpForm';
 import AuthSuccess from './_components/AuthSuccess';
+import LoginSkeleton from './loading';
 
 function AuthContent() {
     const prefersReduced = useReducedMotion();
@@ -99,7 +99,6 @@ function AuthContent() {
                                 transition={{ duration: prefersReduced ? 0 : 0.2, ease: EASE_EDITORIAL }}
                             >
                                 <SignUpForm
-                                    setIsSignUp={setIsSignUp}
                                     setErrors={setErrors}
                                     errors={errors}
                                     onSuccess={handleSignupSuccess}
@@ -114,7 +113,6 @@ function AuthContent() {
                                 transition={{ duration: prefersReduced ? 0 : 0.2, ease: EASE_EDITORIAL }}
                             >
                                 <SignInForm
-                                    setIsSignUp={setIsSignUp}
                                     setErrors={setErrors}
                                     errors={errors}
                                 />
@@ -153,13 +151,7 @@ function AuthContent() {
 
 export default function AuthPage() {
     return (
-        <Suspense
-            fallback={
-                <div className="min-h-screen flex items-center justify-center bg-canvas">
-                    <Loader2 className="w-7 h-7 animate-spin text-rose" aria-label="Loading sign in page" />
-                </div>
-            }
-        >
+        <Suspense fallback={<LoginSkeleton />}>
             <AuthContent />
         </Suspense>
     );

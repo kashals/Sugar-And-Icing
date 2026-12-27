@@ -2,7 +2,9 @@
 
 import { useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Trash2, MapPin, Plus, Star, Pencil } from 'lucide-react';
+import { Trash2, MapPin, Plus, Star, Pencil, Home, Building2 } from 'lucide-react';
+import ToggleSwitch from '@/components/ui/toggle-switch';
+import { buttonClass } from '@/app/components/ui/Button';
 import AlertModal from './AlertModal';
 import type { Address } from '@/lib/services/authService';
 
@@ -16,6 +18,11 @@ interface AddressManagerProps {
 const ALLOWED_POSTCODES = ['50470'];
 const FIXED_CITY = 'Kuala Lumpur';
 const FIXED_STATE = 'Kuala Lumpur';
+const ADDRESS_LABELS = [
+    { value: 'Home', label: 'Home', icon: Home },
+    { value: 'Office', label: 'Office', icon: Building2 },
+    { value: 'Other', label: 'Other', icon: MapPin },
+] as const;
 
 export default function AddressManager({ addresses, onUpdate, userId, initialIsAdding = false }: AddressManagerProps) {
     const supabase = createClient();
@@ -199,15 +206,16 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-sai-charcoal">Address Book</h3>
-                <div className="flex items-center gap-4">
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="font-serif text-xl font-semibold text-ink">Address book</h3>
+                <div className="flex items-center gap-3">
                     {addresses.length >= 5 && !editingId && !isAdding && (
-                        <span className="text-xs text-red-500 font-medium bg-red-50 px-2 py-1 rounded-md">
-                            Limit Reached (5/5)
+                        <span className="text-xs text-[#9A2C20] font-medium bg-[#FDF1F0] border border-[#F0CBC6] px-2 py-1 rounded-md">
+                            Limit reached (5/5)
                         </span>
                     )}
                     <button
+                        type="button"
                         disabled={addresses.length >= 5 && !editingId && !isAdding}
                         onClick={() => {
                             if (addresses.length >= 5 && !editingId && !isAdding) return;
@@ -223,10 +231,10 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                             });
                             setIsAdding(!isAdding);
                         }}
-                        className="flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-xs font-medium text-rose hover:bg-blush transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className={buttonClass({ variant: 'soft', size: 'sm' })}
                     >
-                        <Plus className="w-4 h-4" />
-                        Add New
+                        <Plus className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
+                        Add new
                     </button>
                 </div>
             </div>
@@ -309,28 +317,47 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
             {isAdding && (
                 <div
                     ref={formRef}
-                    className="bg-canvas rounded-xl p-5 border border-hairline"
+                    className="bg-canvas rounded-2xl p-5 border border-hairline"
                 >
-                    <h4 className="font-medium text-ink mb-4">{editingId ? 'Edit address' : 'Add new address'}</h4>
+                    <h4 className="font-serif text-lg font-semibold text-ink mb-4">{editingId ? 'Edit address' : 'Add new address'}</h4>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label className="block text-xs font-medium text-ink-secondary mb-1">Label</label>
-                                <select
-                                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
-                                    value={formData.label}
-                                    onChange={e => setFormData({ ...formData, label: e.target.value })}
+                                <span className="block text-xs font-medium text-ink-secondary mb-1.5">Label</span>
+                                <div
+                                    role="radiogroup"
+                                    aria-label="Address label"
+                                    className="grid grid-cols-3 gap-1 p-1 h-10 rounded-[10px] bg-subtle border border-hairline"
                                 >
-                                    <option>Home</option>
-                                    <option>Office</option>
-                                    <option>Other</option>
-                                </select>
+                                    {ADDRESS_LABELS.map((option) => {
+                                        const OptionIcon = option.icon;
+                                        const active = formData.label === option.value;
+                                        return (
+                                            <button
+                                                key={option.value}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={active}
+                                                onClick={() => setFormData({ ...formData, label: option.value })}
+                                                className={`h-full rounded-[7px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-[background-color,color,box-shadow] duration-150 ${
+                                                    active
+                                                        ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(35,26,27,0.06)]'
+                                                        : 'text-ink-secondary hover:text-ink'
+                                                }`}
+                                            >
+                                                <OptionIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                                                {option.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-ink-secondary mb-1">Postcode</label>
+                                <label htmlFor="address-postcode" className="block text-xs font-medium text-ink-secondary mb-1.5">Postcode</label>
                                 <input
+                                    id="address-postcode"
                                     required
-                                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink tabular-nums"
+                                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors tabular-nums"
                                     placeholder="50470"
                                     value={formData.postcode}
                                     onChange={e => setFormData({ ...formData, postcode: e.target.value })}
@@ -338,16 +365,18 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                             </div>
                         </div>
 
-                        <div>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    className="accent-rose rounded"
-                                    checked={formData.is_default}
-                                    onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
-                                />
-                                <span className="text-sm text-ink-secondary">Set as default delivery address</span>
-                            </label>
+                        <div className="pt-3 pb-3 border-y border-hairline flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-ink">Default delivery address</p>
+                                <p className="text-xs text-ink-secondary mt-0.5">
+                                    Pre-select this address at checkout.
+                                </p>
+                            </div>
+                            <ToggleSwitch
+                                checked={formData.is_default}
+                                ariaLabel="Set as default delivery address"
+                                onChange={(checked) => setFormData({ ...formData, is_default: checked })}
+                            />
                         </div>
 
                         <div>
@@ -408,14 +437,14 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                                         is_default: false
                                     });
                                 }}
-                                className="h-10 px-4 rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors"
+                                className={buttonClass({ variant: 'secondary', size: 'md' })}
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="h-10 px-5 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50"
+                                className={buttonClass({ variant: 'dark', size: 'md' })}
                             >
                                 {loading ? 'Saving...' : (editingId ? 'Update address' : 'Save address')}
                             </button>

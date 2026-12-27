@@ -9,7 +9,12 @@ export default function Footer() {
     const pathname = usePathname();
     const currentYear = new Date().getFullYear();
 
-    if (pathname === '/login' || pathname?.startsWith('/admin')) {
+    if (
+        pathname === '/login' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password' ||
+        pathname?.startsWith('/admin')
+    ) {
         return null;
     }
 

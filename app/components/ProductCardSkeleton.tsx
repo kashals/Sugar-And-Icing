@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProductCardSkeleton() {
     return (
-        <article className="rounded-2xl overflow-hidden bg-surface border border-hairline flex flex-col">
+        <article className="rounded-2xl overflow-hidden bg-surface border border-hairline shadow-[var(--shadow-card)] flex flex-col">
             <Skeleton className="aspect-[4/3] w-full rounded-none bg-subtle" />
 
             <div className="p-5 flex-grow space-y-3">

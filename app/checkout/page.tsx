@@ -85,7 +85,7 @@ function CheckoutContent() {
                     <h1 className="text-3xl font-serif font-medium text-ink">Security check</h1>
                     <p className="text-sm text-ink-secondary">Complete verification to continue to payment.</p>
                 </div>
-                <div className="p-6 bg-surface rounded-2xl border border-hairline">
+                <div className="w-full max-w-md space-y-4">
                     <TurnstileWidget onVerify={(token) => setTurnstileToken(token)} />
                 </div>
                 <Link href="/cart" className="text-rose hover:underline text-sm font-medium">

@@ -14,15 +14,15 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import TurnstileWidget from '@/app/components/TurnstileWidget';
+import { buttonClass } from '@/app/components/ui/Button';
 
 interface SignUpFormProps {
-    setIsSignUp: (isSignUp: boolean) => void;
     setErrors: (errors: { [key: string]: string }) => void;
     errors: { [key: string]: string };
     onSuccess: (email: string) => void;
 }
 
-export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }: SignUpFormProps) {
+export default function SignUpForm({ setErrors, errors, onSuccess }: SignUpFormProps) {
     const [loading, setLoading] = useState(false);
     const [signUpEmail, setSignUpEmail] = useState('');
     const [signUpPassword, setSignUpPassword] = useState('');
@@ -180,7 +180,7 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                     Phone number
                 </label>
                 <div className="flex gap-2">
-                    <DropdownMenu>
+                    <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
@@ -311,7 +311,7 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                 {errors.confirmPassword && <p className="text-xs text-[#9A2C20] mt-1">{errors.confirmPassword}</p>}
             </div>
 
-            <div className="w-full min-h-[70px] py-1 flex items-center justify-center overflow-hidden">
+            <div className="w-full pt-1">
                 <TurnstileWidget
                     onVerify={(token) => {
                         setTurnstileToken(token);
@@ -321,6 +321,7 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                             setErrors(nextErrors);
                         }
                     }}
+                    onExpire={() => setTurnstileToken(null)}
                     retry="auto"
                     theme="light"
                 />
@@ -335,10 +336,10 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
             <button
                 type="submit"
                 disabled={loading || !turnstileToken}
-                className="w-full min-h-[46px] rounded-[10px] bg-ink text-canvas text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                className={buttonClass({ variant: 'dark', size: 'lg', fullWidth: true })}
             >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                {loading ? 'Creating account…' : 'Create account'}
+                {loading ? 'Creating account' : 'Create account'}
             </button>
 
             <div className="relative py-1">
@@ -361,7 +362,7 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                             setErrors({ general: 'Failed to initialize Google login.' });
                         }
                     }}
-                    className="min-h-[44px] rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors inline-flex items-center justify-center gap-2"
+                    className={buttonClass({ variant: 'secondary', size: 'md', fullWidth: true })}
                 >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -381,23 +382,12 @@ export default function SignUpForm({ setIsSignUp, setErrors, errors, onSuccess }
                             setErrors({ general: 'Failed to initialize Facebook login.' });
                         }
                     }}
-                    className="min-h-[44px] rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors inline-flex items-center justify-center gap-2"
+                    className={buttonClass({ variant: 'secondary', size: 'md', fullWidth: true })}
                 >
                     <IconBrandFacebookFilled className="w-4 h-4 text-[#1877F2]" aria-hidden="true" />
                     Facebook
                 </button>
             </div>
-
-            <p className="text-center text-sm text-ink-secondary pt-1">
-                Already have an account?{' '}
-                <button
-                    type="button"
-                    onClick={() => { setIsSignUp(false); setErrors({}); }}
-                    className="text-rose font-medium hover:underline"
-                >
-                    Sign in
-                </button>
-            </p>
         </form>
     );
 }

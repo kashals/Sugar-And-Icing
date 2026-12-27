@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff, Lock, Check, Loader2, AlertCircle } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowLeft, Eye, EyeOff, Check, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { passwordSchema } from '@/lib/validations';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export default function ResetPasswordPage() {
     const supabase = createClient();
@@ -39,7 +41,7 @@ export default function ResetPasswordPage() {
             }
         });
 
-        checkSession();
+        void checkSession();
 
         return () => {
             mounted = false;
@@ -83,136 +85,173 @@ export default function ResetPasswordPage() {
         }
     };
 
-    if (checkingSession) {
-        return (
-            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
-                <Loader2 className="w-7 h-7 animate-spin text-rose" aria-label="Verifying reset link" />
-            </div>
-        );
-    }
-
-    if (success) {
-        return (
-            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
-                <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline text-center space-y-3">
-                    <div className="w-12 h-12 bg-[#EDF7F1] rounded-xl flex items-center justify-center mx-auto">
-                        <Check className="w-6 h-6 text-[#15633B]" strokeWidth={1.8} aria-hidden="true" />
-                    </div>
-                    <h1 className="text-3xl font-serif font-medium text-ink">Password updated</h1>
-                    <p className="text-sm text-ink-secondary">Your password has been reset.</p>
-                    <p className="text-xs text-ink-muted">Redirecting to sign in…</p>
-                </div>
-            </div>
-        );
-    }
-
-    if (!sessionReady) {
-        return (
-            <div className="min-h-[80vh] flex items-center justify-center px-5 bg-canvas">
-                <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline text-center space-y-4">
-                    <AlertCircle className="w-10 h-10 text-[#8F5109] mx-auto" strokeWidth={1.6} aria-hidden="true" />
-                    <h1 className="text-3xl font-serif font-medium text-ink">Link expired</h1>
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                        This password reset link has expired or was already used.
-                    </p>
+    return (
+        <div className="min-h-screen bg-canvas grid grid-cols-1 lg:grid-cols-12 pb-20 lg:pb-0">
+            <div className="lg:col-span-6 flex flex-col justify-between px-5 sm:px-10 lg:px-16 py-6 min-h-screen overflow-x-hidden">
+                <div className="flex items-center justify-between gap-4">
+                    <Link href="/" className="inline-flex items-center gap-2.5">
+                        <Image
+                            src="/images/logo/icon-pink.svg"
+                            alt=""
+                            width={26}
+                            height={26}
+                            className="object-contain"
+                        />
+                        <span translate="no" className="font-serif text-[22px] font-medium text-ink">
+                            Sugar &amp; Icing
+                        </span>
+                    </Link>
                     <Link
-                        href="/forgot-password"
-                        className="inline-flex items-center justify-center min-h-[44px] px-6 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors"
+                        href="/login"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
                     >
-                        Request new link
+                        <ArrowLeft className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                        Back to sign in
                     </Link>
                 </div>
-            </div>
-        );
-    }
 
-    return (
-        <div className="min-h-[80vh] flex items-center justify-center px-5 py-16 bg-canvas">
-            <div className="w-full max-w-md bg-surface rounded-[20px] p-8 border border-hairline">
-                <div className="flex items-center gap-3.5 mb-6">
-                    <div className="w-11 h-11 bg-blush rounded-xl flex items-center justify-center shrink-0">
-                        <Lock className="w-5 h-5 text-rose" strokeWidth={1.6} aria-hidden="true" />
-                    </div>
-                    <div>
-                        <h1 className="text-3xl font-serif font-medium text-ink">Set new password</h1>
-                        <p className="text-ink-secondary text-sm">Minimum 8 characters with a letter and number.</p>
-                    </div>
+                <div className="w-full max-w-[440px] mx-auto my-8 lg:my-auto py-4">
+                    {checkingSession ? (
+                        <div className="flex items-center gap-3 text-sm text-ink-secondary">
+                            <Loader2 className="w-5 h-5 animate-spin text-rose" aria-label="Verifying reset link" />
+                            <span>Verifying reset link</span>
+                        </div>
+                    ) : success ? (
+                        <div className="space-y-4">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#EDF7F1] border border-[#C5E5D2] text-[#15633B] text-xs font-medium">
+                                <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                                Password updated
+                            </div>
+                            <h1 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-ink">
+                                Password reset complete
+                            </h1>
+                            <p className="text-sm text-ink-secondary leading-relaxed">
+                                Your password has been updated. Redirecting you to sign in.
+                            </p>
+                        </div>
+                    ) : !sessionReady ? (
+                        <div className="space-y-5">
+                            <div className="space-y-2">
+                                <h1 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-ink">
+                                    Link expired
+                                </h1>
+                                <p className="text-sm text-ink-secondary leading-relaxed">
+                                    This password reset link has expired or was already used. Request a fresh link to continue.
+                                </p>
+                            </div>
+                            <Link
+                                href="/forgot-password"
+                                className={buttonClass({ variant: 'dark', size: 'lg', fullWidth: true })}
+                            >
+                                Request new link
+                            </Link>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="mb-6">
+                                <h1 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-ink">
+                                    Set new password
+                                </h1>
+                                <p className="text-sm text-ink-secondary mt-1.5 leading-relaxed">
+                                    Use at least 8 characters with both letters and numbers.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="reset-password" className="block text-sm font-medium text-ink mb-1.5">
+                                    New password
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="reset-password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        required
+                                        disabled={loading}
+                                        autoComplete="new-password"
+                                        placeholder="Enter new password"
+                                        className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose disabled:opacity-60 transition-colors"
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+                                    >
+                                        {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="reset-confirm" className="block text-sm font-medium text-ink mb-1.5">
+                                    Confirm password
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="reset-confirm"
+                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        required
+                                        disabled={loading}
+                                        autoComplete="new-password"
+                                        placeholder="Re-enter new password"
+                                        className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose disabled:opacity-60 transition-colors"
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+                                    >
+                                        {showConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {error && (
+                                <div className="p-3 bg-[#FDF1F0] border border-[#F0CBC6] rounded-[10px]" role="alert">
+                                    <p className="text-sm text-[#9A2C20]">{error}</p>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className={buttonClass({ variant: 'dark', size: 'lg', fullWidth: true })}
+                            >
+                                {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                                {loading ? 'Updating password' : 'Update password'}
+                            </button>
+                        </form>
+                    )}
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label htmlFor="reset-password" className="block text-sm font-medium text-ink mb-1.5">
-                            New password
-                        </label>
-                        <div className="relative">
-                            <input
-                                id="reset-password"
-                                type={showPassword ? 'text' : 'password'}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                autoComplete="new-password"
-                                placeholder="Enter new password"
-                                className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
-                            />
-                            <button
-                                type="button"
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink"
-                            >
-                                {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
-                            </button>
-                        </div>
-                    </div>
+                <p className="text-xs text-ink-muted">
+                    Brickfields, KL Sentral. Local pickup and 50470 delivery.
+                </p>
+            </div>
 
-                    <div>
-                        <label htmlFor="reset-confirm" className="block text-sm font-medium text-ink mb-1.5">
-                            Confirm password
-                        </label>
-                        <div className="relative">
-                            <input
-                                id="reset-confirm"
-                                type={showConfirmPassword ? 'text' : 'password'}
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                                autoComplete="new-password"
-                                placeholder="Re-enter new password"
-                                className="w-full h-11 pl-3.5 pr-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
-                            />
-                            <button
-                                type="button"
-                                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink"
-                            >
-                                {showConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    {error && (
-                        <div className="p-3 bg-[#FDF1F0] border border-[#F0CBC6] rounded-[10px]" role="alert">
-                            <p className="text-sm text-[#9A2C20]">{error}</p>
-                        </div>
-                    )}
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full min-h-[46px] px-4 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                    >
-                        {loading ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                                Updating…
-                            </>
-                        ) : (
-                            'Update password'
-                        )}
-                    </button>
-                </form>
+            <div className="hidden lg:block lg:col-span-6 relative bg-espresso overflow-hidden sticky top-0 h-screen">
+                <Image
+                    src="/images/hero/baking.png"
+                    alt="Sugar & Icing bakery studio table"
+                    fill
+                    sizes="50vw"
+                    className="object-cover"
+                    priority
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/20 to-transparent" />
+                <div className="absolute bottom-12 left-12 right-12 max-w-md space-y-3 text-canvas">
+                    <h2 className="font-serif text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-canvas">
+                        Custom cakes and treats baked in Brickfields
+                    </h2>
+                    <p className="text-sm text-canvas/80 leading-relaxed">
+                        Track order status, save delivery addresses, and set reminders for upcoming celebrations.
+                    </p>
+                </div>
             </div>
         </div>
     );

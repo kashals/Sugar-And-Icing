@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils';
 
 function Skeleton({
     className,
@@ -6,10 +6,11 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn("animate-pulse rounded-md bg-gray-200", className)}
+            aria-hidden="true"
+            className={cn('animate-pulse rounded-[10px] bg-subtle', className)}
             {...props}
         />
-    )
+    );
 }
 
-export { Skeleton }
+export { Skeleton };

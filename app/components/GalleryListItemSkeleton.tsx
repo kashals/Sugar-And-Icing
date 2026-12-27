@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function GalleryListItemSkeleton() {
     return (
-        <div className="flex gap-3.5 bg-surface rounded-2xl border border-hairline p-3">
+        <div className="flex gap-3.5 bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)] p-3">
             <Skeleton className="w-24 h-24 rounded-[10px] bg-subtle shrink-0" />
             <div className="flex-1 flex flex-col justify-between py-0.5">
                 <div className="space-y-2">

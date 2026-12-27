@@ -4,7 +4,9 @@ export function ProductSkeleton() {
     return (
         <div className="flex flex-col md:flex-row gap-6 md:gap-10">
             <div className="w-full md:w-1/2">
-                <Skeleton className="aspect-square w-full rounded-2xl bg-subtle" />
+                <div className="p-1.5 rounded-2xl bg-surface border border-hairline shadow-[var(--shadow-card)]">
+                    <Skeleton className="aspect-square w-full rounded-[11px]" />
+                </div>
             </div>
 
             <div className="w-full md:w-1/2 space-y-6">

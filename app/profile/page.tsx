@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import RateOrderModal from '@/app/components/RateOrderModal';
 import { useProfile } from '@/hooks/useProfile';
 import ProfileSkeleton from '@/app/components/ProfileSkeleton';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import ProfileHeader from './_components/ProfileHeader';
 import ProfileTabs from './_components/ProfileTabs';
 import DashboardView from './_components/DashboardView';
@@ -63,12 +64,14 @@ function ProfileContent() {
     }
 
     return (
-        <div className="min-h-screen bg-canvas pb-24 pt-6 lg:pt-12 lg:pb-14">
+        <div className="min-h-screen bg-canvas pb-32 lg:pb-14">
+            <MobileTopBar title="Account" />
+            <div className="pt-5 lg:pt-12">
             <ProfileHeader user={user} profile={profile} orders={orders} />
 
             <ProfileTabs activeTab={activeTab} setActiveTab={setActiveTab} />
 
-            <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-8">
                 {activeTab === 'dashboard' && (
                     <DashboardView
                         user={user}
@@ -100,8 +103,14 @@ function ProfileContent() {
                 )}
 
                 {activeTab === 'settings' && (
-                    <SettingsView handleSignOut={handleSignOut} />
+                    <SettingsView
+                        user={user}
+                        formData={formData}
+                        setFormData={setFormData}
+                        handleSignOut={handleSignOut}
+                    />
                 )}
+            </div>
             </div>
 
             {activeRateOrder && (
