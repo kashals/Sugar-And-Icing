@@ -334,7 +334,8 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
             )}
 
             <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Desktop Table View */}
+                <div className="hidden lg:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-hairline bg-admin-bg">
@@ -426,13 +427,6 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                                         </td>
                                         <td className="py-5 px-5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                                             <div className="flex items-center justify-end gap-1">
-                                                <Link
-                                                    href={`/admin/orders/${order.id}`}
-                                                    aria-label={`View order ${order.id.slice(0, 8)}`}
-                                                    className="p-2 text-ink-muted hover:text-ink hover:bg-subtle rounded-lg transition-colors"
-                                                >
-                                                    <Eye className="h-4 w-4" aria-hidden="true" />
-                                                </Link>
                                                 <button
                                                     type="button"
                                                     aria-label={`Delete order ${order.id.slice(0, 8)}`}
@@ -456,6 +450,56 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                             )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Mobile List View */}
+                <div className="block lg:hidden">
+                    {paginatedOrders.map((order) => {
+                        const isSelected = selectedIds.has(order.id);
+                        const p = order.profiles;
+                        const customerName = p
+                            ? [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || p.email || 'Customer'
+                            : 'Walk-in / Guest';
+
+                        return (
+                            <div
+                                key={order.id}
+                                onClick={() => router.push(`/admin/orders/${order.id}`)}
+                                className={`p-4 border-b border-hairline last:border-0 flex flex-col gap-3 cursor-pointer hover:bg-admin-bg/70 transition-colors ${isSelected ? 'bg-blush/50' : 'bg-surface'}`}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div onClick={(e) => { e.stopPropagation(); toggleSelect(order.id); }}>
+                                            <SharedTableCheckbox checked={isSelected} onClick={() => {}} />
+                                        </div>
+                                        <span className="font-mono text-xs font-bold text-ink">#{order.id.slice(0, 8).toUpperCase()}</span>
+                                    </div>
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium border ${getOrderStatusBadgeClass(order.status)}`}>
+                                        {getOrderStatusLabel(order.status)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <CustomerAvatar avatarUrl={p?.avatar_url} customerName={customerName} firstName={p?.first_name} lastName={p?.last_name} email={p?.email} />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-ink truncate">{customerName}</p>
+                                        <p className="text-xs text-ink-muted truncate">
+                                            {order.item_count} item{order.item_count === 1 ? '' : 's'} • {order.delivery_type || 'N/A'}
+                                        </p>
+                                    </div>
+                                    <div className="text-right shrink-0">
+                                        <p className="font-semibold text-ink text-sm tabular-nums">{formatCurrency(Number(order.total_amount))}</p>
+                                        <p className="text-[10px] text-ink-muted">{format(new Date(order.created_at), 'MMM d, yyyy')}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {paginatedOrders.length === 0 && (
+                        <div className="py-12 px-6 text-center text-ink-muted">
+                            <ShoppingBag className="w-8 h-8 text-hairline mx-auto mb-2" aria-hidden="true" />
+                            <p className="text-sm font-medium">No orders match your filters.</p>
+                        </div>
+                    )}
                 </div>
 
                 <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">

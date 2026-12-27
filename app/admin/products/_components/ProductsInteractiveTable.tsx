@@ -332,7 +332,8 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
             )}
 
             <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Desktop Table View */}
+                <div className="hidden lg:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-hairline bg-admin-bg">
@@ -453,13 +454,6 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                         </td>
                                         <td className="py-4 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                             <div className="flex items-center justify-end gap-1">
-                                                <Link
-                                                    href={`/admin/products/${product.id}/edit`}
-                                                    aria-label={`Edit ${product.name}`}
-                                                    className="w-9 h-9 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle rounded-[10px] transition-colors"
-                                                >
-                                                    <Edit className="h-4 w-4" aria-hidden="true" />
-                                                </Link>
                                                 <button
                                                     type="button"
                                                     aria-label={`Delete ${product.name}`}
@@ -482,6 +476,86 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                             )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Mobile List View */}
+                <div className="block lg:hidden">
+                    {paginatedProducts.map((product) => {
+                        const isSelected = selectedIds.has(product.id);
+                        const isLowStock = product.stock_quantity !== null && product.stock_quantity < 5;
+
+                        return (
+                            <div
+                                key={product.id}
+                                onClick={() => router.push(`/admin/products/${product.id}/edit`)}
+                                className={`p-4 border-b border-hairline last:border-0 flex flex-col gap-3 cursor-pointer hover:bg-admin-bg/70 transition-colors ${isSelected ? 'bg-blush/45' : 'bg-surface'}`}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div onClick={(e) => { e.stopPropagation(); toggleSelect(product.id); }}>
+                                            <SharedTableCheckbox checked={isSelected} onClick={() => {}} />
+                                        </div>
+                                        {product.image_url ? (
+                                            <div className="relative h-12 w-12 rounded-[10px] overflow-hidden bg-subtle border border-hairline shrink-0">
+                                                <Image src={product.image_url} alt={product.name} fill sizes="48px" className="object-cover" />
+                                            </div>
+                                        ) : (
+                                            <div className="h-12 w-12 rounded-[10px] bg-subtle border border-hairline shrink-0 flex items-center justify-center text-ink-muted text-[10px]">
+                                                No img
+                                            </div>
+                                        )}
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="font-serif text-[15px] font-medium text-ink truncate block leading-tight">{product.name}</span>
+                                            <span className="text-xs text-ink-muted truncate block mt-0.5">{product.category_name || 'Uncategorized'}</span>
+                                            <div className="mt-1">
+                                                {product.stock_quantity === null ? (
+                                                    <span className="text-[10px] font-medium text-neutral-500">Unlimited stock</span>
+                                                ) : (
+                                                    <span
+                                                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                                                            product.stock_quantity === 0
+                                                                ? 'bg-red-50 text-red-700'
+                                                                : isLowStock
+                                                                ? 'bg-amber-50 text-amber-800'
+                                                                : 'bg-neutral-100 text-neutral-700'
+                                                        }`}
+                                                    >
+                                                        {product.stock_quantity} in stock
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="text-right shrink-0 flex flex-col items-end">
+                                        <p className="font-semibold text-ink text-sm tabular-nums">
+                                            {product.product_type === 'cake' ? 'Quote' : formatCurrency(product.base_price)}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={Boolean(product.is_available)}
+                                            aria-label={`Toggle availability for ${product.name}`}
+                                            onClick={(e) => { e.stopPropagation(); void handleToggleAvailability(product.id, Boolean(product.is_available)); }}
+                                            className={`w-9 h-5 rounded-full inline-flex items-center p-0.5 mt-2 transition-colors ${
+                                                product.is_available ? 'bg-emerald-600' : 'bg-neutral-300'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${
+                                                    product.is_available ? 'translate-x-4' : 'translate-x-0'
+                                                }`}
+                                            />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {paginatedProducts.length === 0 && (
+                        <div className="py-12 px-6 text-center text-sm text-neutral-500">
+                            No products match your filters.
+                        </div>
+                    )}
                 </div>
 
                 <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">

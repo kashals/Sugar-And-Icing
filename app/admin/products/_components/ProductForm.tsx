@@ -197,17 +197,17 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                         className={cn(
                             'relative p-4 rounded-xl border-2 text-left transition-colors flex items-start gap-3',
                             isCustomCake
-                                ? 'border-sai-pink-dark bg-sai-pink-light/30'
+                                ? 'border-ink bg-surface shadow-sm'
                                 : 'border-neutral-200 bg-neutral-50/50 hover:border-neutral-300'
                         )}
                     >
-                        <Cake className="w-5 h-5 text-sai-pink-dark shrink-0 mt-0.5" aria-hidden="true" />
+                        <Cake className={cn("w-5 h-5 shrink-0 mt-0.5", isCustomCake ? "text-ink" : "text-ink-muted")} aria-hidden="true" />
                         <div>
-                            <div className="text-sm font-bold text-sai-charcoal">Custom Cakes</div>
-                            <div className="text-xs text-neutral-600 mt-0.5">Quote-based orders via WhatsApp</div>
+                            <div className="text-sm font-bold text-ink">Custom Cakes</div>
+                            <div className="text-xs text-ink-secondary mt-0.5">Quote-based orders via WhatsApp</div>
                         </div>
                         {isCustomCake && (
-                            <span className="ml-auto w-5 h-5 rounded-full bg-sai-pink-dark flex items-center justify-center shrink-0">
+                            <span className="ml-auto w-5 h-5 rounded-full bg-ink flex items-center justify-center shrink-0">
                                 <Check className="w-3 h-3 text-white" aria-hidden="true" />
                             </span>
                         )}
@@ -219,17 +219,17 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                         className={cn(
                             'relative p-4 rounded-xl border-2 text-left transition-colors flex items-start gap-3',
                             !isCustomCake
-                                ? 'border-sai-pink-dark bg-sai-pink-light/30'
+                                ? 'border-ink bg-surface shadow-sm'
                                 : 'border-neutral-200 bg-neutral-50/50 hover:border-neutral-300'
                         )}
                     >
-                        <Cookie className="w-5 h-5 text-sai-pink-dark shrink-0 mt-0.5" aria-hidden="true" />
+                        <Cookie className={cn("w-5 h-5 shrink-0 mt-0.5", !isCustomCake ? "text-ink" : "text-ink-muted")} aria-hidden="true" />
                         <div>
-                            <div className="text-sm font-bold text-sai-charcoal">Other Treats</div>
-                            <div className="text-xs text-neutral-600 mt-0.5">Priced products sold through cart</div>
+                            <div className="text-sm font-bold text-ink">Other Treats</div>
+                            <div className="text-xs text-ink-secondary mt-0.5">Priced products sold through cart</div>
                         </div>
                         {!isCustomCake && (
-                            <span className="ml-auto w-5 h-5 rounded-full bg-sai-pink-dark flex items-center justify-center shrink-0">
+                            <span className="ml-auto w-5 h-5 rounded-full bg-ink flex items-center justify-center shrink-0">
                                 <Check className="w-3 h-3 text-white" aria-hidden="true" />
                             </span>
                         )}
@@ -459,27 +459,17 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     )}
 
                     {!isCustomCake && (
-                        <div>
-                            <label htmlFor="product_type" className="text-xs font-medium text-ink-secondary">
-                                Product type *
-                            </label>
                             <input
                                 id="product_type"
                                 name="product_type"
-                                required
+                                type="hidden"
                                 value={productType}
                                 onChange={(e) => {
                                     const next = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
                                     setProductType(next);
                                     onProductTypeChange?.(next);
                                 }}
-                                className="w-full h-12 px-4 mt-1.5 rounded-xl border border-neutral-200 bg-neutral-50/50 focus:bg-white focus:border-sai-pink-dark outline-none text-sm font-semibold text-sai-charcoal"
-                                placeholder="brownie, cupcake, bread"
                             />
-                            <p className="text-[11px] text-neutral-500 mt-1">
-                                Lowercase slug linking shared customization options.
-                            </p>
-                        </div>
                     )}
 
                     <div>
@@ -544,27 +534,33 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                 </div>
 
                 <div className="pt-6 mt-6 border-t border-neutral-100 flex flex-wrap gap-x-8 gap-y-4">
-                    <label className="flex items-center gap-3 cursor-pointer min-h-[36px]">
-                        <input
-                            type="checkbox"
-                            id="is_available"
-                            name="is_available"
-                            defaultChecked={product ? product.is_available : true}
-                            className="w-5 h-5 accent-emerald-600 rounded"
-                        />
-                        <span className="text-sm font-semibold text-sai-charcoal">Available on Storefront</span>
+                    <label className="flex items-center gap-3 cursor-pointer min-h-[36px] group">
+                        <div className="relative flex items-center">
+                            <input
+                                type="checkbox"
+                                id="is_available"
+                                name="is_available"
+                                defaultChecked={product ? product.is_available : true}
+                                className="peer appearance-none w-5 h-5 border border-neutral-300 rounded checked:bg-ink checked:border-ink transition-colors focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 outline-none cursor-pointer"
+                            />
+                            <Check className="absolute w-3.5 h-3.5 text-white pointer-events-none opacity-0 peer-checked:opacity-100 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true" />
+                        </div>
+                        <span className="text-sm font-semibold text-ink group-hover:text-ink-dark transition-colors">Available on Storefront</span>
                     </label>
 
                     {!isCustomCake && (
-                        <label className="flex items-center gap-3 cursor-pointer min-h-[36px]">
-                            <input
-                                type="checkbox"
-                                id="customizable"
-                                name="customizable"
-                                defaultChecked={product ? product.customizable : false}
-                                className="w-5 h-5 accent-sai-pink-dark rounded"
-                            />
-                            <span className="text-sm font-semibold text-sai-charcoal">Allow Custom Options</span>
+                        <label className="flex items-center gap-3 cursor-pointer min-h-[36px] group">
+                            <div className="relative flex items-center">
+                                <input
+                                    type="checkbox"
+                                    id="customizable"
+                                    name="customizable"
+                                    defaultChecked={product ? product.customizable : false}
+                                    className="peer appearance-none w-5 h-5 border border-neutral-300 rounded checked:bg-ink checked:border-ink transition-colors focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 outline-none cursor-pointer"
+                                />
+                                <Check className="absolute w-3.5 h-3.5 text-white pointer-events-none opacity-0 peer-checked:opacity-100 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true" />
+                            </div>
+                            <span className="text-sm font-semibold text-ink group-hover:text-ink-dark transition-colors">Allow Custom Options</span>
                         </label>
                     )}
                 </div>

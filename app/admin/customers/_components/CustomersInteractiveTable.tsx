@@ -276,7 +276,7 @@ export function CustomersInteractiveTable({
             )}
 
             <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="hidden lg:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-hairline bg-admin-bg">
@@ -413,6 +413,89 @@ export function CustomersInteractiveTable({
                             )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Mobile List View */}
+                <div className="block lg:hidden">
+                    {paginatedCustomers.map((customer, index) => {
+                        const firstName = customer.first_name ?? '';
+                        const lastName = customer.last_name ?? '';
+                        const email = customer.email ?? '';
+                        const username = customer.username ?? '';
+                        const customerName =
+                            `${firstName} ${lastName}`.trim() || email || 'Unknown Customer';
+                        const initials = getInitials(firstName, lastName, email);
+                        const colorClass = AVATAR_COLORS[index % AVATAR_COLORS.length];
+                        const isSelected = selectedIds.has(customer.id);
+                        const realOrdersCount = orderCounts[customer.id] ?? 0;
+                        const spent = totalSpent[customer.id] ?? 0;
+
+                        return (
+                            <div
+                                key={customer.id}
+                                className={`p-4 border-b border-hairline last:border-0 flex flex-col gap-3 hover:bg-admin-bg/70 transition-colors cursor-pointer ${
+                                    isSelected ? 'bg-blush/45' : 'bg-surface'
+                                }`}
+                                onClick={() => router.push(`/admin/customers/${customer.id}`)}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3 w-full">
+                                        <div onClick={(e) => { e.stopPropagation(); toggleSelectOne(customer.id); }}>
+                                            <SharedTableCheckbox checked={isSelected} onClick={() => {}} />
+                                        </div>
+                                        <TableCustomerAvatar
+                                            avatarUrl={customer.avatar_url}
+                                            name={customerName}
+                                            initials={initials}
+                                            colorClass={colorClass}
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-0.5">
+                                                <p
+                                                    className="font-semibold text-sm text-ink truncate"
+                                                    title={customerName}
+                                                >
+                                                    {customerName}
+                                                </p>
+                                                {username && (
+                                                    <span
+                                                        className="text-[11px] font-medium px-2 py-0.5 bg-blush text-rose rounded-md lowercase border border-blush-border whitespace-nowrap shrink-0"
+                                                        title={`@${username}`}
+                                                    >
+                                                        @{username}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-ink-muted truncate" title={email}>
+                                                {customer.phone || email || 'No contact'}
+                                            </p>
+                                            <div className="mt-1 flex items-center gap-2 text-[11px] font-medium text-ink-secondary">
+                                                <span className="px-1.5 py-0.5 bg-subtle rounded">{realOrdersCount} order(s)</span>
+                                                <span>•</span>
+                                                <span>{spent > 0 ? `RM ${spent.toFixed(2)}` : '-'} spent</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="shrink-0 flex items-center">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); setDeleteCustomerId(customer.id); }}
+                                            className="p-1.5 text-neutral-400 hover:text-red-600 transition-colors rounded"
+                                            title="Delete Customer"
+                                            aria-label="Delete Customer"
+                                        >
+                                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {filteredCustomers.length === 0 && (
+                        <div className="px-6 py-12 text-center text-neutral-500 text-sm">
+                            No customers found.
+                        </div>
+                    )}
                 </div>
 
                 <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">
