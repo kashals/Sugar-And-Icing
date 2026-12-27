@@ -41,7 +41,7 @@ export default function SharedFilterDropdown({
                 {showLabel ? (
                     <button
                         type="button"
-                        className="inline-flex items-center justify-between gap-2.5 px-3.5 bg-surface border border-border-strong rounded-[10px] hover:border-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors font-medium text-sm text-ink h-11 whitespace-nowrap"
+                        className="inline-flex items-center justify-between gap-2.5 px-3.5 bg-surface border border-border-strong rounded-[10px] shadow-[0_1px_2px_rgba(35,26,27,0.04)] hover:border-ink/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors font-medium text-sm text-ink h-10 whitespace-nowrap"
                     >
                         <span className="inline-flex items-center gap-2">
                             {triggerIcon}
@@ -53,7 +53,7 @@ export default function SharedFilterDropdown({
                     <button
                         type="button"
                         aria-label={displayLabel}
-                        className="inline-flex items-center justify-center p-2 bg-surface border border-border-strong rounded-[10px] hover:border-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors min-w-[44px] h-11"
+                        className="inline-flex items-center justify-center p-2 bg-surface border border-border-strong rounded-[10px] shadow-[0_1px_2px_rgba(35,26,27,0.04)] hover:border-ink/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors w-10 h-10"
                     >
                         <SlidersHorizontal className="w-4 h-4 text-ink-secondary" strokeWidth={1.6} aria-hidden="true" />
                     </button>

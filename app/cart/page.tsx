@@ -1,6 +1,7 @@
 'use client';
 
 import { useCart } from '@/hooks/useCart';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import CartSkeleton from './_components/CartSkeleton';
 import EmptyCartView from './_components/EmptyCartView';
 import CartList from './_components/CartList';
@@ -18,8 +19,9 @@ export default function CartPage() {
     }
 
     return (
-        <div className="min-h-screen bg-canvas py-8 lg:py-12 px-5 sm:px-6 lg:px-8 pb-28 lg:pb-16">
-            <div className="max-w-7xl mx-auto">
+        <div className="min-h-screen bg-canvas pb-32 lg:pb-16">
+            <MobileTopBar title="Your cart" />
+            <div className="py-6 lg:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
                 <div className="mb-8 flex items-baseline justify-between gap-4 border-b border-hairline pb-5">
                     <h1 className="text-4xl font-serif font-medium text-ink">
                         Your cart

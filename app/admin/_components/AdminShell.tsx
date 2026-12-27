@@ -7,9 +7,11 @@ import { AdminSidebar, type AdminIdentity } from './AdminSidebar';
 
 export function AdminShell({
     admin,
+    pendingOrdersCount = 0,
     children,
 }: {
     admin: AdminIdentity;
+    pendingOrdersCount?: number;
     children: React.ReactNode;
 }) {
     const [isDesktopOpen, setIsDesktopOpen] = useState(true);
@@ -32,7 +34,11 @@ export function AdminShell({
                 }`}
             >
                 <div className="w-[252px] h-full">
-                    <AdminSidebar admin={admin} onClose={() => setIsDesktopOpen(false)} />
+                    <AdminSidebar
+                        admin={admin}
+                        pendingOrdersCount={pendingOrdersCount}
+                        onClose={() => setIsDesktopOpen(false)}
+                    />
                 </div>
             </aside>
 
@@ -46,6 +52,7 @@ export function AdminShell({
                     <aside className="relative z-10 w-[252px] max-w-[85vw] h-full bg-surface border-r border-hairline shadow-[0_20px_48px_-16px_rgba(27,19,21,0.22)] overscroll-contain">
                         <AdminSidebar
                             admin={admin}
+                            pendingOrdersCount={pendingOrdersCount}
                             onClose={() => setIsMobileOpen(false)}
                             onNavigate={() => setIsMobileOpen(false)}
                         />

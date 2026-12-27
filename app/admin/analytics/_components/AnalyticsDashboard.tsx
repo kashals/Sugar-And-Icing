@@ -263,13 +263,13 @@ export function AnalyticsDashboard({
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-[12px] border border-hairline bg-surface p-1">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-[12px] border border-hairline bg-surface shadow-[var(--shadow-soft)] p-1 h-10">
                     {TIMEFRAMES.map((tf) => (
                         <button
                             key={tf.value}
                             type="button"
                             onClick={() => setTimeframe(tf.value)}
-                            className={`px-3 py-1.5 rounded-[9px] text-xs font-medium transition-colors ${
+                            className={`px-3 h-8 rounded-[8px] text-xs font-medium transition-colors ${
                                 timeframe === tf.value
                                     ? 'bg-ink text-canvas'
                                     : 'text-ink-secondary hover:bg-subtle hover:text-ink'
@@ -297,7 +297,7 @@ export function AnalyticsDashboard({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <span className="text-xs font-medium text-ink-muted block mb-2">Paid revenue</span>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {formatCurrency(analytics.revenue)}
@@ -305,7 +305,7 @@ export function AnalyticsDashboard({
                     <DeltaLabel delta={analytics.revenueDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <span className="text-xs font-medium text-ink-muted block mb-2">Orders placed</span>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {analytics.orderCount}
@@ -313,7 +313,7 @@ export function AnalyticsDashboard({
                     <DeltaLabel delta={analytics.orderDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <span className="text-xs font-medium text-ink-muted block mb-2">Average order value</span>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {formatCurrency(analytics.aov)}
@@ -321,7 +321,7 @@ export function AnalyticsDashboard({
                     <DeltaLabel delta={analytics.aovDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <span className="text-xs font-medium text-ink-muted block mb-2">Active buyers</span>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {analytics.activeCustomers}

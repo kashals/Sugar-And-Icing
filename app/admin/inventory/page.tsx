@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { buttonClass } from '@/app/components/ui/Button';
 import { InventoryClient, InventoryProductRow } from './_components/InventoryClient';
 
 export const metadata = {
@@ -34,22 +36,23 @@ export default async function AdminInventoryPage() {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-neutral-200 pb-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-hairline pb-5">
                 <div>
-                    <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Inventory Control</h1>
-                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                        <Link href="/admin" className="hover:text-sai-charcoal transition-colors">
+                    <h1 className="text-4xl font-serif font-semibold text-ink tracking-[-0.02em]">Inventory Control</h1>
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-ink-muted">
+                        <Link href="/admin" className="hover:text-ink transition-colors">
                             Dashboard
                         </Link>
-                        <span className="text-neutral-300">/</span>
-                        <span className="text-sai-pink-dark">Inventory</span>
+                        <span className="text-hairline" aria-hidden="true">/</span>
+                        <span className="text-rose">Inventory</span>
                     </nav>
                 </div>
                 <Link
                     href="/admin/products/new"
-                    className="inline-flex items-center justify-center px-4 h-[42px] bg-sai-charcoal text-white rounded-xl text-sm font-semibold hover:bg-black transition-colors"
+                    className={buttonClass({ variant: 'dark', size: 'md' })}
                 >
-                    Add Product
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Add product
                 </Link>
             </div>
 

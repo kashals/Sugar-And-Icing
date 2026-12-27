@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Plus, Trash2, Loader2, AlertCircle } from 'lucide-react';
 import { createManualOrder } from '../../_actions';
 import { formatCurrency } from '@/lib/utils';
+import { buttonClass } from '@/app/components/ui/Button';
 
 interface CustomerOption {
     id: string;
@@ -332,14 +333,14 @@ export function ManualOrderForm({
             <div className="flex justify-end gap-3">
                 <Link
                     href="/admin/orders"
-                    className="inline-flex items-center min-h-[44px] px-5 py-2.5 border border-neutral-200 rounded-xl text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                    className={buttonClass({ variant: 'secondary', size: 'md' })}
                 >
                     Cancel
                 </Link>
                 <button
                     type="submit"
                     disabled={isPending}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5 bg-sai-charcoal text-white rounded-xl text-sm font-semibold hover:bg-black disabled:opacity-50"
+                    className={buttonClass({ variant: 'dark', size: 'md' })}
                 >
                     {isPending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                     Create Order

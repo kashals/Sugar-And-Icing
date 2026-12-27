@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { signOut } from '@/lib/auth';
+import { buttonClass } from '@/app/components/ui/Button';
 import { updateStoreSettings } from '../_actions';
 
 interface SettingsFormProps {
@@ -102,10 +103,10 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                     </div>
                 )}
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 space-y-5">
-                    <div className="border-b border-neutral-100 pb-4">
-                        <h2 className="text-xl font-serif font-bold text-sai-charcoal">Store Profile</h2>
-                        <p className="text-xs text-neutral-500 mt-0.5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-6 space-y-5">
+                    <div className="border-b border-hairline pb-4">
+                        <h2 className="text-xl font-serif font-semibold text-ink">Store Profile</h2>
+                        <p className="text-xs text-ink-muted mt-0.5">
                             Values displayed across checkout, custom cake inquiries, and dashboard targets.
                         </p>
                     </div>
@@ -175,10 +176,10 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 space-y-5">
-                    <div className="border-b border-neutral-100 pb-4">
-                        <h2 className="text-xl font-serif font-bold text-sai-charcoal">Delivery Coverage</h2>
-                        <p className="text-xs text-neutral-500 mt-0.5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-6 space-y-5">
+                    <div className="border-b border-hairline pb-4">
+                        <h2 className="text-xl font-serif font-semibold text-ink">Delivery Coverage</h2>
+                        <p className="text-xs text-ink-muted mt-0.5">
                             Controls eligible postcodes and selectable time windows during checkout.
                         </p>
                     </div>
@@ -219,7 +220,7 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
                         <button
                             type="submit"
                             disabled={saving}
-                            className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-[10px] bg-ink text-canvas text-sm font-medium hover:bg-rose transition-colors disabled:opacity-60"
+                            className={buttonClass({ variant: 'dark', size: 'md' })}
                         >
                             {saving ? (
                                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -233,27 +234,27 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
             </form>
 
             <div className="space-y-6">
-                <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6 space-y-4">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-6 space-y-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-sai-pink-light text-sai-pink-dark flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-[10px] bg-blush border border-blush-border text-rose flex items-center justify-center">
                             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-serif font-bold text-sai-charcoal">Admin Account</h2>
-                            <p className="text-xs text-neutral-500">Active session credentials</p>
+                            <h2 className="text-lg font-serif font-semibold text-ink">Admin Account</h2>
+                            <p className="text-xs text-ink-muted">Active session credentials</p>
                         </div>
                     </div>
 
-                    <div className="rounded-xl bg-neutral-50 border border-neutral-100 p-4 space-y-1">
-                        <p className="text-sm font-bold text-sai-charcoal">{adminAccount.name}</p>
-                        <p className="text-xs text-neutral-600 break-all">{adminAccount.email}</p>
+                    <div className="rounded-xl bg-canvas border border-hairline p-4 space-y-1">
+                        <p className="text-sm font-semibold text-ink">{adminAccount.name}</p>
+                        <p className="text-xs text-ink-secondary break-all">{adminAccount.email}</p>
                     </div>
 
                     <button
                         type="button"
                         disabled={signingOut}
                         onClick={() => void handleSignOut()}
-                        className="w-full inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-red-200 text-red-700 bg-red-50 text-sm font-semibold hover:bg-red-100 transition-colors disabled:opacity-60"
+                        className={buttonClass({ variant: 'danger', size: 'md', fullWidth: true })}
                     >
                         {signingOut ? (
                             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

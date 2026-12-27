@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { AdminShell } from './_components/AdminShell';
 
@@ -9,6 +10,13 @@ export const metadata = {
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
     const session = await requireAdminPage();
+    const supabase = await createClient();
+
+    const { count: pendingOrdersCount } = await supabase
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .in('status', ['pending_payment', 'pending', 'paid', 'preparing']);
+
     const displayName =
         [session.profile.first_name, session.profile.last_name].filter(Boolean).join(' ').trim() ||
         session.email?.split('@')[0] ||
@@ -21,6 +29,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 email: session.email ?? '',
                 avatarUrl: session.profile.avatar_url,
             }}
+            pendingOrdersCount={pendingOrdersCount ?? 0}
         >
             {children}
         </AdminShell>

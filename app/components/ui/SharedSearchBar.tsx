@@ -24,7 +24,7 @@ export default function SharedSearchBar({
                 placeholder={placeholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-9 py-2 w-full h-11 bg-surface border border-border-strong rounded-[10px] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors"
+                className="pl-10 pr-9 w-full h-10 bg-surface border border-border-strong rounded-[10px] shadow-[0_1px_2px_rgba(35,26,27,0.04)] text-sm text-ink placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus-visible:border-rose transition-colors"
             />
             {searchQuery && (
                 <button

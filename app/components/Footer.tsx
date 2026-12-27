@@ -14,7 +14,7 @@ export default function Footer() {
     }
 
     return (
-        <footer className="bg-espresso text-canvas pt-14 pb-24 lg:py-16 border-t border-white/10">
+        <footer className="bg-espresso text-canvas pt-14 pb-32 lg:py-16 border-t border-white/10">
             <div className="max-w-7xl mx-auto px-6 lg:px-8">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
                     <div className="md:col-span-5 space-y-4">

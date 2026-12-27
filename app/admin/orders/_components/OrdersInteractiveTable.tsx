@@ -15,6 +15,7 @@ import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 import SharedTableCheckbox from '@/app/components/ui/SharedTableCheckbox';
 import AlertModal from '@/app/components/AlertModal';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export interface OrderProfile {
     id: string;
@@ -220,7 +221,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                 </div>
             )}
 
-            <div className="rounded-2xl border border-hairline bg-surface p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 mb-4">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 mb-4">
                 <SharedSearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
@@ -283,7 +284,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                     />
                     <Link
                         href="/admin/orders/new"
-                        className="inline-flex items-center justify-center gap-2 px-4 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors h-10 whitespace-nowrap"
+                        className={buttonClass({ variant: 'dark', size: 'md' })}
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         New order
@@ -332,7 +333,7 @@ export function OrdersInteractiveTable({ orders }: { orders: OrderRow[] }) {
                 </div>
             )}
 
-            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>

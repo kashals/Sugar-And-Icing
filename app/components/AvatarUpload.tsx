@@ -138,7 +138,7 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
             <style>{circleCropStyle}</style>
 
             <div className="relative group">
-                <div className="w-32 h-32 relative rounded-full overflow-hidden bg-white border-4 border-white shadow-lg shrink-0">
+                <div className="w-32 h-32 relative rounded-full overflow-hidden bg-surface border-4 border-surface shadow-[var(--shadow-card)] shrink-0">
                     {preview ? (
                         <Image
                             src={preview}
@@ -148,8 +148,8 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                             unoptimized
                         />
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-sai-pink/20 to-sai-pink/10">
-                            <Camera className="w-12 h-12 text-sai-pink" />
+                        <div className="w-full h-full flex items-center justify-center bg-blush text-rose">
+                            <Camera className="w-10 h-10" strokeWidth={1.6} aria-hidden="true" />
                         </div>
                     )}
                 </div>
@@ -172,20 +172,22 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
 
             <div className="flex gap-2">
                 <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="px-4 py-2 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="h-10 px-4 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                    {preview ? 'Change Photo' : 'Upload Photo'}
+                    {preview ? 'Change photo' : 'Upload photo'}
                 </button>
 
                 {preview && (
                     <button
+                        type="button"
                         onClick={() => setShowDeleteModal(true)}
                         disabled={uploading}
-                        className="px-4 py-2 bg-subtle text-ink rounded-[10px] text-sm font-medium hover:bg-hairline disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                        className="h-10 px-4 bg-surface border border-border-strong text-ink rounded-[10px] text-sm font-medium hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5"
                     >
-                        <X className="w-4 h-4" />
+                        <X className="w-4 h-4" aria-hidden="true" />
                         Remove
                     </button>
                 )}
@@ -246,12 +248,13 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                             </div>
 
                             <button
+                                type="button"
                                 onClick={handleSaveCrop}
                                 disabled={uploading}
-                                className="px-6 py-2 bg-sai-pink text-white font-medium rounded-lg hover:bg-sai-pink/90 transition-colors flex items-center gap-2"
+                                className="h-10 px-5 bg-rose text-surface text-sm font-medium rounded-[10px] hover:bg-rose-hover transition-colors inline-flex items-center gap-2"
                             >
-                                {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
-                                Set Photo
+                                {uploading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                                Set photo
                             </button>
                         </div>
                     </div>
@@ -264,9 +267,9 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                     <div className="relative bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl">
                         <h3 className="text-lg font-bold text-sai-charcoal mb-2">Remove Profile Picture?</h3>
                         <p className="text-gray-600 mb-6">Are you sure you want to remove your profile picture? This cannot be undone.</p>
-                        <div className="flex gap-3 justify-end">
-                            <button onClick={() => setShowDeleteModal(false)} className="px-4 py-2 text-gray-600 font-medium hover:bg-gray-100 rounded-lg">Cancel</button>
-                            <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700">Remove</button>
+                        <div className="flex gap-2.5 justify-end">
+                            <button type="button" onClick={() => setShowDeleteModal(false)} className="h-10 px-4 text-sm text-ink-secondary font-medium hover:bg-subtle rounded-[10px]">Cancel</button>
+                            <button type="button" onClick={confirmDelete} className="h-10 px-4 text-sm bg-[#B42318] text-surface font-medium rounded-[10px] hover:bg-[#912018]">Remove</button>
                         </div>
                     </div>
                 </div>

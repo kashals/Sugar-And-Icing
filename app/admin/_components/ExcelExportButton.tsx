@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export type ExcelCellValue = string | number | boolean | null | undefined;
 export type ExcelRowData = Record<string, ExcelCellValue>;
@@ -116,7 +117,7 @@ export function ExcelExportButton({
                 disabled={isExporting || data.length === 0}
                 className={
                     className ??
-                    'inline-flex items-center justify-center gap-2 px-3.5 bg-surface border border-border-strong rounded-[10px] text-sm font-medium text-ink hover:bg-subtle transition-colors h-10 whitespace-nowrap disabled:opacity-50'
+                    buttonClass({ variant: 'secondary', size: 'md' })
                 }
             >
                 {isExporting ? (

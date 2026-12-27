@@ -153,6 +153,7 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-sai-charcoal">Special Occasions</h3>
                 <button
+                    type="button"
                     onClick={() => {
                         setEditingId(null);
                         setFormData({
@@ -163,10 +164,10 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                         });
                         setIsAdding(!isAdding);
                     }}
-                    className="flex items-center gap-2 text-sm font-medium text-sai-pink hover:text-sai-pink/80"
+                    className="flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-xs font-medium text-rose hover:bg-blush transition-colors"
                 >
                     <Plus className="w-4 h-4" />
-                    Add New
+                    Add new
                 </button>
             </div>
 
@@ -174,20 +175,20 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                 {occasions.map((occ) => (
                     <div
                         key={occ.id}
-                        className="p-3 rounded-xl border border-hairline bg-surface hover:border-border-strong flex justify-between items-center transition-colors gap-3"
+                        className="p-3.5 rounded-xl border border-hairline bg-surface hover:border-border-strong flex justify-between items-center transition-colors gap-3"
                     >
                         <div className="flex gap-3 items-center flex-1 min-w-0">
-                            <div className="p-2 rounded-lg bg-pink-50 text-sai-pink shrink-0">
+                            <div className="p-2 rounded-[10px] bg-blush border border-blush-border text-rose shrink-0">
                                 <Calendar className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-semibold text-sai-charcoal text-sm truncate">{occ.name}</span>
-                                    <span className="px-1.5 py-0.5 rounded-md bg-gray-100 text-[10px] uppercase font-bold text-gray-500 whitespace-nowrap shrink-0">
+                                    <span className="font-semibold text-ink text-sm truncate">{occ.name}</span>
+                                    <span className="px-1.5 py-0.5 rounded-md bg-subtle text-[11px] font-medium text-ink-secondary whitespace-nowrap shrink-0">
                                         {occ.type}
                                     </span>
                                 </div>
-                                <p className="text-xs text-gray-600 mt-0.5 truncate">
+                                <p className="text-xs text-ink-muted mt-0.5 truncate">
                                     {new Date(occ.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
                                 </p>
                             </div>
@@ -195,17 +196,21 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
 
                         <div className="flex items-center gap-1 shrink-0">
                             {occ.reminder_enabled && (
-                                <Bell className="w-3.5 h-3.5 text-sai-pink/60 mr-1" />
+                                <Bell className="w-3.5 h-3.5 text-rose mr-1" aria-label="Reminder enabled" />
                             )}
                             <button
+                                type="button"
+                                aria-label="Edit occasion"
                                 onClick={() => handleEdit(occ)}
-                                className="p-1.5 text-gray-400 hover:text-blue-500 transition-colors"
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
                             >
                                 <Pencil className="w-4 h-4" />
                             </button>
                             <button
+                                type="button"
+                                aria-label="Delete occasion"
                                 onClick={() => handleDelete(occ.id)}
-                                className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-[#9A2C20] hover:bg-[#FDF1F0] transition-colors"
                             >
                                 <Trash2 className="w-4 h-4" />
                             </button>
@@ -214,7 +219,7 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                 ))}
 
                 {occasions.length === 0 && !isAdding && (
-                    <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                    <div className="text-center py-8 text-sm text-ink-muted bg-canvas rounded-xl border border-hairline">
                         No occasions saved yet.
                     </div>
                 )}
@@ -223,14 +228,14 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
             {isAdding && (
                 <div
                     ref={formRef}
-                    className="bg-gray-50 rounded-xl p-6 border border-gray-200 animate-in fade-in slide-in-from-top-4"
+                    className="bg-canvas rounded-xl p-5 border border-hairline"
                 >
-                    <h4 className="font-medium text-sai-charcoal mb-4">{editingId ? 'Edit Special Occasion' : 'Add Special Occasion'}</h4>
+                    <h4 className="font-medium text-ink mb-4">{editingId ? 'Edit special occasion' : 'Add special occasion'}</h4>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Occasion Type</label>
+                            <label className="block text-xs font-medium text-ink-secondary mb-1">Occasion type</label>
                             <select
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white"
+                                className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
                                 value={formData.type}
                                 onChange={e => setFormData({ ...formData, type: e.target.value })}
                             >
@@ -242,22 +247,22 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Name / Label</label>
+                            <label className="block text-xs font-medium text-ink-secondary mb-1">Name or label</label>
                             <input
                                 required
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200"
-                                placeholder="e.g. Wife's Birthday, Our Anniversary"
+                                className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
+                                placeholder="e.g. Anniversary, Birthday"
                                 value={formData.name}
                                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <label className="block text-xs font-medium text-ink-secondary mb-1">Date</label>
                             <input
                                 type="date"
                                 required
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200"
+                                className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
                                 value={formData.date}
                                 onChange={e => setFormData({ ...formData, date: e.target.value })}
                             />
@@ -267,15 +272,15 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                             <label className="flex items-center gap-2 cursor-pointer">
                                 <input
                                     type="checkbox"
-                                    className="rounded border-gray-300 text-sai-pink focus:ring-sai-pink"
+                                    className="accent-rose rounded"
                                     checked={formData.reminder_enabled}
                                     onChange={e => setFormData({ ...formData, reminder_enabled: e.target.checked })}
                                 />
-                                <span className="text-sm text-gray-600">Send me a reminder 1 week before</span>
+                                <span className="text-sm text-ink-secondary">Send me a reminder 1 week before</span>
                             </label>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-2">
+                        <div className="flex justify-end gap-2.5 pt-2">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -288,16 +293,16 @@ export default function OccasionsManager({ occasions, onUpdate, userId }: Occasi
                                         reminder_enabled: true
                                     });
                                 }}
-                                className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700"
+                                className="h-10 px-4 rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-4 py-2 bg-sai-charcoal text-white rounded-lg text-sm font-medium hover:bg-sai-charcoal/90 disabled:opacity-50"
+                                className="h-10 px-5 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50"
                             >
-                                {loading ? 'Saving...' : (editingId ? 'Update Occasion' : 'Save Occasion')}
+                                {loading ? 'Saving...' : (editingId ? 'Update occasion' : 'Save occasion')}
                             </button>
                         </div>
                     </form>

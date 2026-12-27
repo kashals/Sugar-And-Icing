@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/utils';
 import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export interface CustomerOrderItem {
     id: string;
@@ -74,7 +75,7 @@ export function CustomerOrderHistory({ orders }: { orders: CustomerOrderItem[] }
                 </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+            <div className="bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)] overflow-hidden">
                 {filteredOrders.length === 0 ? (
                     <div className="p-12 text-center text-neutral-500 flex flex-col items-center justify-center">
                         <div className="bg-neutral-50 h-14 w-14 rounded-full flex items-center justify-center mb-3">
@@ -127,9 +128,9 @@ export function CustomerOrderHistory({ orders }: { orders: CustomerOrderItem[] }
                                         <td className="py-4 px-6 text-right whitespace-nowrap">
                                             <Link
                                                 href={`/admin/orders/${order.id}`}
-                                                className="inline-flex items-center justify-center py-1.5 px-3 rounded-lg text-xs font-semibold text-sai-pink-dark bg-pink-50 hover:bg-sai-pink-dark hover:text-white transition-colors"
+                                                className={buttonClass({ variant: 'soft', size: 'sm' })}
                                             >
-                                                View Order
+                                                View order
                                             </Link>
                                         </td>
                                     </tr>

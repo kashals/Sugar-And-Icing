@@ -6,39 +6,41 @@
 
 @theme {
   /* Porcelain & Cocoa Neutrals */
-  --color-canvas: oklch(0.985 0.004 60);
-  --color-surface: oklch(0.998 0.002 60);
-  --color-subtle: oklch(0.958 0.006 60);
-  --color-admin-bg: oklch(0.976 0.003 60);
+  --color-canvas: oklch(0.968 0.011 52);
+  --color-surface: oklch(0.999 0.002 60);
+  --color-subtle: oklch(0.945 0.01 52);
+  --color-admin-bg: oklch(0.964 0.006 52);
   --color-espresso: oklch(0.18 0.016 22);
   --color-ink: oklch(0.21 0.018 22);
   --color-ink-secondary: oklch(0.43 0.014 25);
   --color-ink-muted: oklch(0.54 0.01 25);
-  --color-hairline: oklch(0.24 0.015 25 / 0.1);
-  --color-border-strong: oklch(0.24 0.015 25 / 0.18);
+  --color-hairline: oklch(0.24 0.015 25 / 0.11);
+  --color-border-strong: oklch(0.24 0.015 25 / 0.19);
 
   /* Bubblegum & Mulberry-Rose Accent Ramp */
-  --color-blush: oklch(0.962 0.022 356);
-  --color-blush-border: oklch(0.88 0.055 356);
+  --color-blush: oklch(0.955 0.028 356);
+  --color-blush-border: oklch(0.865 0.068 356);
   --color-bubblegum: oklch(0.745 0.135 358);
   --color-rose: oklch(0.49 0.185 356);
   --color-rose-hover: oklch(0.43 0.175 356);
 
   /* Compatibility Aliases mapped to the new OKLCH ramp */
   --color-sai-pink: oklch(0.745 0.135 358);
-  --color-sai-pink-light: oklch(0.962 0.022 356);
+  --color-sai-pink-light: oklch(0.955 0.028 356);
   --color-sai-pink-dark: oklch(0.49 0.185 356);
   --color-sai-charcoal: oklch(0.21 0.018 22);
-  --color-sai-white: oklch(0.985 0.004 60);
+  --color-sai-white: oklch(0.968 0.011 52);
   --color-sai-gray: oklch(0.54 0.01 25);
   --color-sai-text-gray: oklch(0.43 0.014 25);
-  --color-sai-light-gray: oklch(0.958 0.006 60);
-  --color-sai-border: oklch(0.24 0.015 25 / 0.1);
+  --color-sai-light-gray: oklch(0.945 0.01 52);
+  --color-sai-border: oklch(0.24 0.015 25 / 0.11);
 
   /* Shadows */
   --shadow-soft: 0 1px 2px rgba(35, 26, 27, 0.04);
-  --shadow-medium: 0 8px 24px -12px rgba(35, 26, 27, 0.12);
-  --shadow-large: 0 20px 48px -16px rgba(27, 19, 21, 0.18);
+  --shadow-card: 0 1px 2px rgba(35, 26, 27, 0.05), 0 10px 26px -18px rgba(35, 26, 27, 0.14);
+  --shadow-card-hover: 0 2px 6px rgba(35, 26, 27, 0.06), 0 16px 32px -18px rgba(35, 26, 27, 0.18);
+  --shadow-medium: 0 8px 24px -12px rgba(35, 26, 27, 0.14);
+  --shadow-large: 0 20px 48px -16px rgba(27, 19, 21, 0.2);
 
   /* Typography */
   --font-serif: var(--font-display), Georgia, serif;
@@ -91,9 +93,9 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.004 60);
+  --background: oklch(0.968 0.011 52);
   --foreground: oklch(0.21 0.018 22);
-  --card: oklch(0.998 0.002 60);
+  --card: oklch(0.999 0.002 60);
   --card-foreground: oklch(0.21 0.018 22);
   --popover: oklch(0.998 0.002 60);
   --popover-foreground: oklch(0.21 0.018 22);
@@ -173,7 +175,15 @@
   }
 
   h1,
-  h2,
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    color: var(--color-ink);
+    text-wrap: balance;
+    scroll-margin-top: 5.5rem;
+    overflow-wrap: break-word;
+  }
+
   h3,
   h4 {
     font-family: var(--font-serif);
@@ -216,14 +226,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 0.625rem 1.5rem;
+    height: 40px;
+    padding: 0 1rem;
     border-radius: 10px;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--color-surface);
     background-color: var(--color-rose);
     border: 1px solid transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(35, 26, 27, 0.14);
     transition: background-color 180ms var(--ease-editorial), color 180ms var(--ease-editorial), border-color 180ms var(--ease-editorial), transform 140ms var(--ease-editorial);
   }
 

@@ -1,8 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Bell, Check, Info, ShoppingBag, Tag, Trash2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { Bell, CheckCheck, ChevronDown, Info, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
+import SharedPagination from '@/app/components/ui/SharedPagination';
+import { buttonClass } from '@/app/components/ui/Button';
 import ConfirmationModal from './ConfirmationModal';
 
 interface Notification {
@@ -18,16 +22,20 @@ interface NotificationInboxProps {
     userId: string;
 }
 
+const ITEMS_PER_PAGE = 6;
+const FILTERS = ['all', 'order', 'promo', 'system'] as const;
+
+function stripEmoji(text: string): string {
+    return text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+}
+
 export default function NotificationInbox({ userId }: NotificationInboxProps) {
-    const supabase = createClient();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
-    const [filter, setFilter] = useState<'all' | 'order' | 'system' | 'promo'>('all');
+    const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
     const [page, setPage] = useState(1);
-    const ITEMS_PER_PAGE = 5;
 
-    // confirmation modal state
     const [confirmation, setConfirmation] = useState<{
         isOpen: boolean;
         title: string;
@@ -41,186 +49,130 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
         description: '',
         variant: 'danger',
         confirmLabel: 'Confirm',
-        onConfirm: () => { },
+        onConfirm: () => {},
     });
 
-    // Ref to debounce mark-as-read
-    const markAsReadTimeout = useRef<NodeJS.Timeout>(null);
-
-    useEffect(() => {
-        if (markAsReadTimeout.current) {
-            clearTimeout(markAsReadTimeout.current);
-            markAsReadTimeout.current = null;
-        }
-
-        const handleUpdate = () => { void fetchNotifications(); };
-        void fetchNotifications();
-        window.addEventListener('notifications-updated', handleUpdate);
-
-        return () => {
-            window.removeEventListener('notifications-updated', handleUpdate);
-            markAsReadTimeout.current = setTimeout(() => {
-                void markAllAsRead();
-            }, 1000);
-        };
-    }, [userId]);
-
-    useEffect(() => {
-        setPage(1);
-    }, [searchQuery, filter]);
-
-    async function fetchNotifications() {
+    const fetchNotifications = useCallback(async () => {
+        const supabase = createClient();
         try {
             const { data, error } = await supabase
                 .from('notifications')
-                .select('*')
+                .select('id, title, message, type, read, created_at')
                 .eq('user_id', userId)
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
-            setNotifications((data as unknown as Notification[]) || []);
-        } catch (error) {
-            console.error('Error fetching notifications:', error);
+            setNotifications((data as Notification[] | null) ?? []);
+        } catch (err) {
+            console.error('Error fetching notifications:', err instanceof Error ? err.message : 'unknown');
         } finally {
             setLoading(false);
         }
-    }
+    }, [userId]);
 
-    async function markAsRead(id: string) {
-        try {
-            const { error } = await supabase
-                .from('notifications')
-                .update({ read: true })
-                .eq('id', id);
+    useEffect(() => {
+        void fetchNotifications();
+        const handleUpdate = () => {
+            void fetchNotifications();
+        };
+        window.addEventListener('notifications-updated', handleUpdate);
+        return () => {
+            window.removeEventListener('notifications-updated', handleUpdate);
+        };
+    }, [fetchNotifications]);
 
-            if (error) throw error;
+    const unreadCount = notifications.filter((n) => !n.read).length;
 
-            setNotifications(notifications.map(n =>
-                n.id === id ? { ...n, read: true } : n
-            ));
-        } catch (error) {
-            console.error('Error marking as read:', error);
-        }
-    }
+    const markAsRead = async (id: string) => {
+        const target = notifications.find((n) => n.id === id);
+        if (!target || target.read) return;
 
-    async function markAllAsRead() {
-        if (!userId) return;
+        const supabase = createClient();
+        const { error } = await supabase
+            .from('notifications')
+            .update({ read: true })
+            .eq('id', id)
+            .eq('user_id', userId);
 
-        try {
-            const { error } = await supabase
-                .from('notifications')
-                .update({ read: true })
-                .eq('user_id', userId)
-                .eq('read', false);
-
-            if (error) throw error;
-
-            // Dispatch event to update global indicators (e.g., Navbar bell icon)
+        if (!error) {
+            setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
             window.dispatchEvent(new Event('notifications-updated'));
-
-        } catch (error) {
-            console.error('Error marking all as read:', error);
         }
-    }
-
-    const handleDeleteNotification = (id: string) => {
-        setConfirmation({
-            isOpen: true,
-            title: 'Delete Notification',
-            description: 'Are you sure you want to delete this notification? This action cannot be undone.',
-            variant: 'danger',
-            confirmLabel: 'Delete',
-            onConfirm: () => deleteNotification(id),
-        });
     };
 
-    // api call for single delete
-    async function deleteNotification(id: string) {
-        try {
-            const { error } = await supabase
-                .from('notifications')
-                .delete()
-                .eq('id', id);
+    const markAllAsRead = async () => {
+        if (unreadCount === 0) return;
+        const supabase = createClient();
+        const { error } = await supabase
+            .from('notifications')
+            .update({ read: true })
+            .eq('user_id', userId)
+            .eq('read', false);
 
-            if (error) throw error;
-
-            setNotifications(notifications.filter(n => n.id !== id));
-        } catch (error) {
-            console.error('Error deleting notification:', error);
+        if (!error) {
+            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+            window.dispatchEvent(new Event('notifications-updated'));
         }
-    }
-
-    // modal trigger for delete all
-    const handleDeleteAll = () => {
-        setConfirmation({
-            isOpen: true,
-            title: 'Clear All Notifications',
-            description: 'Are you sure you want to delete ALL notifications? This action cannot be undone.',
-            variant: 'danger',
-            confirmLabel: 'Clear All',
-            onConfirm: () => deleteAllNotifications(),
-        });
     };
 
-    // api call for delete all
-    async function deleteAllNotifications() {
-        try {
-            const { error } = await supabase
-                .from('notifications')
-                .delete()
-                .eq('user_id', userId);
+    const deleteNotification = async (id: string) => {
+        const supabase = createClient();
+        const { error } = await supabase
+            .from('notifications')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', userId);
 
-            if (error) throw error;
+        if (!error) {
+            setNotifications((prev) => prev.filter((n) => n.id !== id));
+            window.dispatchEvent(new Event('notifications-updated'));
+        }
+    };
 
+    const deleteAllNotifications = async () => {
+        const supabase = createClient();
+        const { error } = await supabase
+            .from('notifications')
+            .delete()
+            .eq('user_id', userId);
+
+        if (!error) {
             setNotifications([]);
-        } catch (error) {
-            console.error('Error deleting all notifications:', error);
+            window.dispatchEvent(new Event('notifications-updated'));
         }
-    }
+    };
 
-    // filter and search logic
-    const filteredNotifications = notifications.filter(n => {
-        const matchesSearch = n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            n.message.toLowerCase().includes(searchQuery.toLowerCase());
+    const filteredNotifications = notifications.filter((n) => {
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+            !q ||
+            n.title.toLowerCase().includes(q) ||
+            n.message.toLowerCase().includes(q);
         const matchesFilter = filter === 'all' || n.type === filter;
         return matchesSearch && matchesFilter;
     });
 
-    const totalPages = Math.ceil(filteredNotifications.length / ITEMS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(filteredNotifications.length / ITEMS_PER_PAGE));
+    const safePage = Math.min(page, totalPages);
     const paginatedNotifications = filteredNotifications.slice(
-        (page - 1) * ITEMS_PER_PAGE,
-        page * ITEMS_PER_PAGE
+        (safePage - 1) * ITEMS_PER_PAGE,
+        safePage * ITEMS_PER_PAGE
     );
 
     if (loading) {
         return (
-            <div className="space-y-6">
-                {/* Header Skeleton */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="h-7 w-32 bg-gray-200 rounded animate-pulse" />
-                    <div className="h-10 w-full md:w-64 bg-gray-200 rounded-lg animate-pulse" />
+            <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-3 justify-between">
+                    <div className="h-10 w-full sm:w-72 bg-subtle rounded-[10px] animate-pulse" />
+                    <div className="h-10 w-36 bg-subtle rounded-[10px] animate-pulse" />
                 </div>
-
-                {/* Filter Skeleton */}
-                <div className="flex gap-2 pb-2 overflow-hidden">
-                    {[1, 2, 3, 4].map(i => (
-                        <div key={i} className="h-9 w-20 bg-gray-200 rounded-full animate-pulse flex-shrink-0" />
-                    ))}
-                    <div className="flex-1" />
-                    <div className="hidden md:block h-5 w-24 bg-gray-200 rounded animate-pulse" />
-                </div>
-
-                {/* List Skeleton */}
-                <div className="space-y-4">
-                    {[1, 2, 3, 4, 5].map(i => (
-                        <div key={i} className="animate-pulse flex gap-5 p-5 border border-gray-100 rounded-2xl bg-white">
-                            <div className="w-12 h-12 bg-gray-200 rounded-full flex-shrink-0" />
-                            <div className="flex-1 space-y-3 py-1">
-                                <div className="flex justify-between">
-                                    <div className="h-5 bg-gray-200 rounded w-1/3" />
-                                    <div className="h-4 bg-gray-200 rounded w-16" />
-                                </div>
-                                <div className="h-4 bg-gray-200 rounded w-2/3" />
+                <div className="space-y-3">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="animate-pulse flex gap-4 p-5 border border-hairline rounded-2xl bg-surface">
+                            <div className="w-10 h-10 bg-subtle rounded-[10px] shrink-0" />
+                            <div className="flex-1 space-y-2.5">
+                                <div className="h-4 bg-subtle rounded w-1/3" />
+                                <div className="h-3.5 bg-subtle rounded w-2/3" />
                             </div>
                         </div>
                     ))}
@@ -230,118 +182,121 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <h3 className="text-lg font-semibold text-sai-charcoal flex items-center gap-2">
-                    <Bell className="w-5 h-5" />
-                    Notifications
-                    {notifications.some(n => !n.read) && (
-                        <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                    )}
-                </h3>
+        <div className="space-y-5">
+            <div className="bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <SharedSearchBar
+                    searchQuery={searchQuery}
+                    setSearchQuery={(val) => {
+                        setSearchQuery(val);
+                        setPage(1);
+                    }}
+                    placeholder="Search notifications..."
+                    className="w-full md:max-w-xs"
+                />
 
-                {/* Search Bar */}
-                <div className="relative w-full md:w-64">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <svg className="h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Search notifications..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9 pr-4 py-2 w-full h-11 bg-surface border border-border-strong rounded-[10px] text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 focus:border-rose transition-colors"
-                    />
+                <div className="flex flex-wrap items-center gap-2">
+                    {unreadCount > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => void markAllAsRead()}
+                            className={buttonClass({ variant: 'secondary', size: 'md' })}
+                        >
+                            <CheckCheck className="w-4 h-4 text-rose" aria-hidden="true" />
+                            Mark all read
+                        </button>
+                    )}
+
+                    {notifications.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setConfirmation({
+                                    isOpen: true,
+                                    title: 'Clear all notifications',
+                                    description: 'Delete all notifications from your inbox. This cannot be undone.',
+                                    variant: 'danger',
+                                    confirmLabel: 'Clear all',
+                                    onConfirm: () => void deleteAllNotifications(),
+                                })
+                            }
+                            className={buttonClass({ variant: 'ghost', size: 'md', className: 'hover:text-[#9A2C20] hover:bg-[#FDF1F0]' })}
+                        >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            Clear all
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* Filters */}
-            <div className="flex gap-2 text-sm overflow-x-auto pb-2 no-scrollbar">
-                {(['all', 'order', 'promo', 'system'] as const).map((f) => (
-                    <button
-                        key={f}
-                        type="button"
-                        onClick={() => setFilter(f)}
-                        className={`
-                            px-4 py-2 rounded-[10px] border transition-colors whitespace-nowrap capitalize
-                            ${filter === f
-                                ? 'bg-sai-pink text-white border-sai-pink'
-                                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}
-                        `}
-                    >
-                        {f}
-                    </button>
-                ))}
-                <div className="flex-1" />
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                    {FILTERS.map((f) => (
+                        <button
+                            key={f}
+                            type="button"
+                            onClick={() => {
+                                setFilter(f);
+                                setPage(1);
+                            }}
+                            className={buttonClass({
+                                variant: filter === f ? 'dark' : 'secondary',
+                                size: 'md',
+                                className: 'capitalize',
+                            })}
+                        >
+                            {f}
+                        </button>
+                    ))}
+                </div>
 
-                {/* Clear All Button */}
-                {notifications.length > 0 && (
-                    <button
-                        onClick={handleDeleteAll}
-                        className="text-sm font-medium text-gray-400 hover:text-red-500 flex items-center gap-1 whitespace-nowrap mr-2 transition-colors"
-                    >
-                        <Trash2 className="w-4 h-4" />
-                        Clear All
-                    </button>
-                )}
+                <p className="text-xs font-medium text-ink-muted tabular-nums">
+                    {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                </p>
             </div>
 
-            <div className="space-y-4 min-h-[300px]">
+            <div className="space-y-3 min-h-[260px]">
                 {paginatedNotifications.length === 0 ? (
-                    <div className="text-center py-20 bg-white/50 rounded-3xl border border-dashed border-gray-200">
-                        <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                            <Bell className="w-8 h-8 text-gray-300" />
+                    <div className="text-center py-16 px-6 bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)]">
+                        <div className="w-12 h-12 bg-subtle rounded-[10px] flex items-center justify-center mx-auto mb-3 border border-hairline">
+                            <Bell className="w-5 h-5 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                         </div>
-                        <p className="text-lg text-gray-500 font-medium">No results found</p>
-                        <p className="text-gray-400 mt-1">Try adjusting your search or filters</p>
+                        <p className="text-base font-serif font-medium text-ink">No notifications</p>
+                        <p className="text-sm text-ink-secondary mt-1">
+                            {searchQuery || filter !== 'all'
+                                ? 'Adjust your search or category filter.'
+                                : 'Order status changes and occasion reminders appear here.'}
+                        </p>
                     </div>
                 ) : (
                     paginatedNotifications.map((notification) => (
                         <NotificationCard
                             key={notification.id}
                             notification={notification}
-                            onMarkRead={() => markAsRead(notification.id)}
-                            onDelete={() => handleDeleteNotification(notification.id)}
+                            onMarkRead={() => void markAsRead(notification.id)}
+                            onDelete={() =>
+                                setConfirmation({
+                                    isOpen: true,
+                                    title: 'Delete notification',
+                                    description: 'Remove this notification from your inbox. This cannot be undone.',
+                                    variant: 'danger',
+                                    confirmLabel: 'Delete',
+                                    onConfirm: () => void deleteNotification(notification.id),
+                                })
+                            }
                         />
                     ))
                 )}
             </div>
 
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-                <div className="flex justify-center gap-2 mt-6">
-                    <button
-                        onClick={() => setPage(p => Math.max(1, p - 1))}
-                        disabled={page === 1}
-                        className="px-3 py-1 rounded border disabled:opacity-50 hover:bg-gray-50"
-                    >
-                        Prev
-                    </button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                        <button
-                            key={p}
-                            onClick={() => setPage(p)}
-                            className={`px-3 py-1 rounded border min-w-[2rem] ${page === p ? 'bg-sai-pink text-white border-sai-pink' : 'hover:bg-gray-50'}`}
-                        >
-                            {p}
-                        </button>
-                    ))}
-                    <button
-                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                        disabled={page === totalPages}
-                        className="px-3 py-1 rounded border disabled:opacity-50 hover:bg-gray-50"
-                    >
-                        Next
-                    </button>
-                </div>
-            )}
+            <SharedPagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+            />
 
-            {/* Global Confirmation Modal */}
             <ConfirmationModal
                 isOpen={confirmation.isOpen}
-                onClose={() => setConfirmation(prev => ({ ...prev, isOpen: false }))}
+                onClose={() => setConfirmation((prev) => ({ ...prev, isOpen: false }))}
                 onConfirm={confirmation.onConfirm}
                 title={confirmation.title}
                 description={confirmation.description}
@@ -352,140 +307,121 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
     );
 }
 
-function NotificationCard({ notification, onMarkRead, onDelete }: { notification: Notification, onMarkRead: () => void, onDelete: () => void }) {
+function NotificationCard({
+    notification,
+    onMarkRead,
+    onDelete,
+}: {
+    notification: Notification;
+    onMarkRead: () => void;
+    onDelete: () => void;
+}) {
     const [expanded, setExpanded] = useState(false);
 
-    const orderIdMatch = notification.message.match(/Order #([A-Za-z0-9\-]+)/i) || notification.title.match(/Order #([A-Za-z0-9\-]+)/i);
+    const orderIdMatch =
+        notification.message.match(/Order #([A-Za-z0-9-]+)/i) ||
+        notification.title.match(/Order #([A-Za-z0-9-]+)/i);
     const orderId = orderIdMatch ? orderIdMatch[1] : null;
 
-    const cleanTitle = notification.title.replace(/[\u{1F300}-\u{1F9FF}]/gu, '').trim();
+    const cleanTitle = stripEmoji(notification.title);
+    const cleanMessage = stripEmoji(notification.message);
 
     const getIcon = (type: string) => {
-        switch (type) {
-            case 'order': return <ShoppingBag className="w-6 h-6 text-blue-500" />;
-            case 'promo': return <Tag className="w-6 h-6 text-sai-pink" />;
-            default: return <Info className="w-6 h-6 text-gray-500" />;
-        }
+        if (type === 'order') return <ShoppingBag className="w-5 h-5 text-rose" strokeWidth={1.6} aria-hidden="true" />;
+        if (type === 'promo') return <Tag className="w-5 h-5 text-ink" strokeWidth={1.6} aria-hidden="true" />;
+        return <Info className="w-5 h-5 text-ink-secondary" strokeWidth={1.6} aria-hidden="true" />;
     };
 
-    const getFormattedDate = (dateString: string) => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffTime = Math.abs(now.getTime() - date.getTime());
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const formattedDate = (() => {
+        const date = new Date(notification.created_at);
+        if (Number.isNaN(date.getTime())) return '';
+        return (
+            date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) +
+            ', ' +
+            date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()
+        );
+    })();
 
-        if (diffDays <= 1) {
-            // "10 Feb, 08:46 pm"
-            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' +
-                date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
-        } else if (diffDays <= 7) {
-            // "10 Feb"
-            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-        } else {
-            // "10/02/2026"
-            return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const handleToggle = () => {
+        const next = !expanded;
+        setExpanded(next);
+        if (next && !notification.read) {
+            onMarkRead();
         }
     };
-
-    const formattedDate = getFormattedDate(notification.created_at);
 
     return (
-        <div
-            className={`
-                rounded-2xl transition-[border-color,box-shadow] duration-200 border overflow-hidden
-                ${notification.read ? 'bg-white border-gray-100 opacity-80 hover:opacity-100' : 'bg-white border-sai-pink/30 shadow-sm ring-1 ring-sai-pink/10'}
-            `}
+        <article
+            className={`rounded-2xl border shadow-[var(--shadow-card)] overflow-hidden transition-[border-color,box-shadow] duration-200 ${
+                notification.read
+                    ? 'bg-surface border-hairline'
+                    : 'bg-surface border-blush-border'
+            }`}
         >
-            <div
-                onClick={() => setExpanded(!expanded)}
-                className="p-5 flex gap-5 items-start cursor-pointer group"
+            <button
+                type="button"
+                onClick={handleToggle}
+                aria-expanded={expanded}
+                className="w-full text-left p-4 sm:p-5 flex gap-4 items-start hover:bg-canvas/50 transition-colors"
             >
-                {/* Icon */}
-                <div className={`p-3 rounded-full flex-shrink-0 transition-colors ${notification.read ? 'bg-gray-100' : 'bg-blue-50 group-hover:bg-blue-100'}`}>
+                <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 border ${notification.read ? 'bg-subtle border-hairline' : 'bg-blush border-blush-border'}`}>
                     {getIcon(notification.type)}
                 </div>
 
-                {/* Content Header */}
-                <div className="flex-1 min-w-0 pt-1">
-                    <div className="flex justify-between items-start">
-                        <h4 className={`text-base font-semibold transition-colors ${notification.read ? 'text-gray-700' : 'text-sai-charcoal'}`}>
-                            {cleanTitle}
-                        </h4>
-
-                        {/* Mobile Date Display (Top Right) */}
-                        <span className="text-xs text-gray-400 whitespace-nowrap ml-4 mt-1 md:hidden">
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                            {!notification.read && (
+                                <span className="w-2 h-2 rounded-full bg-rose shrink-0" aria-hidden="true" />
+                            )}
+                            <h3 className={`text-sm sm:text-[15px] font-sans truncate ${notification.read ? 'font-medium text-ink-secondary' : 'font-semibold text-ink'}`}>
+                                {cleanTitle}
+                            </h3>
+                        </div>
+                        <span className="text-xs text-ink-muted whitespace-nowrap tabular-nums shrink-0">
                             {formattedDate}
                         </span>
                     </div>
 
-                    {/* Preview Message */}
-                    <p className={`text-sm mt-1 line-clamp-1 ${notification.read ? 'text-gray-500' : 'text-gray-600'}`}>
-                        {notification.message}
+                    <p className="text-sm text-ink-secondary mt-1 line-clamp-1">
+                        {cleanMessage}
                     </p>
 
-                    {/* Mobile View Details Trigger */}
-                    <div className="flex md:hidden mt-2 items-center text-xs text-sai-pink font-medium">
-                        <span>{expanded ? 'Hide Details' : 'View Details'}</span>
-                        <svg className={`w-3 h-3 ml-1 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </div>
-                </div>
-
-                {/* Desktop View Details Trigger Column */}
-                <div className="hidden md:flex flex-col items-end gap-2 ml-4 min-w-[120px]">
-                    {/* Desktop Date Display (Top Right within Column) */}
-                    <span className="text-xs text-gray-400 whitespace-nowrap">
-                        {formattedDate}
+                    <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-rose">
+                        {expanded ? 'Hide details' : 'View details'}
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </span>
-
-                    <button className="text-xs text-gray-400 group-hover:text-sai-pink flex items-center gap-1 transition-colors mt-auto">
-                        {expanded ? 'Hide' : 'View Details'}
-                        <svg className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
                 </div>
-            </div>
+            </button>
 
-            {/* Accordion Body */}
-            <div className={`
-                transition-[max-height,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] border-t overflow-hidden
-                ${expanded ? 'max-h-96 opacity-100 border-gray-100' : 'max-h-0 opacity-0 border-transparent'}
-            `}>
-                <div className="p-5 pt-4 bg-gray-50/50 pl-[5.5rem]">
-                    <p className="text-sm text-gray-600 leading-relaxed max-w-3xl">
-                        {notification.message}
+            {expanded && (
+                <div className="border-t border-hairline bg-canvas/60 px-5 py-4 sm:pl-[4.75rem] space-y-4">
+                    <p className="text-sm text-ink-secondary leading-relaxed max-w-3xl">
+                        {cleanMessage}
                     </p>
 
-                    {/* Action Buttons */}
-                    <div className="flex gap-4 mt-4 items-center justify-between">
-                        <div className="flex gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
                             {orderId && (
-                                <a
-                                    href="/profile"
-                                    className="px-4 py-2 bg-white border border-gray-200 text-sai-charcoal text-sm font-medium rounded-lg hover:border-sai-pink hover:text-sai-pink transition-colors shadow-sm"
+                                <Link
+                                    href="/orders"
+                                    className={buttonClass({ variant: 'secondary', size: 'sm' })}
                                 >
-                                    View Order Details
-                                </a>
+                                    View orders
+                                </Link>
                             )}
                         </div>
-
-                        {/* Delete Button */}
                         <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onDelete();
-                            }}
-                            className="px-3 py-2 text-sm font-medium text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-2"
-                            title="Delete Notification"
+                            type="button"
+                            onClick={onDelete}
+                            className={buttonClass({ variant: 'ghost', size: 'sm', className: 'hover:text-[#9A2C20] hover:bg-[#FDF1F0]' })}
                         >
-                            <Trash2 className="w-4 h-4" />
-                            <span className="sr-only">Delete</span>
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            Delete
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+            )}
+        </article>
     );
 }

@@ -2,12 +2,11 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
-import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { generateProductSlug } from '@/lib/slugify';
 import { useProductFilters, type Product } from '@/hooks/useProductFilters';
 import ProductDetailModal from '@/app/components/ProductDetailModal';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import MenuHeader from './MenuHeader';
 import MenuFilterBar from './MenuFilterBar';
 import ProductGrid from './ProductGrid';
@@ -74,19 +73,8 @@ function OtherTreatsInner({
     };
 
     return (
-        <div className="min-h-screen bg-canvas relative pb-24 lg:pb-12">
-            <header className="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 flex items-center justify-between">
-                <span className="text-sm font-medium text-ink">Other treats</span>
-                <Link href="/" aria-label="Sugar & Icing home">
-                    <Image
-                        src="/images/logo/icon-pink.svg"
-                        alt=""
-                        width={24}
-                        height={24}
-                        className="object-contain"
-                    />
-                </Link>
-            </header>
+        <div className="min-h-screen bg-canvas relative pb-32 lg:pb-12">
+            <MobileTopBar title="Other treats" />
 
             <MenuHeader />
 

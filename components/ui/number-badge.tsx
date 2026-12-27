@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { cn } from '@/lib/styles/classNames';
+import { cn } from '@/lib/utils';
 
 interface NumberBadgeProps {
     number: number;

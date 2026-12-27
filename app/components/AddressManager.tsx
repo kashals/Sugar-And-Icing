@@ -223,10 +223,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                             });
                             setIsAdding(!isAdding);
                         }}
-                        className={`flex items-center gap-2 text-sm font-medium transition-colors ${addresses.length >= 5 && !editingId && !isAdding
-                            ? 'text-gray-300 cursor-not-allowed'
-                            : 'text-sai-pink hover:text-sai-pink/80'
-                            }`}
+                        className="flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-xs font-medium text-rose hover:bg-blush transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <Plus className="w-4 h-4" />
                         Add New
@@ -238,56 +235,62 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                 {addresses.map((addr) => (
                     <div
                         key={addr.id}
-                        className={`p-3 rounded-xl border transition-colors ${addr.is_default
-                            ? 'border-sai-pink bg-pink-50/30'
-                            : 'border-gray-200 bg-white hover:border-sai-pink/30'
+                        className={`p-3.5 rounded-xl border transition-colors ${addr.is_default
+                            ? 'border-blush-border bg-blush/50'
+                            : 'border-hairline bg-surface hover:border-border-strong'
                             }`}
                     >
                         <div className="flex justify-between items-start gap-3">
                             <div className="flex gap-3 items-start flex-1 min-w-0">
-                                <div className={`p-2 rounded-lg shrink-0 ${addr.is_default ? 'bg-pink-100 text-sai-pink' : 'bg-gray-100 text-gray-500'}`}>
+                                <div className={`p-2 rounded-[10px] shrink-0 ${addr.is_default ? 'bg-blush text-rose border border-blush-border' : 'bg-subtle text-ink-muted'}`}>
                                     <MapPin className="w-4 h-4" />
                                 </div>
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-semibold text-sai-charcoal text-sm truncate">{addr.label}</span>
+                                        <span className="font-semibold text-ink text-sm truncate">{addr.label}</span>
                                         {addr.is_default && (
-                                            <span className="text-[10px] uppercase font-bold text-sai-pink bg-pink-100 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+                                            <span className="text-[11px] font-medium text-rose bg-surface border border-blush-border px-1.5 py-0.5 rounded-md whitespace-nowrap">
                                                 Default
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-sm text-gray-600 mt-0.5 line-clamp-2 leading-snug break-words">
+                                    <p className="text-sm text-ink-secondary mt-0.5 line-clamp-2 leading-snug break-words">
                                         {addr.address_line1}
                                         {addr.address_line2 && <>, {addr.address_line2}</>}
                                     </p>
-                                    <p className="text-xs text-gray-500 mt-0.5">
+                                    <p className="text-xs text-ink-muted mt-0.5 tabular-nums">
                                         {addr.postcode} {addr.city}, {addr.state}
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1">
                                 {!addr.is_default && (
                                     <button
+                                        type="button"
                                         onClick={() => handleSetDefault(addr.id)}
-                                        className="p-2 text-gray-400 hover:text-yellow-500 transition-colors"
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-[#B56B09] hover:bg-[#FEF6E7] transition-colors"
                                         title="Set as Default"
+                                        aria-label="Set as Default"
                                     >
                                         <Star className="w-4 h-4" />
                                     </button>
                                 )}
                                 <button
+                                    type="button"
                                     onClick={() => handleEdit(addr)}
-                                    className="p-2 text-gray-400 hover:text-blue-500 transition-colors"
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
                                     title="Edit"
+                                    aria-label="Edit address"
                                 >
                                     <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={() => handleDelete(addr.id)}
-                                    className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-[#9A2C20] hover:bg-[#FDF1F0] transition-colors"
                                     title="Delete"
+                                    aria-label="Delete address"
                                 >
                                     <Trash2 className="w-4 h-4" />
                                 </button>
@@ -297,7 +300,7 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                 ))}
 
                 {addresses.length === 0 && !isAdding && (
-                    <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                    <div className="text-center py-8 text-sm text-ink-muted bg-canvas rounded-xl border border-hairline">
                         No addresses saved yet.
                     </div>
                 )}
@@ -306,15 +309,15 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
             {isAdding && (
                 <div
                     ref={formRef}
-                    className="bg-gray-50 rounded-xl p-6 border border-gray-200 animate-in fade-in slide-in-from-top-4"
+                    className="bg-canvas rounded-xl p-5 border border-hairline"
                 >
-                    <h4 className="font-medium text-sai-charcoal mb-4">{editingId ? 'Edit Address' : 'Add New Address'}</h4>
+                    <h4 className="font-medium text-ink mb-4">{editingId ? 'Edit address' : 'Add new address'}</h4>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
+                                <label className="block text-xs font-medium text-ink-secondary mb-1">Label</label>
                                 <select
-                                    className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white"
+                                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
                                     value={formData.label}
                                     onChange={e => setFormData({ ...formData, label: e.target.value })}
                                 >
@@ -324,10 +327,10 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                                <label className="block text-xs font-medium text-ink-secondary mb-1">Postcode</label>
                                 <input
                                     required
-                                    className="w-full px-3 py-2 rounded-lg border border-gray-200"
+                                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink tabular-nums"
                                     placeholder="50470"
                                     value={formData.postcode}
                                     onChange={e => setFormData({ ...formData, postcode: e.target.value })}
@@ -336,23 +339,22 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Make Default?</label>
                             <label className="flex items-center gap-2 cursor-pointer">
                                 <input
                                     type="checkbox"
-                                    className="rounded border-gray-300 text-sai-pink focus:ring-sai-pink"
+                                    className="accent-rose rounded"
                                     checked={formData.is_default}
                                     onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
                                 />
-                                <span className="text-sm text-gray-600">Set as default delivery address</span>
+                                <span className="text-sm text-ink-secondary">Set as default delivery address</span>
                             </label>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 1</label>
+                            <label className="block text-xs font-medium text-ink-secondary mb-1">Address line 1</label>
                             <input
                                 required
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200"
+                                className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
                                 placeholder="Unit No, Street Address"
                                 value={formData.address_line1}
                                 onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
@@ -360,37 +362,37 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 2 (Optional)</label>
+                            <label className="block text-xs font-medium text-ink-secondary mb-1">Address line 2 (optional)</label>
                             <input
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200"
+                                className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-surface text-sm text-ink"
                                 placeholder="Apartment, Studio, or Floor"
                                 value={formData.address_line2}
                                 onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
+                                <label className="block text-xs font-medium text-ink-secondary mb-1">City</label>
                                 <input
                                     readOnly
                                     disabled
-                                    className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed"
+                                    className="w-full h-10 px-3 rounded-[10px] border border-hairline bg-subtle text-sm text-ink-muted cursor-not-allowed"
                                     value={formData.city}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
+                                <label className="block text-xs font-medium text-ink-secondary mb-1">State</label>
                                 <input
                                     readOnly
                                     disabled
-                                    className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed"
+                                    className="w-full h-10 px-3 rounded-[10px] border border-hairline bg-subtle text-sm text-ink-muted cursor-not-allowed"
                                     value={formData.state}
                                 />
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-2">
+                        <div className="flex justify-end gap-2.5 pt-2">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -406,16 +408,16 @@ export default function AddressManager({ addresses, onUpdate, userId, initialIsA
                                         is_default: false
                                     });
                                 }}
-                                className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700"
+                                className="h-10 px-4 rounded-[10px] border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-subtle transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-4 py-2 bg-sai-charcoal text-white rounded-lg text-sm font-medium hover:bg-sai-charcoal/90 disabled:opacity-50"
+                                className="h-10 px-5 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors disabled:opacity-50"
                             >
-                                {loading ? 'Saving...' : (editingId ? 'Update Address' : 'Save Address')}
+                                {loading ? 'Saving...' : (editingId ? 'Update address' : 'Save address')}
                             </button>
                         </div>
                     </form>

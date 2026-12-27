@@ -78,7 +78,7 @@ export default function CakeFilterBar({
                         type="button"
                         onClick={() => setIsFilterModalOpen(true)}
                         aria-label="Open sort options"
-                        className="relative w-11 h-11 shrink-0 rounded-[10px] bg-surface border border-border-strong text-ink flex items-center justify-center hover:border-ink/40 transition-colors"
+                        className="relative w-10 h-10 shrink-0 rounded-[10px] bg-surface border border-border-strong text-ink shadow-[0_1px_2px_rgba(35,26,27,0.04)] flex items-center justify-center hover:border-ink/30 transition-colors"
                     >
                         <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                         {sortBy !== 'newest' && (

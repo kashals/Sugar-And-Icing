@@ -50,15 +50,15 @@ export function DashboardCharts({
 
     return (
         <div className="grid gap-5 lg:grid-cols-3">
-            <div className="lg:col-span-2 min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6 flex flex-col">
+            <div className="lg:col-span-2 min-w-0 rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5 sm:p-6 flex flex-col">
                 <div className="mb-5">
-                    <h2 className="text-xl font-serif font-medium text-ink">Monthly revenue</h2>
+                    <h2 className="text-xl font-serif font-semibold text-ink">Monthly revenue</h2>
                     <p className="text-xs text-ink-muted mt-0.5">Paid and fulfilled orders for the current year</p>
                 </div>
 
                 <div className="h-[290px] w-full min-w-0">
                     <ResponsiveContainer width="100%" height={290} minWidth={0} initialDimension={{ width: 520, height: 290 }}>
-                        <LineChart data={monthlyData} margin={{ top: 6, right: 16, left: 0, bottom: 4 }}>
+                        <LineChart data={monthlyData} margin={{ top: 6, right: 16, left: 4, bottom: 4 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDE8E3" />
                             <XAxis
                                 dataKey="name"
@@ -68,12 +68,12 @@ export function DashboardCharts({
                                 dy={8}
                             />
                             <YAxis
-                                width={56}
+                                width={64}
                                 domain={[0, (dataMax: number) => Math.max(dataMax, 100)]}
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 12, fill: '#776B6D' }}
-                                tickFormatter={(value: number) => `RM ${value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}`}
+                                tickFormatter={(value: number) => `RM ${value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}`}
                                 dx={-4}
                             />
                             <Tooltip
@@ -100,8 +100,8 @@ export function DashboardCharts({
                 </div>
             </div>
 
-            <div className="lg:col-span-1 min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6 flex flex-col">
-                <h2 className="text-xl font-serif font-medium text-ink">Monthly target</h2>
+            <div className="lg:col-span-1 min-w-0 rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5 sm:p-6 flex flex-col">
+                <h2 className="text-xl font-serif font-semibold text-ink">Monthly target</h2>
                 <p className="text-xs text-ink-muted mt-0.5 mb-4">Configured in settings</p>
 
                 <div className="relative h-[180px] w-full min-w-0">

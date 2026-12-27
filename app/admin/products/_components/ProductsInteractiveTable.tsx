@@ -17,6 +17,7 @@ import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 import SharedTableCheckbox from '@/app/components/ui/SharedTableCheckbox';
 import AlertModal from '@/app/components/AlertModal';
+import { buttonClass } from '@/app/components/ui/Button';
 
 export interface ProductRow {
     id: string;
@@ -223,15 +224,42 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                 </div>
             )}
 
-            <div className="rounded-2xl border border-hairline bg-surface p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 mb-4">
-                <SharedSearchBar
-                    searchQuery={searchQuery}
-                    setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
-                    placeholder="Search by product name…"
-                    className="w-full xl:w-72 flex-shrink-0"
-                />
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-4 flex flex-col gap-3 mb-4">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <SharedSearchBar
+                        searchQuery={searchQuery}
+                        setSearchQuery={(v) => { setSearchQuery(v); setCurrentPage(1); }}
+                        placeholder="Search by product name…"
+                        className="w-full"
+                    />
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        <ExcelExportButton
+                            data={exportData}
+                            columns={[
+                                { header: 'Product ID', key: 'ID', width: 38, type: 'text' },
+                                { header: 'Product Name', key: 'Name', width: 28, type: 'text' },
+                                { header: 'Category', key: 'Category', width: 18, type: 'text' },
+                                { header: 'Type', key: 'Type', width: 18, type: 'text' },
+                                { header: 'Price', key: 'Price', width: 15, type: 'text' },
+                                { header: 'Stock', key: 'Stock', width: 12, type: 'text' },
+                                { header: 'Sales', key: 'Sales', width: 10, type: 'number' },
+                                { header: 'Available', key: 'Available', width: 12, type: 'text' },
+                            ]}
+                            filename="Products_Inventory"
+                            sheetName="Products"
+                            buttonLabel={selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Export'}
+                        />
+                        <Link
+                            href="/admin/products/new"
+                            className={buttonClass({ variant: 'dark', size: 'md' })}
+                        >
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            Add product
+                        </Link>
+                    </div>
+                </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline">
                     <SharedFilterDropdown
                         options={[
                             { label: 'All statuses', value: 'All' },
@@ -267,30 +295,6 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                         activeValue={sortOption}
                         onFilterChange={(v) => { setSortOption(v); setCurrentPage(1); }}
                     />
-
-                    <ExcelExportButton
-                        data={exportData}
-                        columns={[
-                            { header: 'Product ID', key: 'ID', width: 38, type: 'text' },
-                            { header: 'Product Name', key: 'Name', width: 28, type: 'text' },
-                            { header: 'Category', key: 'Category', width: 18, type: 'text' },
-                            { header: 'Type', key: 'Type', width: 18, type: 'text' },
-                            { header: 'Price', key: 'Price', width: 15, type: 'text' },
-                            { header: 'Stock', key: 'Stock', width: 12, type: 'text' },
-                            { header: 'Sales', key: 'Sales', width: 10, type: 'number' },
-                            { header: 'Available', key: 'Available', width: 12, type: 'text' },
-                        ]}
-                        filename="Products_Inventory"
-                        sheetName="Products"
-                        buttonLabel={selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Export'}
-                    />
-                    <Link
-                        href="/admin/products/new"
-                        className="inline-flex items-center justify-center gap-2 px-4 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors h-10 whitespace-nowrap"
-                    >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                        Add product
-                    </Link>
                 </div>
             </div>
 
@@ -327,7 +331,7 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                 </div>
             )}
 
-            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
@@ -356,41 +360,41 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                 return (
                                     <tr
                                         key={product.id}
-                                        className={`border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60 transition-colors cursor-pointer ${isSelected ? 'bg-sai-pink-light/20' : ''}`}
+                                        className={`border-b border-hairline last:border-0 hover:bg-admin-bg/70 transition-colors cursor-pointer ${isSelected ? 'bg-blush/45' : ''}`}
                                         onClick={() => router.push(`/admin/products/${product.id}/edit`)}
                                     >
-                                        <td className="py-5 px-5 text-center" onClick={(e) => { e.stopPropagation(); toggleSelect(product.id); }}>
+                                        <td className="py-4 px-5 text-center" onClick={(e) => { e.stopPropagation(); toggleSelect(product.id); }}>
                                             <SharedTableCheckbox
                                                 checked={isSelected}
                                                 onClick={(e) => { e.stopPropagation(); toggleSelect(product.id); }}
                                             />
                                         </td>
-                                        <td className="py-5 px-5">
+                                        <td className="py-4 px-5">
                                             <div className="flex items-center gap-3.5">
                                                 {product.image_url ? (
-                                                    <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
-                                                        <Image src={product.image_url} alt={product.name} fill className="object-cover" />
+                                                    <div className="relative h-12 w-12 rounded-[10px] overflow-hidden bg-subtle border border-hairline flex-shrink-0">
+                                                        <Image src={product.image_url} alt={product.name} fill sizes="48px" className="object-cover" />
                                                     </div>
                                                 ) : (
-                                                    <div className="h-12 w-12 rounded-xl bg-neutral-100 border border-neutral-200 flex-shrink-0 flex items-center justify-center text-neutral-500 text-[10px]">
+                                                    <div className="h-12 w-12 rounded-[10px] bg-subtle border border-hairline flex-shrink-0 flex items-center justify-center text-ink-muted text-[10px]">
                                                         No img
                                                     </div>
                                                 )}
                                                 <Link
                                                     href={`/admin/products/${product.id}/edit`}
                                                     onClick={(e) => e.stopPropagation()}
-                                                    className="font-serif font-bold text-sai-charcoal hover:text-sai-pink-dark transition-colors"
+                                                    className="font-serif text-[17px] font-medium text-ink hover:text-rose transition-colors"
                                                 >
                                                     {product.name}
                                                 </Link>
                                             </div>
                                         </td>
-                                        <td className="py-5 px-5 whitespace-nowrap">
+                                        <td className="py-4 px-5 whitespace-nowrap">
                                             <div className="flex flex-col">
-                                                <span className="text-sm font-semibold text-sai-charcoal">
+                                                <span className="text-sm font-medium text-ink">
                                                     {product.category_name || 'Uncategorized'}
                                                 </span>
-                                                <span className="text-[11px] font-medium text-neutral-500">
+                                                <span className="text-[11px] font-medium text-ink-muted">
                                                     {formatDisplayType(product.product_type)}
                                                 </span>
                                             </div>
@@ -444,15 +448,15 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                                 {product.is_available ? 'Active' : 'Hidden'}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-5 text-center whitespace-nowrap text-sm font-bold text-sai-charcoal">
+                                        <td className="py-4 px-5 text-center whitespace-nowrap text-sm font-semibold text-ink tabular-nums">
                                             {product.times_sold ?? 0}
                                         </td>
-                                        <td className="py-5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <td className="py-4 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                             <div className="flex items-center justify-end gap-1">
                                                 <Link
                                                     href={`/admin/products/${product.id}/edit`}
                                                     aria-label={`Edit ${product.name}`}
-                                                    className="p-2 text-neutral-500 hover:text-sai-charcoal hover:bg-neutral-100 rounded-lg transition-colors"
+                                                    className="w-9 h-9 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle rounded-[10px] transition-colors"
                                                 >
                                                     <Edit className="h-4 w-4" aria-hidden="true" />
                                                 </Link>
@@ -460,7 +464,7 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                                                     type="button"
                                                     aria-label={`Delete ${product.name}`}
                                                     onClick={() => setDeleteTarget(product)}
-                                                    className="p-2 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="w-9 h-9 inline-flex items-center justify-center text-ink-muted hover:text-[#9A2C20] hover:bg-[#FDF1F0] rounded-[10px] transition-colors"
                                                 >
                                                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                 </button>
@@ -480,9 +484,9 @@ export function ProductsInteractiveTable({ products }: { products: ProductRow[] 
                     </table>
                 </div>
 
-                <div className="border-t border-neutral-100 p-4 flex flex-col items-center justify-center gap-3 text-sm text-neutral-600 bg-white">
+                <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">
                     <span>
-                        <strong className="text-sai-charcoal">{filteredProducts.length}</strong> product(s) found
+                        <strong className="text-ink">{filteredProducts.length}</strong> product(s) found
                     </span>
                     <SharedPagination
                         currentPage={safePage}

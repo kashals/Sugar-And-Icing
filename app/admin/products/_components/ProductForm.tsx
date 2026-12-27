@@ -6,6 +6,7 @@ import type { Product } from '@/types';
 import Link from 'next/link';
 import { Loader2, Plus, X, Cake, Cookie, MessageCircle, AlertCircle, Check } from 'lucide-react';
 import ImageUploadDropzone from './ImageUploadDropzone';
+import { buttonClass } from '@/app/components/ui/Button';
 import { cn } from '@/lib/utils';
 
 const MAX_NAME_LENGTH = 100;
@@ -156,17 +157,17 @@ export function ProductForm({ product, onChange, onProductTypeChange }: ProductF
                     {isEditing ? 'Product Configuration' : 'New Product'}
                 </h2>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <Link
                         href="/admin/products"
-                        className="inline-flex items-center min-h-[44px] text-sm font-semibold text-neutral-600 hover:text-sai-charcoal px-4 py-2 rounded-xl hover:bg-neutral-100 transition-colors"
+                        className={buttonClass({ variant: 'secondary', size: 'md' })}
                     >
                         Cancel
                     </Link>
                     <button
                         type="submit"
                         disabled={isBusy}
-                        className="min-h-[44px] bg-sai-charcoal text-white hover:bg-black px-7 py-2.5 rounded-xl text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                        className={buttonClass({ variant: 'dark', size: 'md' })}
                     >
                         {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                         {isUploadingMain || isUploadingGallery

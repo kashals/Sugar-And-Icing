@@ -37,10 +37,12 @@ const operationsNavItems = [
 
 export function AdminSidebar({
     admin,
+    pendingOrdersCount = 0,
     onClose,
     onNavigate,
 }: {
     admin: AdminIdentity;
+    pendingOrdersCount?: number;
     onClose?: () => void;
     onNavigate?: () => void;
 }) {
@@ -99,6 +101,7 @@ export function AdminSidebar({
                 {operationsNavItems.map((item) => {
                     const isActive =
                         pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}`));
+                    const showOrdersBadge = item.href === '/admin/orders' && pendingOrdersCount > 0;
                     return (
                         <Link
                             key={item.href}
@@ -116,7 +119,15 @@ export function AdminSidebar({
                                 strokeWidth={1.6}
                                 aria-hidden="true"
                             />
-                            {item.name}
+                            <span className="flex-1 truncate">{item.name}</span>
+                            {showOrdersBadge && (
+                                <span
+                                    aria-label={`${pendingOrdersCount} pending orders`}
+                                    className="bg-rose text-surface text-[11px] font-semibold min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center tabular-nums"
+                                >
+                                    {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                                </span>
+                            )}
                         </Link>
                     );
                 })}
@@ -153,7 +164,7 @@ export function AdminSidebar({
                 </Link>
 
                 <div className="pt-3 mt-2 border-t border-hairline">
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-[10px] bg-canvas border border-hairline">
+                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-[12px] bg-canvas border border-hairline shadow-[var(--shadow-soft)]">
                         <div className="flex items-center gap-2.5 min-w-0">
                             <div className="w-8 h-8 rounded-full bg-blush flex items-center justify-center overflow-hidden shrink-0">
                                 {admin.avatarUrl ? (

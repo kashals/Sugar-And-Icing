@@ -81,20 +81,20 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 pb-12">
-            <div className="border-b border-neutral-200 pb-5 print:hidden">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Order #{shortId}</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                    <Link href="/admin" className="hover:text-sai-charcoal transition-colors">Dashboard</Link>
-                    <span className="text-neutral-300" aria-hidden="true">/</span>
-                    <Link href="/admin/orders" className="hover:text-sai-charcoal transition-colors">Orders</Link>
-                    <span className="text-neutral-300" aria-hidden="true">/</span>
-                    <span className="text-sai-pink-dark">#{shortId}</span>
+            <div className="border-b border-hairline pb-5 print:hidden">
+                <h1 className="text-4xl font-serif font-semibold text-ink tracking-[-0.02em]">Order #{shortId}</h1>
+                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-ink-muted">
+                    <Link href="/admin" className="hover:text-ink transition-colors">Dashboard</Link>
+                    <span className="text-hairline" aria-hidden="true">/</span>
+                    <Link href="/admin/orders" className="hover:text-ink transition-colors">Orders</Link>
+                    <span className="text-hairline" aria-hidden="true">/</span>
+                    <span className="text-rose">#{shortId}</span>
                 </nav>
             </div>
 
             <div className="flex flex-col lg:flex-row gap-6">
                 <div className="flex-1 min-w-0">
-                    <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
+                    <div className="bg-surface rounded-2xl shadow-[var(--shadow-card)] border border-hairline overflow-hidden">
                         <div className="p-6 sm:p-8 border-b border-neutral-100 bg-neutral-50/40">
                             <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
                                 <div className="flex items-center gap-3">
@@ -110,7 +110,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 print:hidden">
+                                <div className="flex items-center gap-2.5 print:hidden">
                                     <StatusSelect orderId={order.id} currentStatus={order.status} />
                                     <PrintReceiptButton />
                                 </div>

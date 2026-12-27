@@ -47,6 +47,41 @@ const SORT_OPTIONS: { label: string; value: SortOption }[] = [
     { label: 'Order Count: High to Low', value: 'order_count' },
 ];
 
+function TableCustomerAvatar({
+    avatarUrl,
+    name,
+    initials,
+    colorClass,
+}: {
+    avatarUrl: string | null;
+    name: string;
+    initials: string;
+    colorClass: string;
+}) {
+    const [imgError, setImgError] = useState(false);
+
+    return (
+        <div
+            className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 overflow-hidden relative border border-hairline ${
+                avatarUrl && !imgError ? 'bg-subtle' : colorClass
+            }`}
+        >
+            {avatarUrl && !imgError ? (
+                <Image
+                    src={avatarUrl}
+                    alt={name}
+                    fill
+                    sizes="40px"
+                    className="object-cover"
+                    onError={() => setImgError(true)}
+                />
+            ) : (
+                initials
+            )}
+        </div>
+    );
+}
+
 export function CustomersInteractiveTable({
     customers,
     orderCounts,
@@ -183,7 +218,7 @@ export function CustomersInteractiveTable({
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                 <SharedSearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={(value) => {
@@ -194,7 +229,7 @@ export function CustomersInteractiveTable({
                     className="w-full"
                 />
 
-                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
                     <SharedFilterDropdown
                         options={SORT_OPTIONS}
                         activeValue={sortBy}
@@ -226,21 +261,21 @@ export function CustomersInteractiveTable({
             </div>
 
             {selectedIds.size > 0 && (
-                <div className="flex items-center justify-between gap-3 rounded-xl bg-pink-50 border border-pink-200 px-4 py-2.5 text-sm">
-                    <span className="font-semibold text-sai-charcoal">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-blush border border-blush-border px-4 py-2.5 text-sm">
+                    <span className="font-medium text-ink tabular-nums">
                         {selectedIds.size} customer(s) selected for export
                     </span>
                     <button
                         type="button"
                         onClick={() => setSelectedIds(new Set())}
-                        className="text-xs font-semibold text-sai-pink-dark hover:underline"
+                        className="text-xs font-medium text-rose hover:underline"
                     >
                         Clear selection
                     </button>
                 </div>
             )}
 
-            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
@@ -285,64 +320,54 @@ export function CustomersInteractiveTable({
                                 return (
                                     <tr
                                         key={customer.id}
-                                        className={`border-b border-neutral-100 last:border-0 hover:bg-neutral-50/50 transition-colors group ${
-                                            isSelected ? 'bg-pink-50/30' : ''
+                                        className={`border-b border-hairline last:border-0 hover:bg-admin-bg/70 transition-colors group ${
+                                            isSelected ? 'bg-blush/45' : ''
                                         }`}
                                     >
-                                        <td className="py-5 px-6 text-center">
+                                        <td className="py-4 px-5 text-center">
                                             <SharedTableCheckbox
                                                 checked={isSelected}
                                                 onClick={() => toggleSelectOne(customer.id)}
                                             />
                                         </td>
-                                        <td className="py-5 px-6">
+                                        <td className="py-4 px-5">
                                             <Link
                                                 href={`/admin/customers/${customer.id}`}
-                                                className="flex items-center gap-4"
+                                                className="flex items-center gap-3.5"
                                             >
-                                                <div
-                                                    className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden relative ${
-                                                        customer.avatar_url ? 'bg-neutral-100' : colorClass
-                                                    }`}
-                                                >
-                                                    {customer.avatar_url ? (
-                                                        <Image
-                                                            src={customer.avatar_url}
-                                                            alt={customerName}
-                                                            fill
-                                                            className="object-cover"
-                                                        />
-                                                    ) : (
-                                                        initials
-                                                    )}
-                                                </div>
+                                                <TableCustomerAvatar
+                                                    avatarUrl={customer.avatar_url}
+                                                    name={customerName}
+                                                    initials={initials}
+                                                    colorClass={colorClass}
+                                                />
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2 mb-0.5">
                                                         <p
-                                                            className="font-bold text-sm text-sai-charcoal group-hover:text-sai-pink-dark transition-colors truncate"
+                                                            className="font-semibold text-sm text-ink group-hover:text-rose transition-colors truncate"
                                                             title={customerName}
                                                         >
                                                             {customerName}
                                                         </p>
                                                         {username && (
                                                             <span
-                                                                className="text-[10px] font-bold px-2 py-0.5 bg-pink-50 text-sai-pink-dark rounded-md lowercase tracking-wide border border-pink-100 whitespace-nowrap shrink-0"
+                                                                className="text-[11px] font-medium px-2 py-0.5 bg-blush text-rose rounded-md lowercase border border-blush-border whitespace-nowrap shrink-0"
                                                                 title={`@${username}`}
                                                             >
                                                                 @{username}
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-xs text-neutral-500 truncate" title={email}>
+                                                    <p className="text-xs text-ink-muted truncate" title={email}>
                                                         {email || 'No email'}
                                                     </p>
                                                 </div>
                                             </Link>
                                         </td>
-                                        <td className="py-5 px-6 whitespace-nowrap text-[13px] font-medium text-sai-charcoal">
+                                        <td className="py-4 px-5 whitespace-nowrap text-sm font-medium text-ink tabular-nums">
                                             {customer.phone || '--'}
                                         </td>
-                                        <td className="py-5 px-6 whitespace-nowrap text-[13px] font-medium text-sai-charcoal">
+                                        <td className="py-4 px-5 whitespace-nowrap text-sm font-medium text-ink-secondary tabular-nums">
                                             {customer.created_at
                                                 ? format(new Date(customer.created_at), 'MMM do, yyyy')
                                                 : '--'}
@@ -390,17 +415,15 @@ export function CustomersInteractiveTable({
                     </table>
                 </div>
 
-                <div className="border-t border-neutral-100 p-4 pb-6 flex flex-col items-center justify-center gap-4 text-sm text-neutral-500 bg-white">
-                    <span className="font-medium">
-                        <b>{filteredCustomers.length}</b> customer(s) found
+                <div className="border-t border-hairline p-4 flex flex-col items-center justify-center gap-3 text-sm text-ink-secondary bg-surface">
+                    <span>
+                        <strong className="text-ink">{filteredCustomers.length}</strong> customer(s) found
                     </span>
-                    <div className="-mt-4">
-                        <SharedPagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={setCurrentPage}
-                        />
-                    </div>
+                    <SharedPagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                    />
                 </div>
             </div>
 

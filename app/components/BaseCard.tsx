@@ -49,8 +49,8 @@ export default function BaseCard({
         return (
             <article
                 {...interactiveProps}
-                className={`group relative flex gap-3.5 bg-surface border border-hairline rounded-2xl p-3 overflow-hidden transition-colors ${
-                    onClick ? 'hover:border-border-strong cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose' : ''
+                className={`group relative flex gap-3.5 bg-surface border border-hairline rounded-2xl p-3 overflow-hidden shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 ${
+                    onClick ? 'hover:border-border-strong hover:shadow-[var(--shadow-card-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose' : ''
                 } min-h-[124px] ${className}`}
             >
                 <div className="w-24 h-24 self-center flex-shrink-0 bg-subtle rounded-[10px] overflow-hidden flex items-center justify-center relative">
@@ -106,9 +106,9 @@ export default function BaseCard({
     return (
         <article
             {...interactiveProps}
-            className={`group relative rounded-2xl overflow-hidden bg-surface border border-hairline flex flex-col transition-[border-color,box-shadow] duration-200 h-full ${
+            className={`group relative rounded-2xl overflow-hidden bg-surface border border-hairline shadow-[var(--shadow-card)] flex flex-col transition-[border-color,box-shadow] duration-200 h-full ${
                 onClick
-                    ? 'hover:border-border-strong hover:shadow-[0_8px_24px_-12px_rgba(35,26,27,0.12)] cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose'
+                    ? 'hover:border-border-strong hover:shadow-[var(--shadow-card-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-rose focus-within:outline-2 focus-within:outline-rose'
                     : ''
             } ${className}`}
         >

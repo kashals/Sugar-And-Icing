@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
+import { buttonClass } from '@/app/components/ui/Button';
+import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 
 import { CartItem, Order, OrderItem } from '@/types';
 import dynamic from 'next/dynamic';
@@ -161,20 +163,19 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
                                 </div>
                             </div>
 
-                            <div className="bg-gray-50 p-6 pb-2">
-                                <div className="flex gap-4 items-center">
+                            <div className="bg-canvas p-5 pb-2 border-b border-hairline">
+                                <div className="flex gap-3 items-center pb-3">
                                     <SharedSearchBar
                                         searchQuery={searchQuery}
                                         setSearchQuery={setSearchQuery}
-                                        placeholder="Search by Order ID or Product Name"
-                                        className="bg-white border-gray-200"
+                                        placeholder="Search by order ID or product name..."
                                     />
                                     <SharedFilterDropdown
                                         options={[
-                                            { label: 'Latest First', value: 'newest' },
-                                            { label: 'Oldest First', value: 'oldest' },
-                                            { label: 'Price: High to Low', value: 'price_high' },
-                                            { label: 'Price: Low to High', value: 'price_low' }
+                                            { label: 'Latest first', value: 'newest' },
+                                            { label: 'Oldest first', value: 'oldest' },
+                                            { label: 'Price: high to low', value: 'price_high' },
+                                            { label: 'Price: low to high', value: 'price_low' }
                                         ]}
                                         activeValue={sortOption}
                                         onFilterChange={setSortOption}
@@ -188,21 +189,16 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
                                         <HistoryOrderCard key={order.id} order={order} router={router} onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }} />
                                     ))
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center h-full text-gray-400 opacity-60">
-                                        <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-4">
-                                            <Filter className="w-8 h-8 text-gray-400" />
+                                    <div className="flex flex-col items-center justify-center h-full text-ink-muted">
+                                        <div className="w-12 h-12 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
+                                            <Filter className="w-5 h-5 text-ink-muted" aria-hidden="true" />
                                         </div>
-                                        <p className="font-medium">No orders found</p>
+                                        <p className="text-sm font-medium text-ink">No orders found</p>
                                     </div>
                                 )}
                             </div>
 
-                            {/* Rate Order Modal - mounted here so each order can open it */}
-                            {/* Modal will be controlled from HistoryOrderCard via custom event */}
-
-
-                            {/* Pagination Controls */}
-                            <div className="bg-white border-t border-gray-100 p-4 flex justify-center pb-6">
+                            <div className="bg-surface border-t border-hairline p-4 flex justify-center">
                                 <SharedPagination
                                     currentPage={page}
                                     totalPages={totalPages}
@@ -351,67 +347,75 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
     };
 
     return (
-        <div className="bg-surface rounded-2xl border border-hairline overflow-hidden hover:border-border-strong transition-colors">
+        <div className="bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)] overflow-hidden hover:border-border-strong transition-colors">
             <div className="px-6 py-4 border-b border-hairline flex items-center justify-between text-sm bg-surface">
                 <div className="flex items-center gap-3">
                     <span className="font-mono text-xs font-medium text-ink">Order #{order.id.slice(0, 8).toUpperCase()}</span>
                     <span className="text-ink-muted text-xs tabular-nums">{new Date(order.created_at).toLocaleDateString()}</span>
                 </div>
-                <div className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${statusConfig.color}`}>
-                    {statusConfig.text}
+                <div className={`px-2.5 py-0.5 rounded-md text-xs font-medium border ${getOrderStatusBadgeClass(order.status)}`}>
+                    {getOrderStatusLabel(order.status)}
                 </div>
             </div>
 
-            {/* Items List */}
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-hairline">
                 {order.order_items?.map((item, idx) => (
                     <OrderItemRow key={idx} item={item} getImageUrl={getImageUrl} getItemName={getItemName} />
                 ))}
             </div>
 
-            {/* Footer: Total & Actions */}
-            <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+            <div className="bg-canvas/70 px-6 py-4 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col">
-                    <span className="text-xs text-gray-500">Order Total</span>
-                    <span className="text-lg font-bold text-sai-pink">RM {order.total_amount?.toFixed(2)}</span>
+                    <span className="text-xs text-ink-muted">Order total</span>
+                    <span className="text-lg font-semibold text-rose tabular-nums">RM {order.total_amount?.toFixed(2)}</span>
                 </div>
 
-                {/* Actions Row */}
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-2.5">
                     {order.status === 'pending_payment' && (
                         <button
+                            type="button"
                             onClick={() => router.push(`/checkout?orderId=${order.id}`)}
-                            className="px-5 py-2.5 bg-white border border-sai-pink text-sai-pink text-sm font-medium rounded-xl hover:bg-pink-50 transition-colors shadow-sm"
+                            className={buttonClass({ variant: 'primary', size: 'md' })}
                         >
-                            Pay Now
+                            Pay now
                         </button>
                     )}
                     {['delivered', 'completed'].includes(order.status) && (
-                        <>
-                            {!isRated ? (
-                                <button onClick={() => { if (onOpenRate) onOpenRate(); }} className="px-5 py-2.5 bg-white border border-sai-pink text-sai-pink text-sm font-medium rounded-xl hover:bg-pink-50 transition-colors shadow-sm">
-                                    Rate Order
-                                </button>
-                            ) : (
-                                <button disabled className="px-5 py-2.5 bg-white border border-gray-200 text-gray-400 text-sm font-medium rounded-xl shadow-sm cursor-not-allowed">Rated</button>
-                            )}
-                        </>
+                        !isRated ? (
+                            <button
+                                type="button"
+                                onClick={() => { if (onOpenRate) onOpenRate(); }}
+                                className={buttonClass({ variant: 'soft', size: 'md' })}
+                            >
+                                Rate order
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                disabled
+                                className={buttonClass({ variant: 'secondary', size: 'md' })}
+                            >
+                                Rated
+                            </button>
+                        )
                     )}
 
                     <button
+                        type="button"
                         onClick={handleContactSeller}
-                        className="px-5 py-2.5 bg-white border border-gray-200 text-sai-charcoal text-sm font-medium rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
+                        className={buttonClass({ variant: 'secondary', size: 'md' })}
                     >
-                        Contact Seller
+                        Contact seller
                     </button>
 
                     {['completed', 'cancelled'].includes(order.status) && (
                         <button
+                            type="button"
                             onClick={handleBuyAgain}
                             disabled={isBuyingAgain}
-                            className="px-5 py-2.5 bg-white border border-gray-200 text-sai-charcoal text-sm font-medium rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className={buttonClass({ variant: 'dark', size: 'md' })}
                         >
-                            {isBuyingAgain ? 'Adding...' : 'Buy Again'}
+                            {isBuyingAgain ? 'Adding...' : 'Buy again'}
                         </button>
                     )}
                 </div>
@@ -455,68 +459,63 @@ function OrderItemRow({
     const hasSecondaryDetails = secondaryEntries.length > 0;
 
     return (
-        <div className="p-6 hover:bg-gray-50/30 transition-colors">
-            <div className="flex gap-6">
-                {/* Image */}
-                <div className="w-20 h-20 bg-gray-100 rounded-xl border border-gray-100 overflow-hidden flex-shrink-0 relative">
+        <div className="p-5 hover:bg-canvas/40 transition-colors">
+            <div className="flex gap-5">
+                <div className="w-16 h-16 bg-subtle rounded-[10px] border border-hairline overflow-hidden flex-shrink-0 relative">
                     {getImageUrl(item) ? (
-                        <img src={getImageUrl(item)!} alt="Product" className="w-full h-full object-cover" />
+                        <img src={getImageUrl(item)!} alt={getItemName(item)} className="w-full h-full object-cover" />
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 bg-gray-50">
-                            No Img
+                        <div className="w-full h-full flex items-center justify-center text-[11px] text-ink-muted">
+                            No img
                         </div>
                     )}
                 </div>
 
-                {/* Details */}
                 <div className="flex-1 min-w-0 flex flex-col justify-center">
-                    <h4 className="text-base font-medium text-sai-charcoal line-clamp-2">
+                    <h4 className="text-base font-medium text-ink line-clamp-2">
                         {getItemName(item)}
                     </h4>
 
-                    {/* Primary metadata - always visible */}
                     {(primaryEntries.length > 0 || otherEntries.length > 0) && (
-                        <div className="flex flex-wrap gap-2 mt-2">
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {primaryEntries.map(([key, val]) => (
-                                <span key={key} className="text-xs px-2 py-1 bg-pink-50 text-pink-700 rounded-md border border-pink-100">
+                                <span key={key} className="text-xs px-2 py-0.5 bg-blush text-rose rounded-md border border-blush-border">
                                     {String(val)}
                                 </span>
                             ))}
                             {otherEntries.map(([key, val]) => (
-                                <span key={key} className="text-xs px-2 py-1 bg-gray-50 text-gray-600 rounded-md border border-gray-100">
+                                <span key={key} className="text-xs px-2 py-0.5 bg-subtle text-ink-secondary rounded-md border border-hairline">
                                     {String(val)}
                                 </span>
                             ))}
                         </div>
                     )}
 
-                    <div className="flex items-center gap-3 mt-1">
-                        <span className="text-sm text-gray-500">x{item.quantity}</span>
+                    <div className="flex items-center gap-3 mt-1.5">
+                        <span className="text-xs text-ink-muted tabular-nums">Qty {item.quantity}</span>
 
-                        {/* View Details toggle - always show */}
                         <button
+                            type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 setShowDetails(!showDetails);
                             }}
-                            className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1"
+                            className="text-xs font-medium text-rose hover:underline flex items-center gap-1"
                         >
-                            <ChevronDown className={`w-3 h-3 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
-                            {showDetails ? 'Hide' : 'View Details'}
+                            <ChevronDown className={`w-3 h-3 transition-transform ${showDetails ? 'rotate-180' : ''}`} aria-hidden="true" />
+                            {showDetails ? 'Hide details' : 'View details'}
                         </button>
                     </div>
                 </div>
 
-                {/* Price */}
-                <div className="text-right flex flex-col justify-center">
-                    <div className="text-sm font-medium text-sai-charcoal">
+                <div className="text-right flex flex-col justify-center shrink-0">
+                    <div className="text-sm font-semibold text-ink tabular-nums">
                         RM {(item.price_at_purchase || 0).toFixed(2)}
-                        <span className="text-xs text-gray-400 font-normal">/ pc</span>
+                        <span className="text-xs text-ink-muted font-normal"> / pc</span>
                     </div>
                 </div>
             </div>
 
-            {/* Collapsible Details */}
             <AnimatePresence>
                 {showDetails && (
                     <motion.div
@@ -526,13 +525,13 @@ function OrderItemRow({
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                     >
-                        <div className="mt-4 ml-26 pl-6 border-l-2 border-gray-100 space-y-2">
+                        <div className="mt-4 ml-12 pl-4 border-l border-hairline space-y-1.5">
                             {Object.keys(metadata).length > 0 ? (
                                 Object.entries(metadata).map(([key, val]) => (
                                     <TruncatedDetail key={key} label={key} value={String(val) || '-'} />
                                 ))
                             ) : (
-                                <p className="text-sm text-gray-400 italic">No additional details</p>
+                                <p className="text-xs text-ink-muted">No additional details</p>
                             )}
                         </div>
                     </motion.div>
@@ -547,15 +546,16 @@ function TruncatedDetail({ label, value }: { label: string; value: string }) {
     const isLong = value.length > 80;
 
     return (
-        <div className="text-sm">
-            <span className="text-gray-400 capitalize">{label.replace(/_/g, ' ')}: </span>
-            <span className="text-gray-600 break-words">
+        <div className="text-xs">
+            <span className="text-ink-muted capitalize">{label.replace(/_/g, ' ')}: </span>
+            <span className="text-ink-secondary break-words">
                 {isLong && !expanded ? (
                     <>
                         {value.slice(0, 80)}...
                         <button
+                            type="button"
                             onClick={() => setExpanded(true)}
-                            className="text-sai-pink hover:underline ml-1"
+                            className="text-rose hover:underline ml-1"
                         >
                             more
                         </button>
@@ -565,8 +565,9 @@ function TruncatedDetail({ label, value }: { label: string; value: string }) {
                         {value}
                         {isLong && (
                             <button
+                                type="button"
                                 onClick={() => setExpanded(false)}
-                                className="text-sai-pink hover:underline ml-1"
+                                className="text-rose hover:underline ml-1"
                             >
                                 less
                             </button>

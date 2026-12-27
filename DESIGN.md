@@ -14,33 +14,35 @@
 
 | Role | Token | OKLCH | Hex Equivalent | Usage |
 | --- | --- | --- | --- | --- |
-| Canvas | `--color-canvas` | `oklch(0.985 0.004 60)` | `#FAF8F6` | Storefront page background |
-| Surface | `--color-surface` | `oklch(0.998 0.002 60)` | `#FFFFFF` | Cards, panels, modals, header on scroll |
-| Subtle | `--color-subtle` | `oklch(0.958 0.006 60)` | `#F3EFEA` | Muted wells, skeletons, process band |
-| Admin Canvas | `--color-admin-bg` | `oklch(0.976 0.003 60)` | `#F8F7F5` | Admin workspace background |
+| Canvas | `--color-canvas` | `oklch(0.968 0.011 52)` | `#F6F1EC` | Warm buttercream linen storefront canvas |
+| Surface | `--color-surface` | `oklch(0.999 0.002 60)` | `#FFFFFF` | Cards, panels, modals, floating dock |
+| Subtle | `--color-subtle` | `oklch(0.945 0.01 52)` | `#EDE7E0` | Muted wells, skeletons, process band |
+| Admin Canvas | `--color-admin-bg` | `oklch(0.964 0.006 52)` | `#F4F0EC` | Admin workspace background |
 | Espresso | `--color-espresso` | `oklch(0.18 0.016 22)` | `#1B1315` | Footer surface |
 | Ink | `--color-ink` | `oklch(0.21 0.018 22)` | `#231A1B` | Primary text and dark actions |
 | Ink Secondary | `--color-ink-secondary` | `oklch(0.43 0.014 25)` | `#5C5052` | Body and descriptive copy |
 | Ink Muted | `--color-ink-muted` | `oklch(0.54 0.010 25)` | `#776B6D` | Captions, table headers, meta |
-| Hairline | `--color-hairline` | `oklch(0.24 0.015 25 / 0.10)` | - | Card, row, and divider borders |
-| Border Strong | `--color-border-strong` | `oklch(0.24 0.015 25 / 0.18)` | - | Inputs and secondary buttons |
-| Blush | `--color-blush` | `oklch(0.962 0.022 356)` | `#FDEFF2` | Active sidebar wash, custom cakes band |
-| Blush Border | `--color-blush-border` | `oklch(0.88 0.055 356)` | `#F8C9D4` | Blush surface outline |
+| Hairline | `--color-hairline` | `oklch(0.24 0.015 25 / 0.11)` | - | Card, row, and divider borders |
+| Border Strong | `--color-border-strong` | `oklch(0.24 0.015 25 / 0.19)` | - | Inputs and secondary buttons |
+| Blush | `--color-blush` | `oklch(0.955 0.028 356)` | `#FCEBF0` | Active sidebar wash, custom cakes band, hero mat |
+| Blush Border | `--color-blush-border` | `oklch(0.865 0.068 356)` | `#F6C1CF` | Blush surface outline |
 | Bubblegum | `--color-bubblegum` | `oklch(0.745 0.135 358)` | `#F28397` | Graphic accent, paired only with `#231A1B` |
 | Rose | `--color-rose` | `oklch(0.49 0.185 356)` | `#B31B54` | High-contrast primary accent and focus ring |
 | Rose Hover | `--color-rose-hover` | `oklch(0.43 0.175 356)` | `#961445` | Hover state for primary rose actions |
 
 ## Typography
 
-- **Display Serif:** `Cormorant Garamond` (`400`, `500`, `600`). Headings use weight `500`, tracking `-0.02em` to `-0.025em`, `text-wrap: balance`.
+- **Display Serif:** `Cormorant Garamond` (`400`, `500`, `600`). `h1` and `h2` use weight `600`, `h3` and `h4` use weight `500`, tracking `-0.02em` to `-0.025em`, `text-wrap: balance`.
 - **UI and Body Sans:** `Plus Jakarta Sans` (`400`, `500`, `600`). Sentence case across buttons, nav links, form labels, and table headers. No tracked ALL-CAPS labels and no italic emphasis.
 - **Numerals:** `tabular-nums` on every price, count, KPI, chart tick, and table column.
 
-## Geometry and Spacing
+## Geometry, Controls, and Elevation
 
 - Strict 4px spacing grid.
 - Radii: controls and inputs `10px` (`rounded-[10px]`), cards and panels `16px` (`rounded-2xl`), modals and hero frames `20px` (`rounded-[20px]`). Inner radii follow outer minus padding.
-- Borders remain quiet hairlines; shadows appear sparingly on floating overlays, modals, and scrolled sticky chrome.
+- Canonical button and toolbar height scale via `app/components/ui/Button.tsx`: `sm` (`36px`), `md` (`40px` across all toolbars, search bars, filter dropdowns, and exports), `lg` (`48px` for primary storefront CTAs and submits).
+- Cards lift softly off the warm linen canvas via `--shadow-card` and `--shadow-card-hover`.
+- Mobile navigation uses the floating rounded dock with an elevated circular center Cart action, paired with `MobileTopBar` providing 1-tap access to the live Supabase-backed Notifications popover.
 
 ## Motion
 

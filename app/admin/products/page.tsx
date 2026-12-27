@@ -35,12 +35,12 @@ export default async function AdminProductsPage() {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6">
-            <div className="border-b border-neutral-200 pb-5">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Products Management</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                    <Link href="/admin" className="hover:text-sai-charcoal transition-colors">Dashboard</Link>
-                    <span className="text-neutral-300" aria-hidden="true">/</span>
-                    <span className="text-sai-pink-dark">Products</span>
+            <div className="border-b border-hairline pb-5">
+                <h1 className="text-4xl font-serif font-semibold text-ink tracking-[-0.02em]">Products Management</h1>
+                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-ink-muted">
+                    <Link href="/admin" className="hover:text-ink transition-colors">Dashboard</Link>
+                    <span className="text-hairline" aria-hidden="true">/</span>
+                    <span className="text-rose">Products</span>
                 </nav>
             </div>
 

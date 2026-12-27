@@ -130,22 +130,22 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
     return (
         <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted">Total products</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mt-2">{kpis.total}</p>
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted">Low stock (&lt; 5)</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-[#8F5109] tabular-nums mt-2">{kpis.lowStock}</p>
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted">Out of stock (0)</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-[#9A2C20] tabular-nums mt-2">{kpis.outOfStock}</p>
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted">Unavailable</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink-secondary tabular-nums mt-2">{kpis.unavailable}</p>
                 </div>
@@ -171,7 +171,7 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
                 </div>
             )}
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                 <SharedSearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={setSearchQuery}
@@ -179,7 +179,7 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
                     className="w-full"
                 />
 
-                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
                     <SharedFilterDropdown
                         options={FILTER_OPTIONS}
                         activeValue={stockFilter}
@@ -204,7 +204,7 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
                 </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[820px]">
                         <thead>
@@ -333,7 +333,7 @@ export function InventoryClient({ initialProducts }: { initialProducts: Inventor
                                                             stock_quantity: isUnlimited ? 10 : null,
                                                         })
                                                     }
-                                                    className="text-xs font-semibold text-sai-pink-dark hover:underline disabled:opacity-50"
+                                                    className="text-xs font-medium text-rose hover:underline disabled:opacity-50"
                                                 >
                                                     {isUnlimited ? 'Track stock' : 'Set unlimited'}
                                                 </button>

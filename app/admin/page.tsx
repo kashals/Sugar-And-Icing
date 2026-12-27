@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/utils';
 import { REVENUE_ORDER_STATUSES } from '@/lib/pricing';
 import { ExcelExportButton } from './_components/ExcelExportButton';
 import { DashboardCharts } from './_components/DashboardCharts';
+import { buttonClass } from '@/app/components/ui/Button';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -193,7 +194,7 @@ export default async function AdminDashboardPage() {
                     />
                     <Link
                         href="/admin/orders/new"
-                        className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-ink rounded-[10px] text-sm font-medium text-canvas hover:bg-rose transition-colors"
+                        className={buttonClass({ variant: 'dark', size: 'md' })}
                     >
                         <Plus className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
                         New order
@@ -202,7 +203,7 @@ export default async function AdminDashboardPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted mb-2.5">All-time sales</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {formatCurrency(totalSales)}
@@ -210,7 +211,7 @@ export default async function AdminDashboardPage() {
                     <p className="text-xs text-ink-muted">Paid and fulfilled orders</p>
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted mb-2.5">Total orders</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {allOrders.length}
@@ -218,7 +219,7 @@ export default async function AdminDashboardPage() {
                     <DeltaBadge delta={calcDelta(currentMonthOrders, lastMonthOrders)} suffix="vs last month" />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted mb-2.5">This month revenue</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {formatCurrency(currentMonthRevenue)}
@@ -226,7 +227,7 @@ export default async function AdminDashboardPage() {
                     <DeltaBadge delta={calcDelta(currentMonthRevenue, lastMonthRevenue)} suffix="vs last month" />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
                     <p className="text-xs font-medium text-ink-muted mb-2.5">Total customers</p>
                     <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {allCustomers.length}
@@ -243,12 +244,12 @@ export default async function AdminDashboardPage() {
                 lastMonthRevenue={lastMonthRevenue}
             />
 
-            <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
+            <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] overflow-hidden">
                 <div className="flex items-center justify-between p-5 border-b border-hairline">
-                    <h2 className="text-xl font-serif font-medium text-ink">Top selling products</h2>
+                    <h2 className="text-xl font-serif font-semibold text-ink">Top selling products</h2>
                     <Link
                         href="/admin/products"
-                        className="inline-flex items-center h-9 px-3.5 border border-border-strong rounded-[10px] text-xs font-medium text-ink hover:bg-subtle transition-colors"
+                        className={buttonClass({ variant: 'secondary', size: 'sm' })}
                     >
                         Manage products
                     </Link>
@@ -306,7 +307,7 @@ export default async function AdminDashboardPage() {
             <div className="grid gap-4 md:grid-cols-3">
                 <Link
                     href="/admin/orders"
-                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
+                    className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5 hover:border-rose hover:shadow-[var(--shadow-card-hover)] transition-[border-color,box-shadow]"
                 >
                     <p className="text-xs font-medium text-ink-muted mb-1">Orders needing attention</p>
                     <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{pendingActionOrders}</p>
@@ -315,7 +316,7 @@ export default async function AdminDashboardPage() {
 
                 <Link
                     href="/admin/inventory"
-                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
+                    className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5 hover:border-rose hover:shadow-[var(--shadow-card-hover)] transition-[border-color,box-shadow]"
                 >
                     <p className="text-xs font-medium text-ink-muted mb-1">Low stock alerts</p>
                     <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{lowStockCount}</p>
@@ -324,7 +325,7 @@ export default async function AdminDashboardPage() {
 
                 <Link
                     href="/admin/settings"
-                    className="rounded-2xl border border-hairline bg-surface p-5 hover:border-rose transition-colors"
+                    className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5 hover:border-rose hover:shadow-[var(--shadow-card-hover)] transition-[border-color,box-shadow]"
                 >
                     <p className="text-xs font-medium text-ink-muted mb-1">Monthly goal</p>
                     <p className="text-2xl font-sans font-semibold text-ink tabular-nums">{formatCurrency(targetGoal)}</p>

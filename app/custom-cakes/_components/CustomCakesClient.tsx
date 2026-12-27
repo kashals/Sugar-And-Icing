@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useProductFilters, type Product } from '@/hooks/useProductFilters';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import CakeHeader from './CakeHeader';
 import CakeFilterBar from './CakeFilterBar';
 import CakeGallery from './CakeGallery';
@@ -61,19 +60,8 @@ export default function CustomCakesClient({
     };
 
     return (
-        <div className="min-h-screen bg-canvas relative pb-24 lg:pb-0">
-            <header className="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 flex items-center justify-between">
-                <span className="text-sm font-medium text-ink">Custom cakes</span>
-                <Link href="/" aria-label="Sugar & Icing home">
-                    <Image
-                        src="/images/logo/icon-pink.svg"
-                        alt=""
-                        width={24}
-                        height={24}
-                        className="object-contain"
-                    />
-                </Link>
-            </header>
+        <div className="min-h-screen bg-canvas relative pb-32 lg:pb-0">
+            <MobileTopBar title="Custom cakes" />
 
             <CakeHeader />
 

@@ -1,65 +1,62 @@
 import { createClient } from '@/lib/supabase/client';
-import { SpecialOccasion } from './authService';
+import type { SpecialOccasion } from './authService';
 
 const supabase = createClient();
+const checkedTodayKeys = new Set<string>();
 
 export async function checkAndCreateOccasionReminders(userId: string, occasions: SpecialOccasion[]) {
+    if (!userId || occasions.length === 0) return;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayKey = `${userId}:${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+
+    if (checkedTodayKeys.has(todayKey)) {
+        return;
+    }
+
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        let createdAny = false;
 
         for (const occasion of occasions) {
             if (!occasion.reminder_enabled) continue;
+            if (occasion.last_reminded_year === today.getFullYear()) continue;
 
-            // Robust date parsing (YYYY-MM-DD) to avoid timezone issues
             const [y, m, d] = occasion.date.split('-').map(Number);
-            const targetDate = new Date(y, m - 1, d); // Local time 00:00:00
+            if (!y || !m || !d) continue;
 
+            const targetDate = new Date(y, m - 1, d);
             if (occasion.type === 'Birthday' || occasion.type === 'Anniversary') {
-                // Recurring: Adjust to current or next year
                 targetDate.setFullYear(today.getFullYear());
                 if (targetDate < today) {
                     targetDate.setFullYear(today.getFullYear() + 1);
                 }
             }
-            // For others (Graduation, etc.), targetDate stays as the specific date entered
 
-            // calculate days until occasion
             const diffTime = targetDate.getTime() - today.getTime();
             const daysUntil = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-            // create notification if within 7 days
             if (daysUntil >= 0 && daysUntil <= 7) {
-
-                // CHECK 1: Has this occasion already been reminded this year?
-                if (occasion.last_reminded_year === today.getFullYear()) {
-                    continue;
-                }
-
-                // CHECK 2: (Legacy/Backup) check if notification already exists for this occasion today
                 const { data: existing } = await supabase
                     .from('notifications')
                     .select('id')
                     .eq('user_id', userId)
                     .eq('type', 'system')
                     .ilike('message', `%${occasion.name}%`)
-                    .gte('created_at', new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString())
-                    .lt('created_at', new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString());
+                    .gte('created_at', today.toISOString())
+                    .lt('created_at', new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString())
+                    .limit(1);
 
-                // only create if notification doesn't already exist
                 if (!existing || existing.length === 0) {
-                    let title = '';
-                    let message = '';
+                    let title = 'Upcoming occasion';
+                    let message = `${occasion.name} is coming up in ${daysUntil} days. Place an order when you are ready.`;
 
                     if (daysUntil === 0) {
-                        title = "Today's the Day!";
-                        message = `${occasion.name} is today! Don't forget to place an order with us!`;
+                        title = 'Occasion today';
+                        message = `${occasion.name} is today. Place an order if you still need a bake.`;
                     } else if (daysUntil === 1) {
-                        title = 'Tomorrow!';
-                        message = `${occasion.name} is tomorrow! Time to order a cake!`;
-                    } else {
-                        title = 'Upcoming Occasion';
-                        message = `${occasion.name} is coming up in ${daysUntil} days. Get your cake order ready!`;
+                        title = 'Occasion tomorrow';
+                        message = `${occasion.name} is tomorrow. Contact the studio for urgent cake requests.`;
                     }
 
                     const { error } = await supabase
@@ -70,25 +67,27 @@ export async function checkAndCreateOccasionReminders(userId: string, occasions:
                             message,
                             type: 'system',
                             read: false,
-                            created_at: new Date().toISOString()
                         }]);
 
                     if (error) {
-                        console.error('Error creating occasion reminder notification:', error);
+                        console.error('Error creating occasion reminder notification:', error.message);
                     } else {
-                        // CRITICAL: Update the occasion to mark it as reminded for this year
                         await supabase
                             .from('special_occasions')
                             .update({ last_reminded_year: today.getFullYear() })
                             .eq('id', occasion.id);
-
-                        // dispatch event to update notification UI
-                        window.dispatchEvent(new Event('notifications-updated'));
+                        createdAny = true;
                     }
                 }
             }
         }
+
+        checkedTodayKeys.add(todayKey);
+
+        if (createdAny && typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('notifications-updated'));
+        }
     } catch (error) {
-        console.error('Error checking occasion reminders:', error);
+        console.error('Error checking occasion reminders:', error instanceof Error ? error.message : 'unknown');
     }
 }

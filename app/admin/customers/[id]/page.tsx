@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { formatCurrency, getInitials } from '@/lib/utils';
 import { REVENUE_ORDER_STATUSES } from '@/lib/pricing';
+import { buttonClass } from '@/app/components/ui/Button';
 import { CustomerOrderHistory } from './_components/CustomerOrderHistory';
 
 export const metadata = {
@@ -70,8 +71,8 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
                 </nav>
             </div>
 
-            <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
-                <div className="h-24 bg-sai-pink-light border-b border-pink-100 w-full" />
+            <div className="bg-surface rounded-2xl shadow-[var(--shadow-card)] border border-hairline overflow-hidden">
+                <div className="h-24 bg-blush border-b border-blush-border w-full" />
 
                 <div className="px-6 sm:px-8 pb-8 pt-4 relative">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 -mt-14 md:-mt-12">
@@ -118,10 +119,10 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
                         {customer.email && (
                             <a
                                 href={`mailto:${customer.email}`}
-                                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-sai-pink-dark text-white text-sm font-semibold rounded-xl hover:bg-pink-800 transition-colors shadow-sm min-h-[42px]"
+                                className={buttonClass({ variant: 'primary', size: 'md' })}
                             >
                                 <Mail className="h-4 w-4" aria-hidden="true" />
-                                Email Customer
+                                Email customer
                             </a>
                         )}
                     </div>

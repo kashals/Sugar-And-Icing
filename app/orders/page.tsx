@@ -2,26 +2,26 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ShoppingBag, Search, Filter, ChevronDown, Loader2, X, ChevronRight, RefreshCw, Star, MessageCircle, DollarSign, Calendar, Package, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, ChevronDown, Loader2, RefreshCw, Star, MessageCircle, DollarSign } from 'lucide-react';
 import { useProfile } from '@/hooks/useProfile';
 import { useCart } from '@/hooks/useCart';
 import { createClient } from '@/lib/supabase/client';
+import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 import AuthSync from '@/app/components/AuthSync';
-import LoginRequired from './_components/LoginRequired';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
-import { CartItem, Order, OrderItem } from '@/types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { buttonClass } from '@/app/components/ui/Button';
+import type { CartItem, Order, OrderItem } from '@/types';
+import LoginRequired from './_components/LoginRequired';
 
-// Constants
 const TABS = [
     { id: 'all', label: 'All' },
     { id: 'to_pay', label: 'To Pay', status: 'pending_payment' },
     { id: 'paid', label: 'Paid', status: 'paid' },
-    { id: 'preparing', label: 'Preparing', status: 'processing' },
-    { id: 'ready', label: 'Ready to Pickup', status: 'shipped' },
+    { id: 'preparing', label: 'Preparing', status: ['processing', 'preparing'] },
+    { id: 'ready', label: 'Ready', status: ['shipped', 'ready_to_pickup', 'out_for_delivery'] },
     { id: 'completed', label: 'Completed', status: ['delivered', 'completed'] },
     { id: 'cancelled', label: 'Cancelled', status: 'cancelled' },
 ];
@@ -36,7 +36,6 @@ export default function OrdersPage() {
     const [sortOption, setSortOption] = useState('newest');
     const [page, setPage] = useState(1);
 
-    // Redirect on desktop
     useEffect(() => {
         const handleResize = () => {
             if (window.innerWidth >= 1024) {
@@ -48,7 +47,6 @@ export default function OrdersPage() {
         return () => window.removeEventListener('resize', handleResize);
     }, [router]);
 
-    // Derived State: Filtering & Sorting
     const filteredOrders = useMemo(() => {
         if (!orders) return [];
 
@@ -57,11 +55,9 @@ export default function OrdersPage() {
             if (activeTab !== 'all') {
                 const currentTab = TABS.find((t) => t.id === activeTab);
                 if (currentTab?.status) {
-                    if (Array.isArray(currentTab.status)) {
-                        statusMatch = currentTab.status.includes(order.status);
-                    } else {
-                        statusMatch = order.status === currentTab.status;
-                    }
+                    statusMatch = Array.isArray(currentTab.status)
+                        ? currentTab.status.includes(order.status)
+                        : order.status === currentTab.status;
                 } else {
                     statusMatch = false;
                 }
@@ -81,7 +77,6 @@ export default function OrdersPage() {
             return statusMatch && searchMatch;
         });
 
-        // Sorting
         return result.sort((a, b) => {
             switch (sortOption) {
                 case 'oldest':
@@ -99,30 +94,30 @@ export default function OrdersPage() {
 
     const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
     const safePage = Math.min(page, totalPages);
-    const paginatedOrders = useMemo(() => {
-        return filteredOrders.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
-    }, [filteredOrders, safePage]);
-
+    const paginatedOrders = useMemo(
+        () => filteredOrders.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE),
+        [filteredOrders, safePage]
+    );
 
     if (isCheckingAuth || (isLoadingData && !user) || (isLoadingOrders && orders.length === 0)) {
         return (
-            <div className="min-h-screen bg-canvas pb-36 lg:pt-12 px-4 pt-4 space-y-4">
-                <div className="w-full h-12 bg-subtle animate-pulse rounded-[10px] lg:hidden mb-4" />
-
-                <div className="max-w-2xl mx-auto space-y-6">
-                    <div className="h-8 w-48 bg-subtle animate-pulse rounded-md" />
-                    <div className="flex gap-3">
-                        <div className="flex-1 h-11 bg-subtle animate-pulse rounded-[10px]" />
-                        <div className="w-11 h-11 bg-subtle animate-pulse rounded-[10px]" />
+            <div className="min-h-screen bg-canvas pb-32 lg:pt-12">
+                <MobileTopBar title="Order history" backHref="/profile" />
+                <div className="max-w-2xl mx-auto px-4 pt-6 space-y-5 animate-pulse">
+                    <div className="h-8 w-44 bg-subtle rounded-md" />
+                    <div className="flex gap-2.5">
+                        <div className="flex-1 h-10 bg-subtle rounded-[10px]" />
+                        <div className="w-28 h-10 bg-subtle rounded-[10px]" />
                     </div>
-                    <div className="flex gap-2 overflow-x-hidden">
-                        {[1, 2, 3, 4].map((i) => (
-                            <div key={i} className="w-24 h-10 bg-subtle animate-pulse rounded-[10px]" />
-                        ))}
-                    </div>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         {[1, 2, 3].map((i) => (
-                            <MobileOrderSkeleton key={i} />
+                            <div key={i} className="bg-surface rounded-2xl border border-hairline p-5 space-y-3">
+                                <div className="flex justify-between">
+                                    <div className="h-4 w-32 bg-subtle rounded" />
+                                    <div className="h-4 w-16 bg-subtle rounded" />
+                                </div>
+                                <div className="h-6 w-24 bg-subtle rounded" />
+                            </div>
                         ))}
                     </div>
                 </div>
@@ -135,25 +130,19 @@ export default function OrdersPage() {
     }
 
     return (
-        <div className="min-h-screen bg-canvas pb-36 lg:pt-12">
+        <div className="min-h-screen bg-canvas pb-32 lg:pt-12">
             <AuthSync />
+            <MobileTopBar title="Order history" backHref="/profile" />
 
-            <div className="sticky top-0 z-10 w-full bg-surface/95 backdrop-blur-md border-b border-hairline px-5 h-14 lg:hidden flex items-center gap-2 mb-4">
-                <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-rose transition-colors">
-                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                    <span>Back</span>
-                </Link>
-            </div>
-
-            <div className="max-w-2xl mx-auto space-y-6 px-5">
+            <div className="max-w-2xl mx-auto space-y-5 px-4 pt-6 lg:pt-0">
                 <div className="flex flex-col gap-4">
-                    <h1 className="text-3xl font-serif font-medium text-ink">Order history</h1>
+                    <h1 className="text-3xl font-serif font-semibold text-ink">Order history</h1>
 
-                    <div className="flex gap-3 items-center">
+                    <div className="flex gap-2.5 items-center">
                         <SharedSearchBar
                             searchQuery={searchQuery}
                             setSearchQuery={(v) => { setSearchQuery(v); setPage(1); }}
-                            placeholder="Search orders…"
+                            placeholder="Search orders..."
                         />
                         <SharedFilterDropdown
                             options={[
@@ -167,17 +156,16 @@ export default function OrdersPage() {
                         />
                     </div>
 
-                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-5 px-5 sm:mx-0 sm:px-0">
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}
                                 type="button"
                                 onClick={() => { setActiveTab(tab.id); setPage(1); }}
-                                className={`min-h-[40px] px-4 py-2 rounded-[10px] border transition-colors whitespace-nowrap text-sm font-medium ${
-                                    activeTab === tab.id
-                                        ? 'bg-ink text-canvas border-ink'
-                                        : 'bg-surface text-ink-secondary border-hairline hover:border-border-strong hover:text-ink'
-                                }`}
+                                className={buttonClass({
+                                    variant: activeTab === tab.id ? 'dark' : 'secondary',
+                                    size: 'md',
+                                })}
                             >
                                 {tab.label}
                             </button>
@@ -185,20 +173,22 @@ export default function OrdersPage() {
                     </div>
                 </div>
 
-                {/* Orders List */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {paginatedOrders.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-20 bg-white/50 rounded-3xl border border-dashed border-gray-200 text-center">
-                            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm">
-                                <ShoppingBag className="w-8 h-8 text-gray-300" />
+                        <div className="flex flex-col items-center justify-center py-16 px-6 bg-surface rounded-2xl border border-hairline shadow-[var(--shadow-card)] text-center">
+                            <div className="w-12 h-12 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
+                                <ShoppingBag className="w-5 h-5 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                             </div>
-                            <h3 className="text-lg font-medium text-gray-900">No orders found</h3>
-                            <p className="text-gray-500 mt-1 max-w-xs mx-auto">Try adjusting your filters or search to find what you&apos;re looking for.</p>
+                            <h3 className="text-lg font-serif font-medium text-ink">No orders found</h3>
+                            <p className="text-sm text-ink-secondary mt-1 max-w-xs mx-auto">
+                                Adjust your filters or search to find another order.
+                            </p>
                             <button
+                                type="button"
                                 onClick={() => { setActiveTab('all'); setSearchQuery(''); }}
-                                className="mt-6 px-4 py-2 text-sai-pink font-medium hover:underline"
+                                className={buttonClass({ variant: 'secondary', size: 'sm', className: 'mt-5' })}
                             >
-                                Clear Filters
+                                Clear filters
                             </button>
                         </div>
                     ) : (
@@ -208,9 +198,8 @@ export default function OrdersPage() {
                     )}
                 </div>
 
-                {/* Pagination */}
                 <SharedPagination
-                    currentPage={page}
+                    currentPage={safePage}
                     totalPages={totalPages}
                     onPageChange={setPage}
                 />
@@ -224,32 +213,13 @@ function MobileOrderCard({ order }: { order: Order }) {
     const { addItems } = useCart();
     const [expanded, setExpanded] = useState(false);
     const [isBuyingAgain, setIsBuyingAgain] = useState(false);
-    const supabase = createClient();
     const [isRated, setIsRated] = useState(false);
 
-    // Status Config
-    const getStatusConfig = (status: string) => {
-        switch (status) {
-            case 'pending_payment': return { text: 'To Pay', color: 'text-orange-600 bg-orange-50 border-orange-100', icon: DollarSign };
-            case 'paid': return { text: 'Paid', color: 'text-indigo-600 bg-indigo-50 border-indigo-100', icon: CheckIcon };
-            case 'processing': return { text: 'Preparing', color: 'text-indigo-600 bg-indigo-50 border-indigo-100', icon: Package };
-            case 'shipped': return { text: 'Ready', color: 'text-blue-600 bg-blue-50 border-blue-100', icon: ShoppingBag };
-            case 'delivered': return { text: 'Completed', color: 'text-green-600 bg-green-50 border-green-100', icon: Star };
-            case 'completed': return { text: 'Completed', color: 'text-green-600 bg-green-50 border-green-100', icon: Star };
-            case 'cancelled': return { text: 'Cancelled', color: 'text-gray-500 bg-gray-100 border-gray-200', icon: X };
-            case 'refunded': return { text: 'Refunded', color: 'text-red-600 bg-red-50 border-red-100', icon: RefreshCw };
-            default: return { text: status.replace('_', ' '), color: 'text-gray-600 bg-gray-50 border-gray-200', icon: ShoppingBag };
-        }
-    };
-
-    const statusConfig = getStatusConfig(order.status);
-    const StatusIcon = statusConfig.icon;
-
-    // Check Rated Status
     useEffect(() => {
-        const checkRated = async () => {
-            if (!['delivered', 'completed'].includes(order.status)) return;
+        if (!['delivered', 'completed'].includes(order.status)) return;
+        const supabase = createClient();
 
+        const checkRated = async () => {
             try {
                 const productIds = (order.order_items ?? [])
                     .map((it) => {
@@ -276,19 +246,17 @@ function MobileOrderCard({ order }: { order: Order }) {
 
                 const reviewedProductIds = (data ?? []).map((r) => r.product_id).filter((id): id is string => Boolean(id));
                 const distinctProductIds = Array.from(new Set(productIds));
-                const allReviewed = distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.includes(pid));
-                setIsRated(allReviewed);
-            } catch (e) {
-                console.error(e);
+                setIsRated(distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.includes(pid)));
+            } catch {
                 setIsRated(false);
             }
         };
 
-        checkRated();
-        const handler = () => checkRated();
+        void checkRated();
+        const handler = () => { void checkRated(); };
         window.addEventListener('reviews-updated', handler);
         return () => window.removeEventListener('reviews-updated', handler);
-    }, [order.id, order.status, order.order_items, supabase]);
+    }, [order.id, order.status, order.order_items]);
 
     const getImageUrl = (item: OrderItem): string | null => {
         const product = Array.isArray(item.products) ? item.products[0] : item.products;
@@ -301,19 +269,12 @@ function MobileOrderCard({ order }: { order: Order }) {
 
     const getItemName = (item: OrderItem): string => {
         const product = Array.isArray(item.products) ? item.products[0] : item.products;
-        return product?.name ?? item.product_name ?? 'Unknown Item';
+        return product?.name ?? item.product_name ?? 'Bakery Item';
     };
 
+    const handlePayNow = () => router.push(`/checkout?orderId=${order.id}`);
 
-    // Handlers
-    const handlePayNow = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        router.push(`/checkout?orderId=${order.id}`);
-    };
-
-    const handleRateOrder = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        // Mobile specific navigation
+    const handleRateOrder = () => {
         if (window.innerWidth < 1024) {
             router.push(`/rate-order/${order.id}`);
         } else {
@@ -321,15 +282,12 @@ function MobileOrderCard({ order }: { order: Order }) {
         }
     };
 
-    const handleContactSeller = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        const message = `Hi! I have a question about my order #${order.id.slice(0, 8).toUpperCase()}`;
-        const phoneNumber = '60108091351';
-        window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
+    const handleContactSeller = () => {
+        const message = `Hi, I have a question about order #${order.id.slice(0, 8).toUpperCase()}`;
+        window.open(`https://wa.me/60108091351?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     };
 
-    const handleBuyAgain = async (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleBuyAgain = async () => {
         setIsBuyingAgain(true);
         try {
             const itemsToAdd: CartItem[] = [];
@@ -356,89 +314,97 @@ function MobileOrderCard({ order }: { order: Order }) {
                 await addItems(itemsToAdd);
                 router.push('/cart');
             }
-        } catch (error) {
-            console.error("Failed to buy again:", error);
         } finally {
             setIsBuyingAgain(false);
         }
     };
 
     return (
-        <div
-            className={`bg-surface rounded-2xl border transition-[border-color,box-shadow] duration-200 overflow-hidden ${
-                expanded ? 'border-rose/40' : 'border-hairline hover:border-border-strong'
+        <article
+            className={`bg-surface rounded-2xl border shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 overflow-hidden ${
+                expanded ? 'border-blush-border' : 'border-hairline hover:border-border-strong'
             }`}
         >
-            {/* Clickable Header Area */}
-            <div
+            <button
+                type="button"
+                aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
-                className="p-5 flex gap-4 items-start cursor-pointer group select-none"
+                className="w-full text-left p-4 sm:p-5 flex gap-3.5 items-start hover:bg-canvas/40 transition-colors"
             >
-                {/* Icon Circle */}
-                <div className={`
-                    w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-colors
-                    ${expanded ? 'bg-sai-pink text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-sai-pink/10 group-hover:text-sai-pink'}
-                `}>
-                    <ShoppingBag className="w-5 h-5" />
+                <div
+                    className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 border transition-colors ${
+                        expanded ? 'bg-rose text-surface border-transparent' : 'bg-subtle text-ink-muted border-hairline'
+                    }`}
+                >
+                    <ShoppingBag className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
                 </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0 pt-0.5">
-                    <div className="flex justify-between items-start mb-1">
-                        <h4 className="font-semibold text-sai-charcoal truncate pr-2">
+                <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-start gap-2 mb-1">
+                        <h2 className="font-mono text-xs font-semibold text-ink truncate">
                             Order #{order.id.slice(0, 8).toUpperCase()}
-                        </h4>
-                        <span className="text-xs text-gray-400 whitespace-nowrap mt-0.5">
+                        </h2>
+                        <span className="text-xs text-ink-muted whitespace-nowrap tabular-nums">
                             {new Date(order.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                         </span>
                     </div>
 
-                    <div className="flex items-center justify-between mt-2">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusConfig.color}`}>
-                            {statusConfig.text}
+                    <div className="flex items-center justify-between gap-2 mt-2">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${getOrderStatusBadgeClass(order.status)}`}>
+                            {getOrderStatusLabel(order.status)}
                         </span>
-
-                        <div className="text-right">
-                            {!expanded && (
-                                <span className="text-sm font-bold text-sai-charcoal">
-                                    RM {(order.total_amount || 0).toFixed(2)}
-                                </span>
-                            )}
-                        </div>
+                        <span className="text-sm font-semibold text-ink tabular-nums">
+                            RM {(order.total_amount || 0).toFixed(2)}
+                        </span>
                     </div>
 
-                    {/* Expand Hint */}
-                    <div className="flex items-center gap-1 mt-3 text-xs font-medium text-gray-400 group-hover:text-sai-pink transition-colors">
-                        <span>{expanded ? 'Hide Details' : 'View Details'}</span>
-                        <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} />
-                    </div>
+                    <span className="inline-flex items-center gap-1 mt-2.5 text-xs font-medium text-rose">
+                        {expanded ? 'Hide details' : 'View details'}
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </span>
                 </div>
-            </div>
+            </button>
 
-            <div className={`transition-[max-height,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] border-t overflow-hidden ${
-                expanded ? 'max-h-[800px] opacity-100 border-hairline bg-canvas/60' : 'max-h-0 opacity-0 border-transparent'
-            }`}>
-                <div className="p-5 pt-4 pl-[1rem] sm:pl-[5rem]"> {/* Adjusted padding for mobile */}
-
-                    <div className="space-y-4 mb-6">
+            {expanded && (
+                <div className="border-t border-hairline bg-canvas/60 p-4 sm:p-5 space-y-4">
+                    <div className="space-y-3">
                         {(order.order_items ?? []).map((item, idx) => (
-                            <MobileOrderItemRow key={item.id ?? idx} item={item} getImageUrl={getImageUrl} getItemName={getItemName} />
+                            <div key={item.id ?? idx} className="flex gap-3 items-start pb-3 border-b border-hairline last:border-0 last:pb-0">
+                                <div className="w-14 h-14 bg-subtle rounded-[10px] border border-hairline overflow-hidden shrink-0">
+                                    {getImageUrl(item) ? (
+                                        <img src={getImageUrl(item)!} alt={getItemName(item)} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-[10px] text-ink-muted">
+                                            No img
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex justify-between items-start gap-2">
+                                        <p className="text-sm font-medium text-ink line-clamp-2">{getItemName(item)}</p>
+                                        <span className="text-sm font-semibold text-ink whitespace-nowrap tabular-nums">
+                                            RM {(Number(item.price_at_purchase) || 0).toFixed(2)}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-ink-muted mt-0.5 tabular-nums">Qty {item.quantity}</p>
+                                </div>
+                            </div>
                         ))}
                     </div>
 
-                    {/* Total Section */}
-                    <div className="flex justify-between items-center py-3 border-t border-gray-200 mb-4 font-medium text-sai-charcoal">
-                        <span>Total Amount</span>
-                        <span className="text-lg text-sai-pink font-bold">RM {(order.total_amount || 0).toFixed(2)}</span>
+                    <div className="flex justify-between items-center pt-3 border-t border-hairline text-ink">
+                        <span className="text-sm font-medium text-ink-secondary">Total</span>
+                        <span className="text-base font-semibold text-rose tabular-nums">
+                            RM {(order.total_amount || 0).toFixed(2)}
+                        </span>
                     </div>
 
-                    {/* Action Buttons Grid */}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2.5">
                         {order.status === 'pending_payment' && (
                             <button
                                 type="button"
                                 onClick={handlePayNow}
-                                className="col-span-2 min-h-[44px] py-2.5 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors flex items-center justify-center gap-2"
+                                className={buttonClass({ variant: 'primary', size: 'md', className: 'col-span-2' })}
                             >
                                 <DollarSign className="w-4 h-4" aria-hidden="true" />
                                 Pay now
@@ -450,190 +416,44 @@ function MobileOrderCard({ order }: { order: Order }) {
                                 type="button"
                                 onClick={handleRateOrder}
                                 disabled={isRated}
-                                className={`col-span-1 min-h-[44px] py-2.5 rounded-[10px] text-sm font-medium border transition-colors flex items-center justify-center gap-2 ${
-                                    isRated
-                                        ? 'bg-subtle text-ink-muted border-transparent cursor-not-allowed'
-                                        : 'bg-surface text-rose border-rose hover:bg-blush'
-                                }`}
+                                className={buttonClass({ variant: isRated ? 'secondary' : 'soft', size: 'md' })}
                             >
-                                {isRated ? 'Rated' : (
-                                    <>
-                                        <Star className="w-4 h-4" />
-                                        Rate
-                                    </>
-                                )}
+                                <Star className="w-4 h-4" aria-hidden="true" />
+                                {isRated ? 'Rated' : 'Rate'}
                             </button>
                         )}
 
                         <button
+                            type="button"
                             onClick={handleContactSeller}
-                            className={`py-2.5 bg-white border border-gray-200 text-sai-charcoal rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center justify-center gap-2
-                                ${['delivered', 'completed', 'pending_payment'].includes(order.status) ? 'col-span-1' : 'col-span-2'}
-                            `}
+                            className={buttonClass({
+                                variant: 'secondary',
+                                size: 'md',
+                                className: ['delivered', 'completed'].includes(order.status) ? '' : 'col-span-2',
+                            })}
                         >
-                            <MessageCircle className="w-4 h-4" />
+                            <MessageCircle className="w-4 h-4" aria-hidden="true" />
                             Contact
                         </button>
 
                         {['completed', 'cancelled'].includes(order.status) && (
                             <button
-                                onClick={handleBuyAgain}
+                                type="button"
+                                onClick={() => void handleBuyAgain()}
                                 disabled={isBuyingAgain}
-                                className="col-span-2 py-2.5 bg-white border border-gray-200 text-sai-charcoal rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center justify-center gap-2 disabled:opacity-50"
+                                className={buttonClass({ variant: 'dark', size: 'md', className: 'col-span-2' })}
                             >
                                 {isBuyingAgain ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                                 ) : (
-                                    <>
-                                        <RefreshCw className="w-4 h-4" />
-                                        Buy Again
-                                    </>
+                                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
                                 )}
+                                Buy again
                             </button>
                         )}
                     </div>
                 </div>
-            </div>
-        </div>
-    );
-}
-
-function MobileOrderItemRow({
-    item,
-    getImageUrl,
-    getItemName,
-}: {
-    item: OrderItem;
-    getImageUrl: (item: OrderItem) => string | null;
-    getItemName: (item: OrderItem) => string;
-}) {
-    const [showDetails, setShowDetails] = useState(false);
-    const metadata = item.metadata || {};
-
-    // Keys logic from desktop
-    const primaryKeys = ['base_flavour', 'frosting', 'flavour', 'base', 'cake_flavour'];
-    const secondaryKeys = ['dietary', 'dietary_options', 'design_notes', 'notes', 'message', 'special_instructions'];
-
-    const primaryEntries = Object.entries(metadata).filter(([key, val]) =>
-        primaryKeys.some(pk => key.toLowerCase().includes(pk.toLowerCase())) && val && String(val).trim() !== ''
-    );
-    const secondaryEntries = Object.entries(metadata).filter(([key]) =>
-        secondaryKeys.some(sk => key.toLowerCase().includes(sk.toLowerCase()))
-    );
-    const otherEntries = Object.entries(metadata).filter(([key]) =>
-        !primaryKeys.some(pk => key.toLowerCase().includes(pk.toLowerCase())) &&
-        !secondaryKeys.some(sk => key.toLowerCase().includes(sk.toLowerCase()))
-    );
-
-    return (
-        <div className="flex gap-4 items-start pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-            {/* Image - Smaller on mobile */}
-            <div className="w-16 h-16 bg-gray-100 rounded-lg border border-gray-100 overflow-hidden flex-shrink-0">
-                {getImageUrl(item) ? (
-                    <img src={getImageUrl(item)!} alt="Product" className="w-full h-full object-cover" />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400 bg-gray-50">
-                        No Img
-                    </div>
-                )}
-            </div>
-
-            <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-start">
-                    <h4 className="text-sm font-medium text-sai-charcoal line-clamp-2 pr-2">
-                        {getItemName(item)}
-                    </h4>
-                    <span className="text-sm font-semibold text-sai-charcoal whitespace-nowrap">
-                        RM {(Number(item.price_at_purchase) || 0).toFixed(2)}
-                    </span>
-                </div>
-
-                <div className="text-xs text-gray-500 mt-1">x{item.quantity}</div>
-
-                {/* Primary metadata tags */}
-                {(primaryEntries.length > 0) && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                        {primaryEntries.map(([key, val]) => (
-                            <span key={key} className="text-[10px] px-1.5 py-0.5 bg-pink-50 text-pink-700 rounded border border-pink-100">
-                                {String(val)}
-                            </span>
-                        ))}
-                    </div>
-                )}
-
-                {/* Secondary/Other metadata toggle */}
-                {(secondaryEntries.length > 0 || otherEntries.length > 0) && (
-                    <div className="mt-2">
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setShowDetails(!showDetails); }}
-                            className="text-xs text-gray-400 hover:text-sai-pink flex items-center gap-1"
-                        >
-                            {showDetails ? 'Hide details' : 'View details'}
-                            <ChevronDown className={`w-3 h-3 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
-                        </button>
-
-                        <AnimatePresence>
-                            {showDetails && (
-                                <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    className="overflow-hidden"
-                                >
-                                    <div className="pt-2 space-y-1">
-                                        {[...secondaryEntries, ...otherEntries].map(([key, val]) => (
-                                            <div key={key} className="text-xs">
-                                                <span className="text-gray-400 capitalize">{key.replace(/_/g, ' ')}: </span>
-                                                <span className="text-gray-600">{String(val)}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
-
-// Fallback icon
-function CheckIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg
-            {...props}
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <path d="M20 6 9 17l-5-5" />
-        </svg>
-    )
-}
-function MobileOrderSkeleton() {
-    return (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-            <div className="flex gap-4 items-start">
-                <div className="w-12 h-12 bg-gray-100 rounded-full animate-pulse flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                    <div className="flex justify-between">
-                        <div className="h-5 w-32 bg-gray-100 rounded animate-pulse" />
-                        <div className="h-4 w-20 bg-gray-100 rounded animate-pulse" />
-                    </div>
-                    <div className="flex justify-between mt-2">
-                        <div className="h-6 w-24 bg-gray-100 rounded-full animate-pulse" />
-                        <div className="h-5 w-24 bg-gray-100 rounded animate-pulse" />
-                    </div>
-                    <div className="h-4 w-20 bg-gray-100 rounded animate-pulse mt-2" />
-                </div>
-            </div>
-        </div>
+            )}
+        </article>
     );
 }
