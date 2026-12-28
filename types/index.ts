@@ -81,6 +81,8 @@ export interface Order {
     notes?: string | null;
     created_at: string;
     updated_at?: string | null;
+    delivered_at?: string | null;
+    completed_at?: string | null;
     order_items?: OrderItem[];
     items_count?: number;
 }

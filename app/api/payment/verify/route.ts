@@ -5,13 +5,21 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { paymentVerifySchema } from '@/lib/validations';
 import { isSameOrigin } from '@/lib/security/origin';
+import { REVENUE_ORDER_STATUSES, isSafeStripeReceiptUrl } from '@/lib/pricing';
 
-function extractReceiptUrl(intent: Stripe.PaymentIntent): string | null {
+function extractChargeDetails(intent: Stripe.PaymentIntent): {
+    receiptUrl: string | null;
+    paymentMethod: string | null;
+} {
     const latestCharge = intent.latest_charge;
     if (latestCharge && typeof latestCharge !== 'string') {
-        return latestCharge.receipt_url ?? null;
+        const receiptUrl = isSafeStripeReceiptUrl(latestCharge.receipt_url)
+            ? (latestCharge.receipt_url ?? null)
+            : null;
+        const paymentMethod = latestCharge.payment_method_details?.type ?? null;
+        return { receiptUrl, paymentMethod };
     }
-    return null;
+    return { receiptUrl: null, paymentMethod: null };
 }
 
 export async function POST(req: Request) {
@@ -51,12 +59,16 @@ export async function POST(req: Request) {
         const admin = createAdminClient();
         const { data: order, error: orderError } = await admin
             .from('orders')
-            .select('id, user_id, status, total_amount')
+            .select('id, user_id, status, total_amount, stripe_payment_intent_id')
             .eq('id', derivedOrderId)
             .single();
 
         if (orderError || !order || order.user_id !== user.id) {
             return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+        }
+
+        if (order.stripe_payment_intent_id && order.stripe_payment_intent_id !== intent.id) {
+            return NextResponse.json({ error: 'Payment reference does not match this order.' }, { status: 400 });
         }
 
         if (intent.status !== 'succeeded') {
@@ -70,15 +82,23 @@ export async function POST(req: Request) {
         }
 
         if (order.status !== 'pending_payment') {
+            const isPaidStatus = (REVENUE_ORDER_STATUSES as readonly string[]).includes(order.status.toLowerCase());
+            if (!isPaidStatus) {
+                return NextResponse.json(
+                    { success: false, status: order.status, error: 'Order is no longer active.' },
+                    { status: 409 }
+                );
+            }
             return NextResponse.json({ success: true, status: order.status });
         }
 
-        const receiptUrl = extractReceiptUrl(intent);
+        const { receiptUrl, paymentMethod } = extractChargeDetails(intent);
         const { data: transitioned, error: updateError } = await admin
             .from('orders')
             .update({
                 status: 'paid',
                 receipt_url: receiptUrl,
+                ...(paymentMethod ? { payment_method: paymentMethod } : {}),
                 stripe_payment_intent_id: intent.id,
                 updated_at: new Date().toISOString(),
             })

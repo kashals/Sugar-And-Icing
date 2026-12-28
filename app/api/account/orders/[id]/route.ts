@@ -5,6 +5,14 @@ import { orderUpdateSchema, uuidSchema } from '@/lib/validations';
 import { isSameOrigin } from '@/lib/security/origin';
 import type { Json } from '@/types/supabase';
 
+function getMalaysiaStartOfDayUtc(offsetDays: number): Date {
+    const nowUtc8 = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    const y = nowUtc8.getUTCFullYear();
+    const m = nowUtc8.getUTCMonth();
+    const d = nowUtc8.getUTCDate() + offsetDays;
+    return new Date(Date.UTC(y, m, d, 0, 0, 0) - 8 * 60 * 60 * 1000);
+}
+
 export async function PATCH(
     request: Request,
     props: { params: Promise<{ id: string }> }
@@ -50,16 +58,74 @@ export async function PATCH(
 
         const admin = createAdminClient();
 
+        const { data: order, error: orderFetchError } = await admin
+            .from('orders')
+            .select('id, user_id, status')
+            .eq('id', parsedId.data)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        if (orderFetchError) {
+            console.error('Error checking order ownership:', orderFetchError.message);
+            return NextResponse.json({ error: 'Unable to update order details.' }, { status: 500 });
+        }
+
+        if (!order) {
+            return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+        }
+
+        if (order.status !== 'pending_payment') {
+            return NextResponse.json(
+                { error: 'Order can no longer be modified.' },
+                { status: 409 }
+            );
+        }
+
+        const [{ data: settings }, { data: orderItems }] = await Promise.all([
+            admin
+                .from('store_settings')
+                .select('delivery_postcodes, delivery_slots')
+                .eq('id', 1)
+                .maybeSingle(),
+            admin
+                .from('order_items')
+                .select('products(min_notice_days)')
+                .eq('order_id', parsedId.data),
+        ]);
+
+        if (isoDate) {
+            const maxNoticeDays = (orderItems ?? []).reduce((max, item) => {
+                const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+                const notice = typeof prod?.min_notice_days === 'number' ? prod.min_notice_days : 0;
+                return Math.max(max, notice);
+            }, 0);
+            const earliestAllowed = getMalaysiaStartOfDayUtc(maxNoticeDays);
+            if (isoDate.getTime() < earliestAllowed.getTime()) {
+                return NextResponse.json(
+                    {
+                        error:
+                            maxNoticeDays > 0
+                                ? `Selected date must be at least ${maxNoticeDays} day(s) in advance.`
+                                : 'Selected delivery or pickup date cannot be in the past.',
+                    },
+                    { status: 400 }
+                );
+            }
+        }
+
+        if (deliverySlot && settings?.delivery_slots && settings.delivery_slots.length > 0) {
+            if (!settings.delivery_slots.includes(deliverySlot)) {
+                return NextResponse.json(
+                    { error: 'Please choose an available delivery or pickup time slot.' },
+                    { status: 400 }
+                );
+            }
+        }
+
         if (deliveryType === 'delivery') {
             if (!deliveryAddressSnapshot) {
                 return NextResponse.json({ error: 'Delivery address is required.' }, { status: 400 });
             }
-
-            const { data: settings } = await admin
-                .from('store_settings')
-                .select('delivery_postcodes')
-                .eq('id', 1)
-                .maybeSingle();
 
             const allowedPostcodes =
                 settings?.delivery_postcodes && settings.delivery_postcodes.length > 0
@@ -81,7 +147,7 @@ export async function PATCH(
                 delivery_address_snapshot: (deliveryType === 'delivery' ? deliveryAddressSnapshot ?? null : null) as unknown as Json,
                 delivery_date: isoDate ? isoDate.toISOString() : null,
                 delivery_slot: deliverySlot ?? null,
-                payment_method: paymentMethod ?? 'card',
+                ...(paymentMethod ? { payment_method: paymentMethod } : {}),
                 updated_at: new Date().toISOString(),
             })
             .eq('id', parsedId.data)

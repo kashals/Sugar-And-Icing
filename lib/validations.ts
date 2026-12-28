@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ALL_ORDER_STATUSES } from '@/lib/pricing';
+import { PRODUCT_LIMITS, hasAtMostTwoDecimals } from '@/lib/input-guards';
 
 export const emailSchema = z.string().trim().toLowerCase().email('Please enter a valid email address.').max(254);
 
@@ -75,7 +76,7 @@ export const orderUpdateSchema = z.object({
     deliveryAddressSnapshot: addressSnapshotSchema.nullable().optional(),
     deliveryDate: z.string().min(1).max(64).nullable().optional(),
     deliverySlot: z.string().min(1).max(64).nullable().optional(),
-    paymentMethod: z.enum(['card', 'fpx', 'grabpay', 'wallet', 'stripe', 'manual']).optional(),
+    paymentMethod: z.enum(['card', 'fpx', 'grabpay', 'wallet', 'stripe']).optional(),
 });
 
 export const paymentItemSchema = z.object({
@@ -107,15 +108,60 @@ export const orderStatusSchema = z.enum(ALL_ORDER_STATUSES);
 export const productOptionCategorySchema = z.enum(['size', 'base', 'frosting', 'topping', 'dietary']);
 
 export const categorySchema = z.object({
-    name: z.string().trim().min(2, 'Category name must be at least 2 characters.').max(50),
+    name: z
+        .string()
+        .trim()
+        .min(2, 'Category name must be at least 2 characters.')
+        .max(PRODUCT_LIMITS.CATEGORY_NAME_MAX, `Category name must be ${PRODUCT_LIMITS.CATEGORY_NAME_MAX} characters or fewer.`),
 });
 
+const LOCAL_IMAGE_PATH_REGEX = /^\/images\/[a-zA-Z0-9/_-]+\.(?:png|jpe?g|webp|gif|avif)$/i;
+
+export const productImageUrlSchema = z
+    .string()
+    .trim()
+    .max(500, 'Image URL is too long.')
+    .refine(
+        (val) => {
+            if (LOCAL_IMAGE_PATH_REGEX.test(val) && !val.includes('..')) return true;
+            try {
+                const parsed = new URL(val);
+                return parsed.protocol === 'https:';
+            } catch {
+                return false;
+            }
+        },
+        { message: 'Image must be a valid uploaded image URL or local product image path.' }
+    );
+
+const currencyAmountSchema = (max: number, label: string) =>
+    z
+        .number()
+        .finite(`${label} must be a valid number.`)
+        .min(PRODUCT_LIMITS.PRICE_MIN, `${label} cannot be negative.`)
+        .max(max, `${label} cannot exceed RM ${max.toLocaleString()}.`)
+        .refine(hasAtMostTwoDecimals, `${label} can have at most 2 decimal places.`);
+
 export const productFormSchema = z.object({
-    name: z.string().trim().min(1, 'Product name is required.').max(100),
-    description: z.string().trim().max(1000).optional().default(''),
-    size_variant: z.string().trim().max(50).nullable().optional(),
-    base_price: z.number().finite().min(0).max(100000),
-    premium_price: z.number().finite().min(0).max(100000).nullable().optional(),
+    name: z
+        .string()
+        .trim()
+        .min(1, 'Product name is required.')
+        .max(PRODUCT_LIMITS.NAME_MAX, `Product name must be ${PRODUCT_LIMITS.NAME_MAX} characters or fewer.`),
+    description: z
+        .string()
+        .trim()
+        .max(PRODUCT_LIMITS.DESCRIPTION_MAX, `Description must be ${PRODUCT_LIMITS.DESCRIPTION_MAX} characters or fewer.`)
+        .optional()
+        .default(''),
+    size_variant: z
+        .string()
+        .trim()
+        .max(PRODUCT_LIMITS.SIZE_VARIANT_MAX, `Size label must be ${PRODUCT_LIMITS.SIZE_VARIANT_MAX} characters or fewer.`)
+        .nullable()
+        .optional(),
+    base_price: currencyAmountSchema(PRODUCT_LIMITS.PRICE_MAX, 'Price'),
+    premium_price: currencyAmountSchema(PRODUCT_LIMITS.PRICE_MAX, 'Special price').nullable().optional(),
     category_id: z.string().uuid().nullable().optional(),
     product_type: z
         .string()
@@ -123,15 +169,58 @@ export const productFormSchema = z.object({
         .toLowerCase()
         .min(1)
         .max(50)
-        .regex(/^[a-z0-9_]+$/, 'Product type may only contain lowercase letters, numbers, and underscores.'),
-    image_url: z.string().url().nullable().optional(),
-    gallery_images: z.array(z.string().url()).max(5).nullable().optional(),
-    tags: z.array(z.string().trim().min(1).max(30)).max(10).nullable().optional(),
+        .regex(/^[a-z0-9_]+$/, 'Treat type can only contain letters, numbers, and underscores.'),
+    image_url: productImageUrlSchema.nullable().optional(),
+    gallery_images: z.array(productImageUrlSchema).max(PRODUCT_LIMITS.GALLERY_MAX).nullable().optional(),
+    tags: z
+        .array(z.string().trim().min(1).max(PRODUCT_LIMITS.TAG_MAX_LENGTH))
+        .max(PRODUCT_LIMITS.TAGS_MAX)
+        .nullable()
+        .optional(),
     is_available: z.boolean(),
     customizable: z.boolean(),
-    min_notice_days: z.number().int().min(0).max(365),
-    stock_quantity: z.number().int().min(0).max(100000).nullable().optional(),
+    min_notice_days: z
+        .number()
+        .int('Minimum notice must be a whole number of days.')
+        .min(PRODUCT_LIMITS.MIN_NOTICE_MIN)
+        .max(PRODUCT_LIMITS.MIN_NOTICE_MAX, `Minimum notice cannot exceed ${PRODUCT_LIMITS.MIN_NOTICE_MAX} days.`),
+    stock_quantity: z
+        .number()
+        .int('Stock must be a whole number.')
+        .min(PRODUCT_LIMITS.STOCK_MIN)
+        .max(PRODUCT_LIMITS.STOCK_MAX, `Stock cannot exceed ${PRODUCT_LIMITS.STOCK_MAX.toLocaleString()}.`)
+        .nullable()
+        .optional(),
 });
+
+export const productDraftPayloadSchema = z.object({
+    topCategory: z.enum(['custom_cake', 'other_treats']).default('other_treats'),
+    name: z.string().max(PRODUCT_LIMITS.NAME_MAX).default(''),
+    description: z.string().max(PRODUCT_LIMITS.DESCRIPTION_MAX).default(''),
+    basePrice: z.string().max(16).default(''),
+    premiumPrice: z.string().max(16).default(''),
+    sizeVariant: z.string().max(PRODUCT_LIMITS.SIZE_VARIANT_MAX).default(''),
+    selectedCategoryId: z.string().uuid().or(z.literal('')).default(''),
+    productType: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .max(50)
+        .regex(/^[a-z0-9_]*$/)
+        .default('other'),
+    customTypeLabel: z.string().max(40).default(''),
+    useCustomType: z.boolean().default(false),
+    minNoticeDays: z.string().max(4).default('0'),
+    trackStock: z.boolean().default(false),
+    stockQuantity: z.string().max(6).default('10'),
+    isAvailable: z.boolean().default(true),
+    customizable: z.boolean().default(false),
+    tags: z.array(z.string().trim().min(1).max(PRODUCT_LIMITS.TAG_MAX_LENGTH)).max(PRODUCT_LIMITS.TAGS_MAX).default([]),
+    mainImageUrls: z.array(productImageUrlSchema).max(1).default([]),
+    galleryUrls: z.array(productImageUrlSchema).max(PRODUCT_LIMITS.GALLERY_MAX).default([]),
+});
+
+export type ProductDraftPayload = z.infer<typeof productDraftPayloadSchema>;
 
 export const productOptionSchema = z.object({
     product_type: z
@@ -142,18 +231,27 @@ export const productOptionSchema = z.object({
         .max(50)
         .regex(/^[a-z0-9_]+$/),
     option_category: productOptionCategorySchema,
-    option_name: z.string().trim().min(1, 'Option name is required.').max(60),
-    price_modifier: z.number().finite().min(0).max(10000),
+    option_name: z
+        .string()
+        .trim()
+        .min(1, 'Option name is required.')
+        .max(PRODUCT_LIMITS.OPTION_NAME_MAX, `Option name must be ${PRODUCT_LIMITS.OPTION_NAME_MAX} characters or fewer.`),
+    price_modifier: currencyAmountSchema(PRODUCT_LIMITS.OPTION_PRICE_MAX, 'Extra price'),
     is_premium: z.boolean(),
-    description: z.string().trim().max(200).nullable().optional(),
+    description: z
+        .string()
+        .trim()
+        .max(PRODUCT_LIMITS.OPTION_DESCRIPTION_MAX, `Description must be ${PRODUCT_LIMITS.OPTION_DESCRIPTION_MAX} characters or fewer.`)
+        .nullable()
+        .optional(),
 });
 
 export const manualOrderItemSchema = z.object({
     product_id: z.string().uuid().nullable().optional(),
-    product_name: z.string().trim().min(1).max(120),
-    quantity: z.number().int().min(1).max(100),
-    price_at_purchase: z.number().finite().min(0).max(100000),
-    notes: z.string().trim().max(500).optional(),
+    product_name: z.string().trim().min(1).max(PRODUCT_LIMITS.ORDER_ITEM_NAME_MAX),
+    quantity: z.number().int().min(1).max(PRODUCT_LIMITS.ORDER_QTY_MAX),
+    price_at_purchase: currencyAmountSchema(PRODUCT_LIMITS.PRICE_MAX, 'Unit price'),
+    notes: z.string().trim().max(PRODUCT_LIMITS.ORDER_ITEM_NOTES_MAX).optional(),
 });
 
 export const manualOrderSchema = z.object({
@@ -171,8 +269,49 @@ export const manualOrderSchema = z.object({
     state: z.string().trim().max(100).optional().default(''),
     postcode: z.string().trim().max(10).optional().default(''),
     status: z.enum(['pending_payment', 'paid', 'preparing', 'ready_to_pickup', 'completed']),
-    payment_method: z.enum(['manual', 'bank_transfer', 'cash', 'duitnow', 'stripe']),
+    payment_method: z.enum(['manual', 'bank_transfer', 'cash', 'duitnow']),
     items: z.array(manualOrderItemSchema).min(1).max(30),
+});
+
+export const stripeRefundReasonSchema = z.enum([
+    'requested_by_customer',
+    'duplicate',
+    'fraudulent',
+]);
+
+export const productTypeSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1)
+    .max(50)
+    .regex(/^[a-z0-9_]+$/);
+
+export const productOptionUpdateSchema = z.object({
+    optionId: z.string().uuid(),
+    option_name: z
+        .string()
+        .trim()
+        .min(1, 'Option name is required.')
+        .max(PRODUCT_LIMITS.OPTION_NAME_MAX, `Option name must be ${PRODUCT_LIMITS.OPTION_NAME_MAX} characters or fewer.`),
+    price_modifier: currencyAmountSchema(PRODUCT_LIMITS.OPTION_PRICE_MAX, 'Extra price'),
+    is_premium: z.boolean(),
+    description: z
+        .string()
+        .trim()
+        .max(PRODUCT_LIMITS.OPTION_DESCRIPTION_MAX, `Description must be ${PRODUCT_LIMITS.OPTION_DESCRIPTION_MAX} characters or fewer.`)
+        .nullable()
+        .optional(),
+});
+
+export const reviewSubmitSchema = z.object({
+    orderId: z.string().uuid('Invalid order identifier.'),
+    productId: z.string().uuid('Invalid product identifier.'),
+    rating: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(1000).nullable().optional(),
+    images: z.array(z.string().url().max(500)).max(5).nullable().optional(),
+    videoUrls: z.array(z.string().url().max(500)).max(1).nullable().optional(),
+    isAnonymous: z.boolean().optional().default(false),
 });
 
 export const storeSettingsSchema = z.object({

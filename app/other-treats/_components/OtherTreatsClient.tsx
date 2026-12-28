@@ -96,6 +96,7 @@ function OtherTreatsInner({
                 paginatedProducts={paginatedProducts}
                 loading={loading}
                 searchQuery={searchQuery}
+                onClearSearch={() => setSearchQuery('')}
                 currentPage={currentPage}
                 setCurrentPage={setCurrentPage}
                 totalPages={totalPages}

@@ -5,6 +5,7 @@ import Navbar from '@/app/components/Navbar';
 import Footer from '@/app/components/Footer';
 import BottomNav from '@/app/components/BottomNav';
 import AuthSync from '@/app/components/AuthSync';
+import { ToastProvider } from '@/app/components/ui/ToastProvider';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -33,23 +34,25 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${jakarta.variable} ${displaySerif.variable}`}>
       <body className="bg-canvas min-h-screen flex flex-col font-sans antialiased text-ink">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1500] focus:px-4 focus:py-2 focus:rounded-[10px] focus:bg-ink focus:text-canvas focus:text-sm focus:font-medium"
-        >
-          Skip to main content
-        </a>
+        <ToastProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1500] focus:px-4 focus:py-2 focus:rounded-[10px] focus:bg-ink focus:text-canvas focus:text-sm focus:font-medium"
+          >
+            Skip to main content
+          </a>
 
-        <AuthSync />
+          <AuthSync />
 
-        <Navbar />
+          <Navbar />
 
-        <main id="main-content" className="flex-grow relative">
-          {children}
-        </main>
+          <main id="main-content" className="flex-grow relative">
+            {children}
+          </main>
 
-        <Footer />
-        <BottomNav />
+          <Footer />
+          <BottomNav />
+        </ToastProvider>
       </body>
     </html>
   );

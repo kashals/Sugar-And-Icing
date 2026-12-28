@@ -27,6 +27,24 @@ export async function POST(request: NextRequest) {
 
         const admin = createAdminClient();
 
+        const { data: profile, error: profileError } = await admin
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (profileError) {
+            console.error('Error verifying account role:', profileError.message);
+            return NextResponse.json({ error: 'Unable to verify account permissions.' }, { status: 500 });
+        }
+
+        if (profile?.role === 'admin') {
+            return NextResponse.json(
+                { error: 'Administrator accounts cannot be self-deleted.' },
+                { status: 403 }
+            );
+        }
+
         const { data: activeOrders, error: ordersError } = await admin
             .from('orders')
             .select('id, status')

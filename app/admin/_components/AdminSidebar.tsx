@@ -26,14 +26,14 @@ export interface AdminIdentity {
     avatarUrl: string | null;
 }
 
-const operationsNavItems = [
+export const ADMIN_OPERATIONS_NAV_ITEMS = [
     { name: 'Overview', href: '/admin', icon: LayoutDashboard },
     { name: 'Orders', href: '/admin/orders', icon: ShoppingBag },
     { name: 'Products', href: '/admin/products', icon: Cake },
     { name: 'Inventory', href: '/admin/inventory', icon: Package },
     { name: 'Customers', href: '/admin/customers', icon: Users },
     { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
-];
+] as const;
 
 export function AdminSidebar({
     admin,
@@ -98,7 +98,7 @@ export function AdminSidebar({
             </div>
 
             <nav aria-label="Admin navigation" className="flex-1 space-y-1 overflow-y-auto px-3">
-                {operationsNavItems.map((item) => {
+                {ADMIN_OPERATIONS_NAV_ITEMS.map((item) => {
                     const isActive =
                         pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}`));
                     const showOrdersBadge = item.href === '/admin/orders' && pendingOrdersCount > 0;

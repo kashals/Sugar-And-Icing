@@ -2,11 +2,29 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type Stripe from 'stripe';
 import { z } from 'zod';
+import { stripe } from '@/lib/stripe';
+import {
+    extractStripeChargeInfo,
+    reconcileOrderWithStripe,
+    restoreOrderStockAtomic,
+} from '@/lib/stripe-sync';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireAdminAction } from '@/lib/auth/requireAdmin';
-import { ORDER_STATUS_TRANSITIONS } from '@/lib/pricing';
-import { manualOrderSchema, orderStatusSchema, uuidSchema } from '@/lib/validations';
+import {
+    REVENUE_ORDER_STATUSES,
+    canDeleteOrderRecord,
+    canRefundStripeOrder,
+    getAllowedAdminOrderTransitions,
+    isStripeBackedOrder,
+} from '@/lib/pricing';
+import {
+    manualOrderSchema,
+    orderStatusSchema,
+    stripeRefundReasonSchema,
+    uuidSchema,
+} from '@/lib/validations';
 import type { Json } from '@/types/supabase';
 
 function revalidateOrderPaths(orderId?: string) {
@@ -21,7 +39,7 @@ function revalidateOrderPaths(orderId?: string) {
 export async function updateOrderStatus(
     orderId: string,
     newStatus: string
-): Promise<{ success?: boolean; error?: string }> {
+): Promise<{ success?: boolean; message?: string; error?: string }> {
     await requireAdminAction();
 
     const parsedId = uuidSchema.safeParse(orderId);
@@ -33,7 +51,7 @@ export async function updateOrderStatus(
     const admin = createAdminClient();
     const { data: order, error: fetchError } = await admin
         .from('orders')
-        .select('id, status')
+        .select('id, user_id, status, payment_method, stripe_payment_intent_id, total_amount')
         .eq('id', parsedId.data)
         .single();
 
@@ -41,43 +59,250 @@ export async function updateOrderStatus(
         return { error: 'Order not found.' };
     }
 
-    if (order.status === parsedStatus.data) {
+    const currentStatus = order.status.toLowerCase();
+    const targetStatus = parsedStatus.data;
+
+    if (currentStatus === targetStatus) {
         return { success: true };
     }
 
-    const allowed = ORDER_STATUS_TRANSITIONS[order.status.toLowerCase()] ?? [];
-    if (!allowed.includes(parsedStatus.data)) {
-        return { error: `Cannot change order from ${order.status.replace(/_/g, ' ')} to ${parsedStatus.data.replace(/_/g, ' ')}.` };
+    const isStripeOrder = isStripeBackedOrder(order);
+    const hasCustomerAccount = Boolean(order.user_id);
+
+    if (hasCustomerAccount && targetStatus === 'completed') {
+        return {
+            error: 'Customer orders must be marked Delivered first. The buyer confirms receipt or the order auto-completes after 3 days.',
+        };
     }
 
-    const { error: updateError } = await admin
+    if (isStripeOrder) {
+        if (targetStatus === 'refunded') {
+            return { error: 'Stripe orders must be refunded through Stripe rather than changed manually.' };
+        }
+        if ((currentStatus === 'pending_payment' || currentStatus === 'pending') && targetStatus === 'paid') {
+            return { error: 'Stripe payments cannot be marked paid manually. Use Sync Stripe to verify payment.' };
+        }
+        if (
+            (REVENUE_ORDER_STATUSES as readonly string[]).includes(currentStatus) &&
+            targetStatus === 'cancelled'
+        ) {
+            return { error: 'Paid Stripe orders must be refunded through Stripe instead of cancelled.' };
+        }
+    }
+
+    const allowed = getAllowedAdminOrderTransitions(currentStatus, isStripeOrder, hasCustomerAccount);
+    if (!allowed.includes(targetStatus)) {
+        return {
+            error: `Cannot change order from ${currentStatus.replace(/_/g, ' ')} to ${targetStatus.replace(/_/g, ' ')}.`,
+        };
+    }
+
+    if (
+        targetStatus === 'cancelled' &&
+        (currentStatus === 'pending_payment' || currentStatus === 'pending') &&
+        order.stripe_payment_intent_id
+    ) {
+        try {
+            const intent = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id, {
+                expand: ['latest_charge'],
+            });
+
+            if (intent.status === 'succeeded') {
+                const reconciled = await reconcileOrderWithStripe(parsedId.data);
+                revalidateOrderPaths(parsedId.data);
+                if (reconciled.error) {
+                    return { error: reconciled.error };
+                }
+                if (reconciled.status === 'refunded') {
+                    return {
+                        error: 'Payment was already refunded in Stripe. Order was synced to Refunded instead of cancelled.',
+                    };
+                }
+                return {
+                    error: 'Payment already succeeded in Stripe. Order was synced to Paid instead of cancelled.',
+                };
+            }
+
+            if (intent.status === 'processing') {
+                return { error: 'Payment is currently processing in Stripe and cannot be cancelled yet.' };
+            }
+
+            if (intent.status !== 'canceled') {
+                await stripe.paymentIntents.cancel(intent.id, {
+                    cancellation_reason: 'abandoned',
+                });
+            }
+        } catch (err) {
+            console.error('Stripe cancellation check failed:', err instanceof Error ? err.message : 'unknown');
+            return { error: 'Unable to verify or cancel the Stripe payment. Please try again.' };
+        }
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: updatedRow, error: updateError } = await admin
         .from('orders')
-        .update({ status: parsedStatus.data, updated_at: new Date().toISOString() })
+        .update({
+            status: targetStatus,
+            updated_at: nowIso,
+            ...(targetStatus === 'delivered' ? { delivered_at: nowIso } : {}),
+            ...(targetStatus === 'completed' ? { completed_at: nowIso } : {}),
+        })
         .eq('id', parsedId.data)
-        .eq('status', order.status);
+        .eq('status', order.status)
+        .select('id')
+        .maybeSingle();
 
     if (updateError) {
         console.error('Failed to update order status:', updateError.message);
         return { error: 'Unable to update order status.' };
     }
 
-    if (parsedStatus.data === 'cancelled' && (order.status === 'pending_payment' || order.status === 'pending')) {
-        const { data: orderItems } = await admin
-            .from('order_items')
-            .select('product_id, quantity')
-            .eq('order_id', parsedId.data);
+    if (!updatedRow) {
+        return { error: 'Order status was changed by another process. Refresh and try again.' };
+    }
 
-        const stockItems = (orderItems ?? [])
-            .filter((item): item is { product_id: string; quantity: number } => Boolean(item.product_id))
-            .map((item) => ({ id: item.product_id, quantity: item.quantity }));
+    if (targetStatus === 'delivered' && order.user_id) {
+        await admin.from('notifications').insert({
+            user_id: order.user_id,
+            title: 'Order delivered',
+            message: `Order #${order.id.slice(0, 8).toUpperCase()} has been delivered. Confirm receipt in Order History, or it will auto-complete in 3 days.`,
+            type: 'order',
+            read: false,
+        });
+    }
 
-        if (stockItems.length > 0) {
-            await admin.rpc('restore_stock_atomic', { order_items: stockItems });
-        }
+    if (targetStatus === 'cancelled' && (currentStatus === 'pending_payment' || currentStatus === 'pending')) {
+        await restoreOrderStockAtomic(admin, parsedId.data);
+    }
+
+    if (!isStripeOrder && targetStatus === 'paid' && (currentStatus === 'pending_payment' || currentStatus === 'pending')) {
+        await admin.rpc('increment_times_sold_atomic', { p_order_id: parsedId.data });
     }
 
     revalidateOrderPaths(parsedId.data);
     return { success: true };
+}
+
+export async function syncOrderWithStripe(
+    orderId: string
+): Promise<{ success?: boolean; status?: string; message?: string; error?: string }> {
+    await requireAdminAction();
+
+    const parsedId = uuidSchema.safeParse(orderId);
+    if (!parsedId.success) {
+        return { error: 'Invalid order identifier.' };
+    }
+
+    const result = await reconcileOrderWithStripe(parsedId.data);
+    if (result.error) {
+        return { error: result.error };
+    }
+
+    if (result.changed) {
+        revalidateOrderPaths(parsedId.data);
+    }
+
+    return {
+        success: true,
+        status: result.status,
+        message: result.message,
+    };
+}
+
+export async function refundStripeOrder(
+    orderId: string,
+    reason: string = 'requested_by_customer'
+): Promise<{ success?: boolean; message?: string; error?: string }> {
+    await requireAdminAction();
+
+    const parsedId = uuidSchema.safeParse(orderId);
+    const parsedReason = stripeRefundReasonSchema.safeParse(reason);
+    if (!parsedId.success || !parsedReason.success) {
+        return { error: 'Invalid refund request.' };
+    }
+
+    const admin = createAdminClient();
+    const { data: order, error: fetchError } = await admin
+        .from('orders')
+        .select('id, status, stripe_payment_intent_id, total_amount')
+        .eq('id', parsedId.data)
+        .single();
+
+    if (fetchError || !order) {
+        return { error: 'Order not found.' };
+    }
+
+    if (!order.stripe_payment_intent_id) {
+        return { error: 'This order does not have a Stripe payment to refund.' };
+    }
+
+    if (!canRefundStripeOrder(order)) {
+        return { error: 'Only paid or completed Stripe orders can be refunded.' };
+    }
+
+    let intent: Stripe.PaymentIntent;
+    try {
+        intent = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id, {
+            expand: ['latest_charge'],
+        });
+    } catch (err) {
+        console.error('Stripe refund pre-check failed:', err instanceof Error ? err.message : 'unknown');
+        return { error: 'Unable to verify payment in Stripe.' };
+    }
+
+    if (intent.status !== 'succeeded') {
+        return { error: `Cannot refund because Stripe payment status is ${intent.status.replace(/_/g, ' ')}.` };
+    }
+
+    const { isFullyRefunded } = extractStripeChargeInfo(intent);
+
+    if (!isFullyRefunded) {
+        try {
+            const refund = await stripe.refunds.create(
+                {
+                    payment_intent: intent.id,
+                    reason: parsedReason.data,
+                    metadata: {
+                        order_id: order.id,
+                    },
+                },
+                { idempotencyKey: `admin-refund-${order.id}` }
+            );
+
+            if (refund.status !== 'succeeded' && refund.status !== 'pending') {
+                return { error: 'Stripe did not accept the refund request.' };
+            }
+        } catch (err) {
+            console.error('Stripe refund creation failed:', err instanceof Error ? err.message : 'unknown');
+            return { error: 'Stripe could not process this refund. Check the Stripe dashboard for details.' };
+        }
+    }
+
+    const { data: updatedRow, error: updateError } = await admin
+        .from('orders')
+        .update({ status: 'refunded', updated_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .eq('status', order.status)
+        .select('id')
+        .maybeSingle();
+
+    if (updateError) {
+        console.error('Order status update after refund failed:', updateError.message);
+        return { error: 'Refund succeeded in Stripe, but updating local status failed. Use Sync Stripe.' };
+    }
+
+    if (!updatedRow) {
+        revalidateOrderPaths(order.id);
+        return { success: true, message: 'Order was already updated to Refunded.' };
+    }
+
+    revalidateOrderPaths(order.id);
+    return {
+        success: true,
+        message: isFullyRefunded
+            ? 'Payment was already refunded in Stripe. Order synced to Refunded.'
+            : 'Full Stripe refund issued and order marked Refunded.',
+    };
 }
 
 export async function bulkUpdateOrderStatus(
@@ -90,6 +315,10 @@ export async function bulkUpdateOrderStatus(
     const parsedStatus = orderStatusSchema.safeParse(newStatus);
     if (!parsedIds.success || !parsedStatus.success) {
         return { error: 'Invalid selection or target status.' };
+    }
+
+    if (parsedStatus.data === 'refunded' || parsedStatus.data === 'paid') {
+        return { error: 'Payment and refund statuses must be updated individually.' };
     }
 
     let updated = 0;
@@ -114,7 +343,7 @@ export async function deleteOrder(orderId: string): Promise<{ success?: boolean;
     const admin = createAdminClient();
     const { data: order } = await admin
         .from('orders')
-        .select('id, status')
+        .select('id, status, stripe_payment_intent_id')
         .eq('id', parsedId.data)
         .single();
 
@@ -122,29 +351,53 @@ export async function deleteOrder(orderId: string): Promise<{ success?: boolean;
         return { error: 'Order not found.' };
     }
 
-    if (order.status === 'pending_payment' || order.status === 'pending') {
-        const { data: items } = await admin
-            .from('order_items')
-            .select('product_id, quantity')
-            .eq('order_id', parsedId.data);
-        const stockItems = (items ?? [])
-            .filter((i): i is { product_id: string; quantity: number } => Boolean(i.product_id))
-            .map((i) => ({ id: i.product_id, quantity: i.quantity }));
-        if (stockItems.length > 0) {
-            await admin.rpc('restore_stock_atomic', { order_items: stockItems });
-        }
+    if (!canDeleteOrderRecord(order)) {
+        return {
+            error: 'Paid, active, or Stripe-linked orders cannot be deleted to preserve financial records. Cancel offline unpaid orders first.',
+        };
     }
 
-    await admin.from('order_items').delete().eq('order_id', parsedId.data);
-    const { error } = await admin.from('orders').delete().eq('id', parsedId.data);
+    const { data: deleted, error } = await admin
+        .from('orders')
+        .delete()
+        .eq('id', parsedId.data)
+        .eq('status', 'cancelled')
+        .is('stripe_payment_intent_id', null)
+        .select('id')
+        .maybeSingle();
 
     if (error) {
         console.error('Error deleting order:', error.message);
         return { error: 'Unable to delete order.' };
     }
 
+    if (!deleted) {
+        return { error: 'Order could not be deleted because its status changed.' };
+    }
+
     revalidateOrderPaths();
     return { success: true };
+}
+
+export async function bulkDeleteOrders(
+    orderIds: string[]
+): Promise<{ deleted?: number; skipped?: number; deletedIds?: string[]; error?: string }> {
+    await requireAdminAction();
+    const parsedIds = z.array(z.string().uuid()).min(1).max(100).safeParse(orderIds);
+    if (!parsedIds.success) {
+        return { error: 'Select at least one valid order.' };
+    }
+
+    const deletedIds: string[] = [];
+    let skipped = 0;
+    for (const id of parsedIds.data) {
+        const res = await deleteOrder(id);
+        if (res.success) deletedIds.push(id);
+        else skipped += 1;
+    }
+
+    revalidateOrderPaths();
+    return { deleted: deletedIds.length, skipped, deletedIds };
 }
 
 export async function createManualOrder(input: unknown): Promise<{ error?: string }> {
@@ -182,9 +435,18 @@ export async function createManualOrder(input: unknown): Promise<{ error?: strin
     };
 
     const admin = createAdminClient();
-    const stockItems = data.items
-        .filter((item): item is typeof item & { product_id: string } => Boolean(item.product_id))
-        .map((item) => ({ id: item.product_id, quantity: item.quantity }));
+    const stockTotals = new Map<string, number>();
+    for (const item of data.items) {
+        if (!item.product_id) continue;
+        stockTotals.set(
+            item.product_id,
+            (stockTotals.get(item.product_id) ?? 0) + item.quantity
+        );
+    }
+    const stockItems = Array.from(stockTotals.entries()).map(([id, quantity]) => ({
+        id,
+        quantity,
+    }));
 
     if (stockItems.length > 0) {
         const { error: stockErr } = await admin.rpc('deduct_stock_atomic', { order_items: stockItems });
@@ -193,6 +455,7 @@ export async function createManualOrder(input: unknown): Promise<{ error?: strin
         }
     }
 
+    const nowIso = new Date().toISOString();
     const { data: createdOrder, error: orderError } = await admin
         .from('orders')
         .insert({
@@ -204,6 +467,7 @@ export async function createManualOrder(input: unknown): Promise<{ error?: strin
             delivery_slot: data.delivery_slot,
             delivery_address_snapshot: snapshot as unknown as Json,
             payment_method: data.payment_method,
+            ...(data.status === 'completed' ? { completed_at: nowIso } : {}),
         })
         .select('id')
         .single();
@@ -235,7 +499,7 @@ export async function createManualOrder(input: unknown): Promise<{ error?: strin
         return { error: 'Unable to save order line items.' };
     }
 
-    if (data.status === 'paid' || data.status === 'completed') {
+    if ((REVENUE_ORDER_STATUSES as readonly string[]).includes(data.status)) {
         await admin.rpc('increment_times_sold_atomic', { p_order_id: createdOrder.id });
     }
 

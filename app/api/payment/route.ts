@@ -5,7 +5,14 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { paymentSchema } from '@/lib/validations';
 import { verifyTurnstileToken } from '@/lib/turnstile';
 import { getClientIp } from '@/lib/ratelimit';
-import { calculateLineTotal, normalizeItemMetadata, type PricingOption } from '@/lib/pricing';
+import {
+    OFFLINE_PAYMENT_METHODS,
+    calculateLineTotal,
+    isSafeStripeReceiptUrl,
+    normalizeItemMetadata,
+    validateItemOptions,
+    type PricingOption,
+} from '@/lib/pricing';
 import { isSameOrigin } from '@/lib/security/origin';
 import type { Json } from '@/types/supabase';
 
@@ -46,7 +53,7 @@ export async function POST(req: Request) {
         if (orderId) {
             const { data: existingOrder, error: orderError } = await admin
                 .from('orders')
-                .select('id, user_id, status, total_amount, stripe_payment_intent_id')
+                .select('id, user_id, status, total_amount, payment_method, stripe_payment_intent_id')
                 .eq('id', orderId)
                 .eq('user_id', user.id)
                 .single();
@@ -62,6 +69,14 @@ export async function POST(req: Request) {
                 );
             }
 
+            const existingMethod = (existingOrder.payment_method ?? '').toLowerCase();
+            if ((OFFLINE_PAYMENT_METHODS as readonly string[]).includes(existingMethod)) {
+                return NextResponse.json(
+                    { error: 'This order uses offline payment and cannot be paid via Stripe.' },
+                    { status: 409 }
+                );
+            }
+
             const amountCents = Math.round(Number(existingOrder.total_amount) * 100);
             if (!Number.isFinite(amountCents) || amountCents < 50) {
                 return NextResponse.json({ error: 'Invalid order total.' }, { status: 400 });
@@ -69,7 +84,50 @@ export async function POST(req: Request) {
 
             if (existingOrder.stripe_payment_intent_id) {
                 try {
-                    const existingIntent = await stripe.paymentIntents.retrieve(existingOrder.stripe_payment_intent_id);
+                    const existingIntent = await stripe.paymentIntents.retrieve(
+                        existingOrder.stripe_payment_intent_id,
+                        { expand: ['latest_charge'] }
+                    );
+
+                    if (existingIntent.status === 'succeeded') {
+                        const latestCharge =
+                            existingIntent.latest_charge && typeof existingIntent.latest_charge !== 'string'
+                                ? existingIntent.latest_charge
+                                : null;
+                        const receiptUrl = isSafeStripeReceiptUrl(latestCharge?.receipt_url)
+                            ? (latestCharge?.receipt_url ?? null)
+                            : null;
+
+                        const { data: synced } = await admin
+                            .from('orders')
+                            .update({
+                                status: 'paid',
+                                ...(receiptUrl ? { receipt_url: receiptUrl } : {}),
+                                updated_at: new Date().toISOString(),
+                            })
+                            .eq('id', existingOrder.id)
+                            .eq('status', 'pending_payment')
+                            .select('id')
+                            .maybeSingle();
+
+                        if (synced) {
+                            await admin.rpc('increment_times_sold_atomic', { p_order_id: existingOrder.id });
+                            await admin.from('cart_items').delete().eq('user_id', user.id);
+                        }
+
+                        return NextResponse.json(
+                            { error: 'This order has already been paid.' },
+                            { status: 409 }
+                        );
+                    }
+
+                    if (existingIntent.status === 'processing') {
+                        return NextResponse.json(
+                            { error: 'Payment is currently processing for this order. Please wait a moment.' },
+                            { status: 409 }
+                        );
+                    }
+
                     if (
                         existingIntent.amount === amountCents &&
                         existingIntent.currency === 'myr' &&
@@ -82,8 +140,18 @@ export async function POST(req: Request) {
                             orderId: existingOrder.id,
                         });
                     }
+
+                    if (existingIntent.status !== 'canceled') {
+                        await stripe.paymentIntents.cancel(existingIntent.id, {
+                            cancellation_reason: 'abandoned',
+                        });
+                    }
                 } catch (err) {
                     console.warn('Could not reuse existing PaymentIntent:', err instanceof Error ? err.message : 'unknown');
+                    return NextResponse.json(
+                        { error: 'Unable to verify existing payment session. Please refresh and try again.' },
+                        { status: 500 }
+                    );
                 }
             }
 
@@ -101,14 +169,30 @@ export async function POST(req: Request) {
                 { idempotencyKey: `order-pi-retry-${existingOrder.id}-${Math.floor(Date.now() / 60000)}` }
             );
 
-            await admin
+            const { data: boundOrder, error: bindError } = await admin
                 .from('orders')
                 .update({
                     stripe_payment_intent_id: paymentIntent.id,
                     updated_at: new Date().toISOString(),
                 })
                 .eq('id', existingOrder.id)
-                .eq('user_id', user.id);
+                .eq('user_id', user.id)
+                .eq('status', 'pending_payment')
+                .select('id')
+                .maybeSingle();
+
+            if (bindError) {
+                await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => undefined);
+                return NextResponse.json({ error: 'Unable to bind payment session.' }, { status: 500 });
+            }
+
+            if (!boundOrder) {
+                await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => undefined);
+                return NextResponse.json(
+                    { error: 'This order is no longer awaiting payment.' },
+                    { status: 409 }
+                );
+            }
 
             return NextResponse.json({
                 clientSecret: paymentIntent.client_secret,
@@ -126,7 +210,12 @@ export async function POST(req: Request) {
             .eq('user_id', user.id)
             .eq('status', 'pending_payment');
 
-        if (!pendingCountError && (pendingCount ?? 0) >= 5) {
+        if (pendingCountError) {
+            console.error('Pending order count lookup failed:', pendingCountError.message);
+            return NextResponse.json({ error: 'Unable to verify existing orders.' }, { status: 500 });
+        }
+
+        if ((pendingCount ?? 0) >= 5) {
             return NextResponse.json(
                 { error: 'You have too many unpaid orders. Please complete or cancel an existing pending order first.' },
                 { status: 409 }
@@ -148,12 +237,19 @@ export async function POST(req: Request) {
         const productMap = new Map(products.map((p) => [p.id, p]));
         const productTypes = Array.from(new Set(products.map((p) => p.product_type)));
 
-        const { data: optionsData } = productTypes.length > 0
+        const optionsQueryResult = productTypes.length > 0
             ? await admin
                   .from('product_options')
                   .select('id, product_type, option_category, option_name, is_premium, price_modifier')
                   .in('product_type', productTypes)
-            : { data: [] };
+            : { data: [], error: null };
+
+        if (optionsQueryResult.error) {
+            console.error('Product options lookup failed:', optionsQueryResult.error.message);
+            return NextResponse.json({ error: 'Unable to validate customization pricing.' }, { status: 500 });
+        }
+
+        const optionsData = optionsQueryResult.data;
 
         const options: PricingOption[] = (optionsData ?? []).map((opt) => ({
             id: opt.id,
@@ -172,7 +268,7 @@ export async function POST(req: Request) {
             price_at_purchase: number;
             metadata: Json;
         }> = [];
-        const stockItems: Array<{ id: string; quantity: number }> = [];
+        const aggregatedStockMap = new Map<string, number>();
 
         for (const item of items) {
             const product = productMap.get(item.productId);
@@ -187,6 +283,11 @@ export async function POST(req: Request) {
                     { error: `${product.name} requires a custom quote via WhatsApp.` },
                     { status: 400 }
                 );
+            }
+
+            const optionError = validateItemOptions(product, options, item.metadata);
+            if (optionError) {
+                return NextResponse.json({ error: optionError }, { status: 400 });
             }
 
             const normalizedMeta = normalizeItemMetadata(item.metadata);
@@ -205,11 +306,16 @@ export async function POST(req: Request) {
                 price_at_purchase: unitPrice,
                 metadata: normalizedMeta as unknown as Json,
             });
-            stockItems.push({
-                id: product.id,
-                quantity: item.quantity,
-            });
+            aggregatedStockMap.set(
+                product.id,
+                (aggregatedStockMap.get(product.id) ?? 0) + item.quantity
+            );
         }
+
+        const stockItems = Array.from(aggregatedStockMap.entries()).map(([id, quantity]) => ({
+            id,
+            quantity,
+        }));
 
         const amountCents = Math.round(serverTotal * 100);
         if (!Number.isFinite(amountCents) || amountCents < 50) {
@@ -229,6 +335,7 @@ export async function POST(req: Request) {
         }
 
         let createdOrderId: string | null = null;
+        let createdIntentId: string | null = null;
         try {
             const { data: orderData, error: orderError } = await admin
                 .from('orders')
@@ -272,11 +379,25 @@ export async function POST(req: Request) {
                 },
                 { idempotencyKey: `order-pi-${createdOrderId}` }
             );
+            createdIntentId = paymentIntent.id;
 
-            await admin
+            const { error: attachError } = await admin
                 .from('orders')
                 .update({ stripe_payment_intent_id: paymentIntent.id })
                 .eq('id', createdOrderId);
+
+            if (attachError) {
+                throw new Error(attachError.message);
+            }
+
+            const { error: clearCartError } = await admin
+                .from('cart_items')
+                .delete()
+                .eq('user_id', user.id);
+
+            if (clearCartError) {
+                console.warn('Failed to clear cart items after order creation:', clearCartError.message);
+            }
 
             return NextResponse.json({
                 clientSecret: paymentIntent.client_secret,
@@ -284,6 +405,9 @@ export async function POST(req: Request) {
             });
         } catch (err) {
             console.error('Order initialization failed, rolling back:', err instanceof Error ? err.message : 'unknown');
+            if (createdIntentId) {
+                await stripe.paymentIntents.cancel(createdIntentId).catch(() => undefined);
+            }
             await admin.rpc('restore_stock_atomic', { order_items: stockItems });
             if (createdOrderId) {
                 await admin.from('order_items').delete().eq('order_id', createdOrderId);

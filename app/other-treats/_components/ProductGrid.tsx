@@ -9,6 +9,7 @@ interface ProductGridProps {
     paginatedProducts: Product[];
     loading: boolean;
     searchQuery: string;
+    onClearSearch?: () => void;
     currentPage: number;
     setCurrentPage: (page: number | ((prev: number) => number)) => void;
     totalPages: number;
@@ -20,6 +21,7 @@ export default function ProductGrid({
     paginatedProducts,
     loading,
     searchQuery,
+    onClearSearch,
     currentPage,
     setCurrentPage,
     totalPages,
@@ -43,12 +45,21 @@ export default function ProductGrid({
                     </div>
                 )
             ) : paginatedProducts.length === 0 ? (
-                <div className="text-center py-16 bg-surface border border-hairline rounded-2xl">
-                    <p className="text-sm text-ink-secondary">
-                        {searchQuery
-                            ? `No treats match "${searchQuery}".`
+                <div className="text-center py-16 px-6 bg-surface border border-hairline rounded-2xl space-y-2.5">
+                    <p className="text-sm font-medium text-ink">
+                        {searchQuery.trim()
+                            ? `No results for "${searchQuery.trim()}".`
                             : 'No treats are currently listed in this category.'}
                     </p>
+                    {searchQuery.trim() && onClearSearch && (
+                        <button
+                            type="button"
+                            onClick={onClearSearch}
+                            className="text-xs font-medium text-rose hover:underline"
+                        >
+                            Clear search
+                        </button>
+                    )}
                 </div>
             ) : (
                 <>

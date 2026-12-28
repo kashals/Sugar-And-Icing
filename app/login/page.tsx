@@ -3,6 +3,8 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { EASE_EDITORIAL } from '@/app/components/ui/MotionPrimitives';
 import SignInForm from './_components/SignInForm';
@@ -11,6 +13,7 @@ import AuthSuccess from './_components/AuthSuccess';
 import LoginSkeleton from './loading';
 
 function AuthContent() {
+    const router = useRouter();
     const prefersReduced = useReducedMotion();
     const [isSignUp, setIsSignUp] = useState(false);
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -34,22 +37,38 @@ function AuthContent() {
             )}
 
             <div className="lg:col-span-6 flex flex-col justify-between px-5 sm:px-10 lg:px-16 py-6 min-h-screen overflow-x-hidden">
-                <div className="flex items-center justify-between">
-                    <Link href="/" className="inline-flex items-center gap-2.5">
-                        <Image
-                            src="/images/logo/icon-pink.svg"
-                            alt=""
-                            width={26}
-                            height={26}
-                            className="object-contain"
-                        />
-                        <span translate="no" className="font-serif text-[22px] font-medium text-ink">
-                            Sugar &amp; Icing
-                        </span>
-                    </Link>
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (typeof window !== 'undefined' && window.history.length > 1) {
+                                    router.back();
+                                } else {
+                                    router.push('/');
+                                }
+                            }}
+                            aria-label="Go back"
+                            className="lg:hidden w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-xl text-ink hover:text-rose hover:bg-subtle transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25"
+                        >
+                            <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                        </button>
+                        <Link href="/" className="inline-flex items-center gap-2.5 min-w-0">
+                            <Image
+                                src="/images/logo/icon-pink.svg"
+                                alt=""
+                                width={26}
+                                height={26}
+                                className="object-contain shrink-0"
+                            />
+                            <span translate="no" className="font-serif text-[22px] font-medium text-ink truncate">
+                                Sugar &amp; Icing
+                            </span>
+                        </Link>
+                    </div>
                     <Link
                         href="/other-treats"
-                        className="text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
+                        className="text-sm font-medium text-ink-secondary hover:text-ink transition-colors shrink-0"
                     >
                         Browse menu
                     </Link>

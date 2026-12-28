@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import InboxTrigger from './InboxTrigger';
 
@@ -18,6 +19,16 @@ export default function MobileTopBar({
     backHref,
     backLabel = 'Back',
 }: MobileTopBarProps) {
+    const router = useRouter();
+
+    const handleBack = () => {
+        if (typeof window !== 'undefined' && window.history.length > 1) {
+            router.back();
+        } else {
+            router.push('/');
+        }
+    };
+
     return (
         <header className="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-hairline px-4 h-14 flex items-center justify-between gap-3">
             {showBrand ? (
@@ -33,18 +44,30 @@ export default function MobileTopBar({
                         Sugar &amp; Icing
                     </span>
                 </Link>
-            ) : backHref ? (
-                <Link
-                    href={backHref}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-rose transition-colors min-w-0"
-                >
-                    <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                    <span className="truncate">{title || backLabel}</span>
-                </Link>
             ) : (
-                <span className="font-serif text-[20px] font-semibold text-ink truncate">
-                    {title}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                    {backHref ? (
+                        <Link
+                            href={backHref}
+                            aria-label={`Go back to ${backLabel}`}
+                            className="w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-xl text-ink hover:text-rose hover:bg-subtle transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25"
+                        >
+                            <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={handleBack}
+                            aria-label="Go back"
+                            className="w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-xl text-ink hover:text-rose hover:bg-subtle transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25"
+                        >
+                            <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                        </button>
+                    )}
+                    <span className="font-serif text-[19px] font-semibold leading-none text-ink truncate">
+                        {title || backLabel}
+                    </span>
+                </div>
             )}
 
             <div className="flex items-center gap-1 shrink-0">

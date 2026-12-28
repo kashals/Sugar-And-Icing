@@ -1,6 +1,7 @@
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
+import { AdminPageHeader } from '../_components/AdminPageHeader';
 import { OrdersInteractiveTable, type OrderProfile, type OrderRow } from './_components/OrdersInteractiveTable';
 
 export const metadata = {
@@ -9,11 +10,12 @@ export const metadata = {
 
 export default async function AdminOrdersPage() {
     await requireAdminPage();
+    await autoCompleteOverdueOrders();
     const supabase = await createClient();
 
     const { data: rawOrders, error: ordersError } = await supabase
         .from('orders')
-        .select('id, status, total_amount, created_at, user_id, delivery_type, delivery_date, delivery_slot, order_items(quantity)')
+        .select('id, status, total_amount, created_at, user_id, delivery_type, delivery_date, delivery_slot, payment_method, stripe_payment_intent_id, order_items(quantity)')
         .order('created_at', { ascending: false });
 
     if (ordersError) {
@@ -49,24 +51,27 @@ export default async function AdminOrdersPage() {
             delivery_type: order.delivery_type,
             delivery_date: order.delivery_date,
             delivery_slot: order.delivery_slot,
+            payment_method: order.payment_method,
+            has_stripe_intent: Boolean(order.stripe_payment_intent_id),
+            has_customer_account: Boolean(order.user_id),
             item_count: itemsCount,
             profiles: order.user_id ? (profilesMap.get(order.user_id) ?? null) : null,
         };
     });
 
     return (
-        <div className="max-w-7xl mx-auto space-y-6">
-            <div className="border-b border-hairline pb-5">
-                <h1 className="text-4xl font-serif font-semibold text-ink tracking-[-0.02em]">Orders Management</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-ink-muted">
-                    <Link href="/admin" className="hover:text-ink transition-colors">Dashboard</Link>
-                    <span className="text-hairline" aria-hidden="true">/</span>
-                    <span className="text-rose">Orders</span>
-                </nav>
-            </div>
+        <div className="max-w-7xl mx-auto space-y-5">
+            <AdminPageHeader
+                title="Orders"
+                subtitle="Track fulfillment status, delivery schedules, and manual orders."
+                breadcrumbs={[
+                    { label: 'Dashboard', href: '/admin' },
+                    { label: 'Orders' },
+                ]}
+            />
 
             {ordersError ? (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
+                <div className="p-4 rounded-xl bg-[#FDF1F0] border border-[#F0CBC6] text-sm text-[#9A2C20]">
                     Unable to load orders right now. Refresh the page to try again.
                 </div>
             ) : (

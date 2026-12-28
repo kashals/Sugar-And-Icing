@@ -16,7 +16,14 @@ import {
     CartesianGrid,
     Tooltip,
 } from 'recharts';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import {
+    ArrowDownRight,
+    ArrowUpRight,
+    Banknote,
+    ShoppingBag,
+    TrendingUp,
+    Users,
+} from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { getOrderStatusLabel, REVENUE_ORDER_STATUSES } from '@/lib/pricing';
 import { ExcelExportButton } from '../../_components/ExcelExportButton';
@@ -77,12 +84,12 @@ function calcDelta(current: number, previous: number | null): number | null {
 
 function DeltaLabel({ delta }: { delta: number | null }) {
     if (delta === null) {
-        return <span className="text-xs text-neutral-500">No prior period baseline</span>;
+        return <span className="text-[11px] sm:text-xs text-ink-muted">No prior period baseline</span>;
     }
     const positive = delta >= 0;
     return (
         <span
-            className={`inline-flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full ${
+            className={`inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full tabular-nums ${
                 positive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
             }`}
         >
@@ -262,17 +269,22 @@ export function AnalyticsDashboard({
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-[12px] border border-hairline bg-surface shadow-[var(--shadow-soft)] p-1 h-10">
+            <div className="flex items-center justify-between gap-2">
+                <div
+                    role="group"
+                    aria-label="Analytics timeframe"
+                    className="w-fit max-w-full min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-hide rounded-xl border border-hairline bg-surface p-1"
+                >
                     {TIMEFRAMES.map((tf) => (
                         <button
                             key={tf.value}
                             type="button"
+                            aria-pressed={timeframe === tf.value}
                             onClick={() => setTimeframe(tf.value)}
-                            className={`px-3 h-8 rounded-[8px] text-xs font-medium transition-colors ${
+                            className={`px-2.5 sm:px-3 h-8 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25 ${
                                 timeframe === tf.value
                                     ? 'bg-ink text-canvas'
-                                    : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                                    : 'text-ink-secondary hover:bg-canvas hover:text-ink'
                             }`}
                         >
                             {tf.label}
@@ -280,72 +292,107 @@ export function AnalyticsDashboard({
                     ))}
                 </div>
 
-                <ExcelExportButton
-                    data={analytics.exportRows}
-                    columns={[
-                        { header: 'Order ID', key: 'OrderID', width: 38, type: 'text' },
-                        { header: 'Customer', key: 'Customer', width: 26, type: 'text' },
-                        { header: 'Status', key: 'Status', width: 18, type: 'text' },
-                        { header: 'Fulfillment', key: 'Fulfillment', width: 14, type: 'text' },
-                        { header: 'Total (RM)', key: 'Total', width: 16, type: 'currency' },
-                        { header: 'Date', key: 'Date', width: 22, type: 'date' },
-                    ]}
-                    filename={`Analytics_${timeframe}`}
-                    sheetName="Orders"
-                    buttonLabel="Export Period"
-                />
+                <div className="shrink-0">
+                    <div className="md:hidden">
+                        <ExcelExportButton
+                            data={analytics.exportRows}
+                            columns={[
+                                { header: 'Order ID', key: 'OrderID', width: 38, type: 'text' },
+                                { header: 'Customer', key: 'Customer', width: 26, type: 'text' },
+                                { header: 'Status', key: 'Status', width: 18, type: 'text' },
+                                { header: 'Fulfillment', key: 'Fulfillment', width: 14, type: 'text' },
+                                { header: 'Total (RM)', key: 'Total', width: 16, type: 'currency' },
+                                { header: 'Date', key: 'Date', width: 22, type: 'date' },
+                            ]}
+                            filename={`Analytics_${timeframe}`}
+                            sheetName="Orders"
+                            iconOnly
+                            ariaLabel="Export analytics for selected period"
+                        />
+                    </div>
+                    <div className="hidden md:block">
+                        <ExcelExportButton
+                            data={analytics.exportRows}
+                            columns={[
+                                { header: 'Order ID', key: 'OrderID', width: 38, type: 'text' },
+                                { header: 'Customer', key: 'Customer', width: 26, type: 'text' },
+                                { header: 'Status', key: 'Status', width: 18, type: 'text' },
+                                { header: 'Fulfillment', key: 'Fulfillment', width: 14, type: 'text' },
+                                { header: 'Total (RM)', key: 'Total', width: 16, type: 'currency' },
+                                { header: 'Date', key: 'Date', width: 22, type: 'date' },
+                            ]}
+                            filename={`Analytics_${timeframe}`}
+                            sheetName="Orders"
+                            buttonLabel="Export"
+                        />
+                    </div>
+                </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
-                    <span className="text-xs font-medium text-ink-muted block mb-2">Paid revenue</span>
-                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-medium text-ink-muted">Paid revenue</span>
+                        <Banknote className="w-4 h-4 text-rose shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    </div>
+                    <p className="text-xl sm:text-[26px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2 truncate">
                         {formatCurrency(analytics.revenue)}
                     </p>
                     <DeltaLabel delta={analytics.revenueDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
-                    <span className="text-xs font-medium text-ink-muted block mb-2">Orders placed</span>
-                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-medium text-ink-muted">Orders placed</span>
+                        <ShoppingBag className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    </div>
+                    <p className="text-xl sm:text-[26px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {analytics.orderCount}
                     </p>
                     <DeltaLabel delta={analytics.orderDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
-                    <span className="text-xs font-medium text-ink-muted block mb-2">Average order value</span>
-                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-medium text-ink-muted">Avg order</span>
+                        <TrendingUp className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    </div>
+                    <p className="text-xl sm:text-[26px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2 truncate">
                         {formatCurrency(analytics.aov)}
                     </p>
                     <DeltaLabel delta={analytics.aovDelta} />
                 </div>
 
-                <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-5">
-                    <span className="text-xs font-medium text-ink-muted block mb-2">Active buyers</span>
-                    <p className="text-[28px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
+                <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-medium text-ink-muted">Active buyers</span>
+                        <Users className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    </div>
+                    <p className="text-xl sm:text-[26px] leading-tight font-sans font-semibold text-ink tabular-nums mb-2">
                         {analytics.activeCustomers}
                     </p>
-                    <span className="text-xs text-ink-muted tabular-nums">Out of {totalCustomers} registered</span>
+                    <span className="text-[11px] sm:text-xs text-ink-muted tabular-nums">
+                        of {totalCustomers} registered
+                    </span>
                 </div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 min-w-0 rounded-2xl border border-hairline bg-surface p-6">
-                    <h2 className="text-xl font-serif font-medium text-ink">Revenue Trend</h2>
-                    <p className="text-xs text-ink-muted mt-0.5 mb-6">Paid and fulfilled order totals</p>
+                <div className="lg:col-span-2 min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+                    <h2 className="text-lg sm:text-xl font-serif font-medium text-ink">Revenue trend</h2>
+                    <p className="text-xs text-ink-muted mt-0.5 mb-5">Paid and fulfilled order totals</p>
                     {analytics.trendData.length === 0 ? (
-                        <div className="h-[280px] flex items-center justify-center text-sm text-ink-muted">
+                        <div className="h-[260px] flex items-center justify-center text-sm text-ink-muted">
                             No orders recorded in this period.
                         </div>
                     ) : (
-                        <div className="h-[280px] w-full min-w-0">
-                            <ResponsiveContainer width="100%" height={280} minWidth={0} initialDimension={{ width: 520, height: 280 }}>
-                                <AreaChart data={analytics.trendData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                        <div className="h-[260px] w-full min-w-0">
+                            <ResponsiveContainer width="100%" height={260} minWidth={0} initialDimension={{ width: 520, height: 260 }}>
+                                <AreaChart data={analytics.trendData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDE8E3" />
                                     <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#776B6D' }} axisLine={false} tickLine={false} />
                                     <YAxis
-                                        width={56}
+                                        width={54}
                                         tick={{ fontSize: 12, fill: '#776B6D' }}
                                         axisLine={false}
                                         tickLine={false}
@@ -372,17 +419,17 @@ export function AnalyticsDashboard({
                     )}
                 </div>
 
-                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-6">
-                    <h2 className="text-xl font-serif font-medium text-ink">Fulfillment Split</h2>
+                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+                    <h2 className="text-lg sm:text-xl font-serif font-medium text-ink">Fulfillment split</h2>
                     <p className="text-xs text-ink-muted mt-0.5 mb-4">Delivery vs studio pickup</p>
                     {analytics.fulfillmentData.length === 0 ? (
-                        <div className="h-[260px] flex items-center justify-center text-sm text-ink-muted">
+                        <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted">
                             No orders in this period.
                         </div>
                     ) : (
                         <>
-                            <div className="h-[220px] w-full min-w-0">
-                                <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 260, height: 220 }}>
+                            <div className="h-[210px] w-full min-w-0">
+                                <ResponsiveContainer width="100%" height={210} minWidth={0} initialDimension={{ width: 260, height: 210 }}>
                                     <PieChart>
                                         <Pie
                                             data={analytics.fulfillmentData}
@@ -390,8 +437,8 @@ export function AnalyticsDashboard({
                                             nameKey="name"
                                             cx="50%"
                                             cy="50%"
-                                            innerRadius={55}
-                                            outerRadius={82}
+                                            innerRadius={52}
+                                            outerRadius={78}
                                             paddingAngle={3}
                                             isAnimationActive={false}
                                         >
@@ -405,9 +452,9 @@ export function AnalyticsDashboard({
                             </div>
                             <div className="flex justify-center gap-6 mt-2">
                                 {analytics.fulfillmentData.map((entry, idx) => (
-                                    <div key={entry.name} className="flex items-center gap-2 text-xs font-semibold text-ink tabular-nums">
+                                    <div key={entry.name} className="flex items-center gap-2 text-xs font-medium text-ink tabular-nums">
                                         <span
-                                            className="w-3 h-3 rounded-full"
+                                            className="w-2.5 h-2.5 rounded-full"
                                             style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
                                         />
                                         {entry.name}: {entry.value}
@@ -420,20 +467,20 @@ export function AnalyticsDashboard({
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-6">
-                    <h2 className="text-xl font-serif font-medium text-ink">Revenue by Category</h2>
-                    <p className="text-xs text-ink-muted mt-0.5 mb-6">Line-item sales from paid orders</p>
+                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+                    <h2 className="text-lg sm:text-xl font-serif font-medium text-ink">Revenue by category</h2>
+                    <p className="text-xs text-ink-muted mt-0.5 mb-5">Line-item sales from paid orders</p>
                     {analytics.categoryData.length === 0 ? (
-                        <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted">
+                        <div className="h-[230px] flex items-center justify-center text-sm text-ink-muted">
                             No category sales in this period.
                         </div>
                     ) : (
-                        <div className="h-[240px] w-full min-w-0">
-                            <ResponsiveContainer width="100%" height={240} minWidth={0} initialDimension={{ width: 420, height: 240 }}>
-                                <BarChart data={analytics.categoryData} layout="vertical" margin={{ left: 16, right: 16 }}>
+                        <div className="h-[230px] w-full min-w-0">
+                            <ResponsiveContainer width="100%" height={230} minWidth={0} initialDimension={{ width: 420, height: 230 }}>
+                                <BarChart data={analytics.categoryData} layout="vertical" margin={{ left: 8, right: 16 }}>
                                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#EDE8E3" />
                                     <XAxis type="number" tick={{ fontSize: 11, fill: '#776B6D' }} axisLine={false} tickLine={false} />
-                                    <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12, fill: '#4A3F41' }} axisLine={false} tickLine={false} />
+                                    <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 12, fill: '#4A3F41' }} axisLine={false} tickLine={false} />
                                     <Tooltip formatter={(value) => [formatCurrency(Number(value ?? 0)), 'Revenue']} />
                                     <Bar dataKey="value" fill="#B31B54" radius={[0, 6, 6, 0]} isAnimationActive={false} />
                                 </BarChart>
@@ -442,16 +489,16 @@ export function AnalyticsDashboard({
                     )}
                 </div>
 
-                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-6">
-                    <h2 className="text-xl font-serif font-medium text-ink">Order Status Breakdown</h2>
-                    <p className="text-xs text-ink-muted mt-0.5 mb-6">Count of orders by current status</p>
+                <div className="min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+                    <h2 className="text-lg sm:text-xl font-serif font-medium text-ink">Order status breakdown</h2>
+                    <p className="text-xs text-ink-muted mt-0.5 mb-5">Count of orders by current status</p>
                     {analytics.statusData.length === 0 ? (
-                        <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted">
+                        <div className="h-[230px] flex items-center justify-center text-sm text-ink-muted">
                             No orders in this period.
                         </div>
                     ) : (
-                        <div className="h-[240px] w-full min-w-0">
-                            <ResponsiveContainer width="100%" height={240} minWidth={0} initialDimension={{ width: 420, height: 240 }}>
+                        <div className="h-[230px] w-full min-w-0">
+                            <ResponsiveContainer width="100%" height={230} minWidth={0} initialDimension={{ width: 420, height: 230 }}>
                                 <BarChart data={analytics.statusData} margin={{ left: 0, right: 16 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDE8E3" />
                                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#776B6D' }} axisLine={false} tickLine={false} />
@@ -467,86 +514,136 @@ export function AnalyticsDashboard({
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
-                    <div className="p-6 border-b border-hairline">
-                        <h2 className="text-xl font-serif font-medium text-ink">Top Products</h2>
+                    <div className="px-5 py-4 border-b border-hairline">
+                        <h2 className="text-lg font-serif font-medium text-ink">Top products</h2>
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-admin-bg text-xs font-medium text-ink-muted border-b border-hairline">
-                                <tr>
-                                    <th className="py-3 px-6">Product</th>
-                                    <th className="py-3 px-4 text-right">Units</th>
-                                    <th className="py-3 px-6 text-right">Revenue</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-hairline">
-                                {analytics.topProducts.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={3} className="py-10 text-center text-ink-muted">
-                                            No product sales in this period.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    analytics.topProducts.map((p) => (
-                                        <tr key={p.id}>
-                                            <td className="py-3.5 px-6">
-                                                <p className="font-semibold text-ink">{p.name}</p>
-                                                <p className="text-xs text-ink-muted">{p.category}</p>
-                                            </td>
-                                            <td className="py-3.5 px-4 text-right font-semibold text-ink tabular-nums">{p.units}</td>
-                                            <td className="py-3.5 px-6 text-right font-semibold text-ink tabular-nums">
+
+                    {analytics.topProducts.length === 0 ? (
+                        <div className="py-10 text-center text-sm text-ink-muted">
+                            No product sales in this period.
+                        </div>
+                    ) : (
+                        <>
+                            <div className="md:hidden divide-y divide-hairline">
+                                {analytics.topProducts.map((p) => (
+                                    <div key={p.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-ink truncate">{p.name}</p>
+                                            <p className="text-xs text-ink-muted truncate">{p.category}</p>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            <p className="text-sm font-semibold text-ink tabular-nums">
                                                 {formatCurrency(p.revenue)}
-                                            </td>
+                                            </p>
+                                            <p className="text-xs text-ink-muted tabular-nums">
+                                                {p.units} sold
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="hidden md:block overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-admin-bg text-xs font-medium text-ink-muted border-b border-hairline">
+                                        <tr>
+                                            <th className="py-3 px-6">Product</th>
+                                            <th className="py-3 px-4 text-right">Units</th>
+                                            <th className="py-3 px-6 text-right">Revenue</th>
                                         </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </thead>
+                                    <tbody className="divide-y divide-hairline">
+                                        {analytics.topProducts.map((p) => (
+                                            <tr key={p.id}>
+                                                <td className="py-3.5 px-6">
+                                                    <p className="font-semibold text-ink">{p.name}</p>
+                                                    <p className="text-xs text-ink-muted">{p.category}</p>
+                                                </td>
+                                                <td className="py-3.5 px-4 text-right font-semibold text-ink tabular-nums">
+                                                    {p.units}
+                                                </td>
+                                                <td className="py-3.5 px-6 text-right font-semibold text-ink tabular-nums">
+                                                    {formatCurrency(p.revenue)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
                 </div>
 
                 <div className="rounded-2xl border border-hairline bg-surface overflow-hidden">
-                    <div className="p-6 border-b border-hairline">
-                        <h2 className="text-xl font-serif font-medium text-ink">Top Customers</h2>
+                    <div className="px-5 py-4 border-b border-hairline">
+                        <h2 className="text-lg font-serif font-medium text-ink">Top customers</h2>
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-admin-bg text-xs font-medium text-ink-muted border-b border-hairline">
-                                <tr>
-                                    <th className="py-3 px-6">Customer</th>
-                                    <th className="py-3 px-4 text-right">Orders</th>
-                                    <th className="py-3 px-6 text-right">Total spent</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-hairline">
-                                {analytics.topCustomers.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={3} className="py-10 text-center text-ink-muted">
-                                            No customer purchases in this period.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    analytics.topCustomers.map((c) => (
-                                        <tr key={c.id ?? c.name}>
-                                            <td className="py-3.5 px-6 font-semibold text-ink">
-                                                {c.id ? (
-                                                    <Link href={`/admin/customers/${c.id}`} className="hover:text-rose hover:underline">
-                                                        {c.name}
-                                                    </Link>
-                                                ) : (
-                                                    c.name
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-4 text-right font-semibold text-ink tabular-nums">{c.orders}</td>
-                                            <td className="py-3.5 px-6 text-right font-semibold text-ink tabular-nums">
-                                                {formatCurrency(c.spent)}
-                                            </td>
+
+                    {analytics.topCustomers.length === 0 ? (
+                        <div className="py-10 text-center text-sm text-ink-muted">
+                            No customer purchases in this period.
+                        </div>
+                    ) : (
+                        <>
+                            <div className="md:hidden divide-y divide-hairline">
+                                {analytics.topCustomers.map((c) => (
+                                    <div key={c.id ?? c.name} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            {c.id ? (
+                                                <Link
+                                                    href={`/admin/customers/${c.id}`}
+                                                    className="text-sm font-semibold text-ink hover:text-rose truncate block"
+                                                >
+                                                    {c.name}
+                                                </Link>
+                                            ) : (
+                                                <p className="text-sm font-semibold text-ink truncate">{c.name}</p>
+                                            )}
+                                            <p className="text-xs text-ink-muted tabular-nums">
+                                                {c.orders} {c.orders === 1 ? 'order' : 'orders'}
+                                            </p>
+                                        </div>
+                                        <p className="text-sm font-semibold text-ink tabular-nums shrink-0">
+                                            {formatCurrency(c.spent)}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="hidden md:block overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-admin-bg text-xs font-medium text-ink-muted border-b border-hairline">
+                                        <tr>
+                                            <th className="py-3 px-6">Customer</th>
+                                            <th className="py-3 px-4 text-right">Orders</th>
+                                            <th className="py-3 px-6 text-right">Total spent</th>
                                         </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </thead>
+                                    <tbody className="divide-y divide-hairline">
+                                        {analytics.topCustomers.map((c) => (
+                                            <tr key={c.id ?? c.name}>
+                                                <td className="py-3.5 px-6 font-semibold text-ink">
+                                                    {c.id ? (
+                                                        <Link href={`/admin/customers/${c.id}`} className="hover:text-rose hover:underline">
+                                                            {c.name}
+                                                        </Link>
+                                                    ) : (
+                                                        c.name
+                                                    )}
+                                                </td>
+                                                <td className="py-3.5 px-4 text-right font-semibold text-ink tabular-nums">
+                                                    {c.orders}
+                                                </td>
+                                                <td className="py-3.5 px-6 text-right font-semibold text-ink tabular-nums">
+                                                    {formatCurrency(c.spent)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
                 </div>
             </div>
         </div>

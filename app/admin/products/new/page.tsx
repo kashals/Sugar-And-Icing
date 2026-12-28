@@ -1,40 +1,47 @@
-import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { AdminPageHeader } from '@/app/admin/_components/AdminPageHeader';
+import { getCategories, getProductDraft, getProductOptionCounts } from '../_actions';
 import { ProductEditorClient } from '../_components/ProductEditorClient';
 
 export const metadata = {
-    title: 'Add New Product - Admin',
+    title: 'Add Product - Admin',
 };
 
-export default async function AddNewProductPage() {
+export default async function AddNewProductPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ draft?: string }>;
+}) {
     await requireAdminPage();
+    const { draft } = await searchParams;
+
+    const [categories, optionCounts, initialDraft] = await Promise.all([
+        getCategories(),
+        getProductOptionCounts(),
+        draft ? getProductDraft(draft) : Promise.resolve(null),
+    ]);
 
     return (
-        <div className="flex-1 overflow-y-auto bg-[#fafafa]">
-            <div className="max-w-[1600px] mx-auto p-4 md:p-8 space-y-8">
-                {/* Header section */}
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl sm:text-4xl font-serif font-medium tracking-[-0.02em] text-ink">
-                        Add New Product
-                    </h1>
-                    <div className="flex items-center text-sm font-medium text-neutral-400">
-                        <Link href="/admin" className="hover:text-sai-charcoal transition-colors">Home</Link>
-                        <ChevronRight className="h-4 w-4 mx-1" />
-                        <Link href="/admin/products" className="hover:text-sai-charcoal transition-colors">Products</Link>
-                        <ChevronRight className="h-4 w-4 mx-1" />
-                        <span className="text-pink-400">New Product</span>
-                    </div>
-                </div>
+        <div className="max-w-7xl mx-auto space-y-6">
+            <AdminPageHeader
+                title={initialDraft ? 'Continue draft' : 'Add product'}
+                subtitle={
+                    initialDraft
+                        ? `Resuming "${initialDraft.title}". Changes save automatically to drafts until you publish.`
+                        : 'Add a new treat or custom cake to your menu.'
+                }
+                breadcrumbs={[
+                    { label: 'Overview', href: '/admin' },
+                    { label: 'Products', href: '/admin/products' },
+                    { label: initialDraft ? 'Draft' : 'New product' },
+                ]}
+            />
 
-                {/* Divider */}
-                <div className="w-full border-b-2 border-dashed border-neutral-100"></div>
-
-                {/* Reuse the same form as edit page, just without a product prop */}
-                <div className="mt-8">
-                    <ProductEditorClient />
-                </div>
-            </div>
+            <ProductEditorClient
+                initialDraft={initialDraft}
+                initialCategories={categories}
+                initialOptionCounts={optionCounts}
+            />
         </div>
     );
 }

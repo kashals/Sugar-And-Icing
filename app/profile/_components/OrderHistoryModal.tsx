@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Filter, ChevronDown } from 'lucide-react';
+import { Filter, ChevronDown, CheckCircle2, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
 import { buttonClass } from '@/app/components/ui/Button';
 import { Modal, ModalHeader } from '@/app/components/ui/Modal';
-import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
+import AlertModal from '@/app/components/AlertModal';
+import { useToast } from '@/app/components/ui/ToastProvider';
+import { getAutoCompleteCountdown, getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 
 import { CartItem, Order, OrderItem } from '@/types';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
@@ -23,12 +25,12 @@ interface OrderHistoryModalProps {
 
 const TABS = [
     { id: 'all', label: 'All' },
-    { id: 'to_pay', label: 'To Pay', status: 'pending_payment' },
+    { id: 'to_pay', label: 'To Pay', status: ['pending', 'pending_payment'] },
     { id: 'paid', label: 'Paid', status: 'paid' },
-    { id: 'preparing', label: 'Preparing', status: 'processing' },
-    { id: 'ready', label: 'Ready to Pickup', status: 'shipped' },
-    { id: 'completed', label: 'Completed', status: ['delivered', 'completed'] },
-    { id: 'cancelled', label: 'Cancelled', status: 'cancelled' },
+    { id: 'preparing', label: 'Preparing', status: ['processing', 'preparing'] },
+    { id: 'to_receive', label: 'To Receive', status: ['ready_to_pickup', 'out_for_delivery', 'shipped', 'delivered'] },
+    { id: 'completed', label: 'Completed', status: 'completed' },
+    { id: 'cancelled', label: 'Cancelled', status: ['cancelled', 'refunded'] },
 ];
 
 export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHistoryModalProps) {
@@ -38,13 +40,6 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
     const [page, setPage] = useState(1);
     const [sortOption, setSortOption] = useState('newest');
     const ITEMS_PER_PAGE = 5;
-
-    // Reset page when filters change
-    if (activeTab !== 'all' || searchQuery || sortOption !== 'newest') {
-        // This causes infinite loop if we set state directly in render. 
-        // Better to use useEffect for resets or just slice based on current filtered list length.
-        // Actually, let's use useEffect to reset page.
-    }
 
     const filteredOrders = orders.filter(order => {
 
@@ -171,11 +166,27 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
                         <HistoryOrderCard key={order.id} order={order} router={router} onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }} />
                     ))
                 ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-ink-muted">
+                    <div className="flex flex-col items-center justify-center h-full text-ink-muted text-center px-6">
                         <div className="w-11 h-11 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
                             <Filter className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                         </div>
-                        <p className="text-sm font-medium text-ink">No orders found</p>
+                        <p className="text-sm font-medium text-ink">
+                            {searchQuery.trim()
+                                ? `No results for "${searchQuery.trim()}"`
+                                : 'No orders found'}
+                        </p>
+                        {(searchQuery.trim() || activeTab !== 'all') && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setActiveTab('all');
+                                }}
+                                className="mt-2.5 text-xs font-medium text-rose hover:underline"
+                            >
+                                Clear search and filters
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
@@ -192,9 +203,35 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
 }
 
 function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router: AppRouterInstance, onOpenRate?: () => void }) {
+    const toast = useToast();
     const { addItems } = useCart();
     const [isBuyingAgain, setIsBuyingAgain] = useState(false);
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [isRated, setIsRated] = useState(false);
+
+    const autoCompleteCountdown =
+        order.status === 'delivered'
+            ? getAutoCompleteCountdown(order.delivered_at ?? order.updated_at)
+            : null;
+
+    const handleConfirmReceived = async (): Promise<boolean> => {
+        try {
+            const res = await fetch(`/api/account/orders/${order.id}/complete`, {
+                method: 'POST',
+            });
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            if (!res.ok) {
+                toast.error(data.error ?? 'Unable to confirm order receipt.');
+                return true;
+            }
+            toast.success('Order confirmed as received.');
+            window.dispatchEvent(new Event('orders-updated'));
+            return true;
+        } catch {
+            toast.error('Unable to confirm order receipt right now.');
+            return true;
+        }
+    };
 
     const supabase = createClient();
 
@@ -261,10 +298,10 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
     };
 
     const handleContactSeller = () => {
-        const message = `Hey i wanted to enquire about my purchase with the order id : Order #${order.id.slice(0, 8).toUpperCase()}`;
+        const message = `Hi, I have a question about order #${order.id.slice(0, 8).toUpperCase()}`;
         const encodedMessage = encodeURIComponent(message);
         const phoneNumber = '60108091351';
-        window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank');
+        window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank', 'noopener,noreferrer');
     };
 
     const handleBuyAgain = async () => {
@@ -322,62 +359,93 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
                 ))}
             </div>
 
-            <div className="bg-canvas/70 px-6 py-4 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col">
-                    <span className="text-xs text-ink-muted">Order total</span>
-                    <span className="text-lg font-semibold text-rose tabular-nums">RM {order.total_amount?.toFixed(2)}</span>
-                </div>
+            <div className="bg-canvas/70 px-6 py-4 border-t border-hairline space-y-3">
+                {order.status === 'delivered' && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C5E5D2] bg-[#EDF7F1]/75 px-3.5 py-2.5 text-xs text-[#15633B]">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            Delivered. Confirm receipt once checked. {autoCompleteCountdown ?? 'Auto-completes in 3 days.'}
+                        </span>
+                    </div>
+                )}
 
-                <div className="flex flex-wrap gap-2.5">
-                    {order.status === 'pending_payment' && (
-                        <button
-                            type="button"
-                            onClick={() => router.push(`/checkout?orderId=${order.id}`)}
-                            className={buttonClass({ variant: 'primary', size: 'md' })}
-                        >
-                            Pay now
-                        </button>
-                    )}
-                    {['delivered', 'completed'].includes(order.status) && (
-                        !isRated ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col">
+                        <span className="text-xs text-ink-muted">Order total</span>
+                        <span className="text-lg font-semibold text-rose tabular-nums">RM {order.total_amount?.toFixed(2)}</span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2.5">
+                        {order.status === 'pending_payment' && (
                             <button
                                 type="button"
-                                onClick={() => { if (onOpenRate) onOpenRate(); }}
-                                className={buttonClass({ variant: 'soft', size: 'md' })}
+                                onClick={() => router.push(`/checkout?orderId=${order.id}`)}
+                                className={buttonClass({ variant: 'primary', size: 'md' })}
                             >
-                                Rate order
+                                Pay now
                             </button>
-                        ) : (
+                        )}
+                        {order.status === 'delivered' && (
                             <button
                                 type="button"
-                                disabled
-                                className={buttonClass({ variant: 'secondary', size: 'md' })}
+                                onClick={() => setIsConfirmModalOpen(true)}
+                                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] bg-[#15633B] text-surface text-sm font-medium hover:bg-[#125331] transition-colors"
                             >
-                                Rated
+                                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                                Order received
                             </button>
-                        )
-                    )}
+                        )}
+                        {order.status === 'completed' && (
+                            !isRated ? (
+                                <button
+                                    type="button"
+                                    onClick={() => { if (onOpenRate) onOpenRate(); }}
+                                    className={buttonClass({ variant: 'soft', size: 'md' })}
+                                >
+                                    Rate order
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    disabled
+                                    className={buttonClass({ variant: 'secondary', size: 'md' })}
+                                >
+                                    Rated
+                                </button>
+                            )
+                        )}
 
-                    <button
-                        type="button"
-                        onClick={handleContactSeller}
-                        className={buttonClass({ variant: 'secondary', size: 'md' })}
-                    >
-                        Contact seller
-                    </button>
-
-                    {['completed', 'cancelled'].includes(order.status) && (
                         <button
                             type="button"
-                            onClick={handleBuyAgain}
-                            disabled={isBuyingAgain}
-                            className={buttonClass({ variant: 'dark', size: 'md' })}
+                            onClick={handleContactSeller}
+                            className={buttonClass({ variant: 'secondary', size: 'md' })}
                         >
-                            {isBuyingAgain ? 'Adding...' : 'Buy again'}
+                            Contact seller
                         </button>
-                    )}
+
+                        {['completed', 'cancelled'].includes(order.status) && (
+                            <button
+                                type="button"
+                                onClick={handleBuyAgain}
+                                disabled={isBuyingAgain}
+                                className={buttonClass({ variant: 'dark', size: 'md' })}
+                            >
+                                {isBuyingAgain ? 'Adding...' : 'Buy again'}
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
+
+            <AlertModal
+                isOpen={isConfirmModalOpen}
+                onClose={() => setIsConfirmModalOpen(false)}
+                title="Confirm order received"
+                message="Confirm that you have received your order in good condition. This marks the order as completed."
+                type="confirm"
+                confirmText="Order received"
+                onConfirm={handleConfirmReceived}
+            />
         </div>
     );
 }
@@ -395,9 +463,7 @@ function OrderItemRow({
 
     const metadata = item.metadata || {};
 
-    // primary fields - show outside
     const primaryKeys = ['base_flavour', 'frosting', 'flavour', 'base', 'cake_flavour'];
-    // secondary fields - show in dropdown
     const secondaryKeys = ['dietary', 'dietary_options', 'design_notes', 'notes', 'message', 'special_instructions'];
 
     const primaryEntries = Object.entries(metadata).filter(([key, val]) =>
@@ -408,13 +474,10 @@ function OrderItemRow({
         secondaryKeys.some(sk => key.toLowerCase().includes(sk.toLowerCase()))
     );
 
-    // anything else that's not primary or secondary
     const otherEntries = Object.entries(metadata).filter(([key]) =>
         !primaryKeys.some(pk => key.toLowerCase().includes(pk.toLowerCase())) &&
         !secondaryKeys.some(sk => key.toLowerCase().includes(sk.toLowerCase()))
     );
-
-    const hasSecondaryDetails = secondaryEntries.length > 0;
 
     return (
         <div className="p-5 hover:bg-canvas/40 transition-colors">

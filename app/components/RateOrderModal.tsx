@@ -110,25 +110,22 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
 
     const handleVideoSelect = (itemId: string, files: FileList | null) => {
         if (!files || !files[0]) return;
+        if (reviews[itemId]?.media?.video) {
+            setSubmitResult({
+                success: false,
+                message: 'Only one video is allowed per product review. Remove the existing video first.',
+            });
+            return;
+        }
         const file = files[0];
         const entry: MediaFileEntry = { file, previewUrl: URL.createObjectURL(file) };
-        setReviews((r) => {
-            if (r[itemId]?.media?.video) {
-                URL.revokeObjectURL(entry.previewUrl);
-                setSubmitResult({
-                    success: false,
-                    message: 'Only one video is allowed per product review. Remove the existing video first.',
-                });
-                return r;
-            }
-            return {
-                ...r,
-                [itemId]: {
-                    ...r[itemId],
-                    media: { ...(r[itemId].media ?? { images: [], video: null }), video: entry },
-                },
-            };
-        });
+        setReviews((r) => ({
+            ...r,
+            [itemId]: {
+                ...r[itemId],
+                media: { ...(r[itemId].media ?? { images: [], video: null }), video: entry },
+            },
+        }));
     };
 
     const validateMedia = (media?: ReviewMedia) => {
@@ -181,7 +178,8 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                 if (r.media) {
                     for (const img of r.media.images) {
                         try {
-                            const path = `reviews/${userId}/${order.id}/${r.itemId}/${Date.now()}-${img.file.name}`;
+                            const ext = img.file.type === 'image/png' ? 'png' : img.file.type === 'image/webp' ? 'webp' : 'jpg';
+                            const path = `reviews/${userId}/${order.id}/${r.itemId}/${crypto.randomUUID()}.${ext}`;
                             const { error: uploadErr } = await supabase.storage
                                 .from('reviews')
                                 .upload(path, img.file, { cacheControl: '3600', upsert: false });
@@ -197,7 +195,8 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                     if (r.media.video) {
                         try {
                             const v = r.media.video.file;
-                            const path = `reviews/${userId || 'anon'}/${order.id}/${r.itemId}/${Date.now()}-${v.name}`;
+                            const ext = v.type === 'video/webm' ? 'webm' : 'mp4';
+                            const path = `reviews/${userId}/${order.id}/${r.itemId}/${crypto.randomUUID()}.${ext}`;
                             const { error: uploadErr } = await supabase.storage
                                 .from('reviews')
                                 .upload(path, v, { cacheControl: '3600', upsert: false });
@@ -211,36 +210,29 @@ export default function RateOrderModal({ isOpen, onClose, order, userId }: RateO
                     }
                 }
 
-                const { data: existing } = await supabase
-                    .from('reviews')
-                    .select('id')
-                    .eq('product_id', r.productId)
-                    .eq('order_id', order.id)
-                    .limit(1)
-                    .maybeSingle();
-
-                if (existing?.id) continue;
-
-                const { error: insertErr } = await supabase.from('reviews').insert([
-                    {
-                        product_id: r.productId,
-                        user_id: userId,
-                        order_id: order.id,
+                const res = await fetch('/api/reviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: order.id,
+                        productId: r.productId,
                         rating: r.rating,
                         comment: r.text || null,
                         images: mediaUrls.images.length > 0 ? mediaUrls.images : null,
-                        video_urls: mediaUrls.video ? [mediaUrls.video] : null,
-                        is_verified_purchase: true,
-                        is_anonymous: Boolean(r.anonymous),
-                        created_at: new Date().toISOString(),
-                    },
-                ]);
+                        videoUrls: mediaUrls.video ? [mediaUrls.video] : null,
+                        isAnonymous: Boolean(r.anonymous),
+                    }),
+                });
 
-                if (insertErr) {
-                    throw new Error(`Failed to save review: ${insertErr.message}`);
+                if (!res.ok) {
+                    const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+                    throw new Error(errBody?.error ?? 'Failed to save review. Please try again.');
                 }
 
-                successCount += 1;
+                const data = (await res.json().catch(() => null)) as { skipped?: boolean } | null;
+                if (!data?.skipped) {
+                    successCount += 1;
+                }
             }
 
             window.dispatchEvent(new Event('reviews-updated'));

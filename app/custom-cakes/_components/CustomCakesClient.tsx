@@ -83,6 +83,7 @@ export default function CustomCakesClient({
                 paginatedCakes={paginatedCakes}
                 loading={loading}
                 searchQuery={searchQuery}
+                onClearSearch={() => setSearchQuery('')}
                 currentPage={currentPage}
                 setCurrentPage={setCurrentPage}
                 totalPages={totalPages}

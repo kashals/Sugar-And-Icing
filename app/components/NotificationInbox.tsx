@@ -260,12 +260,29 @@ export default function NotificationInbox({ userId }: NotificationInboxProps) {
                         <div className="w-12 h-12 bg-subtle rounded-[10px] flex items-center justify-center mx-auto mb-3 border border-hairline">
                             <Bell className="w-5 h-5 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                         </div>
-                        <p className="text-base font-serif font-medium text-ink">No notifications</p>
+                        <p className="text-base font-serif font-medium text-ink">
+                            {searchQuery.trim()
+                                ? `No results for "${searchQuery.trim()}"`
+                                : 'No notifications'}
+                        </p>
                         <p className="text-sm text-ink-secondary mt-1">
-                            {searchQuery || filter !== 'all'
+                            {searchQuery.trim() || filter !== 'all'
                                 ? 'Adjust your search or category filter.'
                                 : 'Order status changes and occasion reminders appear here.'}
                         </p>
+                        {(searchQuery.trim() || filter !== 'all') && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setFilter('all');
+                                    setPage(1);
+                                }}
+                                className={buttonClass({ variant: 'secondary', size: 'sm', className: 'mt-4' })}
+                            >
+                                Clear search
+                            </button>
+                        )}
                     </div>
                 ) : (
                     paginatedNotifications.map((notification) => (

@@ -20,6 +20,8 @@ interface ExcelExportButtonProps {
     filename: string;
     sheetName?: string;
     buttonLabel?: string;
+    iconOnly?: boolean;
+    ariaLabel?: string;
     className?: string;
 }
 
@@ -33,6 +35,8 @@ export function ExcelExportButton({
     filename,
     sheetName = 'Sheet1',
     buttonLabel = 'Export',
+    iconOnly = false,
+    ariaLabel,
     className,
 }: ExcelExportButtonProps) {
     const [isExporting, setIsExporting] = useState(false);
@@ -109,23 +113,28 @@ export function ExcelExportButton({
         }
     };
 
+    const resolvedClassName =
+        className ??
+        (iconOnly
+            ? 'inline-flex items-center justify-center w-10 h-10 rounded-[10px] bg-surface border border-border-strong text-ink hover:bg-subtle disabled:opacity-45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25'
+            : buttonClass({ variant: 'secondary', size: 'md' }));
+
     return (
         <div className="inline-flex flex-col items-end">
             <button
                 type="button"
                 onClick={() => void handleExport()}
                 disabled={isExporting || data.length === 0}
-                className={
-                    className ??
-                    buttonClass({ variant: 'secondary', size: 'md' })
-                }
+                aria-label={ariaLabel ?? buttonLabel}
+                title={ariaLabel ?? buttonLabel}
+                className={resolvedClassName}
             >
                 {isExporting ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <Download className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                 )}
-                {buttonLabel}
+                {!iconOnly && buttonLabel}
             </button>
             {error && <span className="text-[11px] text-red-600 mt-1">{error}</span>}
         </div>

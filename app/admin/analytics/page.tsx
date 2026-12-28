@@ -1,6 +1,7 @@
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
+import { AdminPageHeader } from '../_components/AdminPageHeader';
 import {
     AnalyticsDashboard,
     AnalyticsOrder,
@@ -13,6 +14,7 @@ export const metadata = {
 
 export default async function AdminAnalyticsPage() {
     await requireAdminPage();
+    await autoCompleteOverdueOrders();
     const supabase = await createClient();
 
     const [ordersRes, itemsRes, profilesRes] = await Promise.all([
@@ -77,16 +79,14 @@ export default async function AdminAnalyticsPage() {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6">
-            <div className="border-b border-neutral-200 pb-6">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Sales Analytics</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                    <Link href="/admin" className="hover:text-sai-charcoal transition-colors">
-                        Dashboard
-                    </Link>
-                    <span className="text-neutral-300">/</span>
-                    <span className="text-sai-pink-dark">Analytics</span>
-                </nav>
-            </div>
+            <AdminPageHeader
+                title="Sales analytics"
+                subtitle="Paid revenue trends, fulfillment split, and top-performing products and customers."
+                breadcrumbs={[
+                    { label: 'Overview', href: '/admin' },
+                    { label: 'Analytics' },
+                ]}
+            />
 
             <AnalyticsDashboard
                 orders={orders}

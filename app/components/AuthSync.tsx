@@ -136,7 +136,11 @@ export default function AuthSync() {
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
             if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
                 if (session?.user) {
-                    void syncWithUser();
+                    if (event === 'SIGNED_IN' && useCart.getState().items.length > 0) {
+                        void useCart.getState().mergeLocalCart(session.user.id);
+                    } else {
+                        void syncWithUser();
+                    }
                     setupRealtime(session.user);
                 }
             } else if (event === 'SIGNED_OUT') {

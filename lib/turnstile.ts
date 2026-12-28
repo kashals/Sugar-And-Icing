@@ -34,7 +34,11 @@ export async function verifyTurnstileToken(token: string, remoteip?: string): Pr
         }
 
         const outcome = (await result.json()) as TurnstileResponse;
-        return outcome.success === true;
+        if (outcome.success !== true) {
+            console.warn('Turnstile verification rejected:', outcome['error-codes'] ?? []);
+            return false;
+        }
+        return true;
     } catch (error) {
         console.error('Turnstile verification error:', error instanceof Error ? error.message : 'unknown');
         return false;

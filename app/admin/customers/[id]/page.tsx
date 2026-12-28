@@ -1,14 +1,16 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { format } from 'date-fns';
-import { Mail, User, AlertCircle } from 'lucide-react';
+import { Mail, User, AlertCircle, Calendar, MapPin } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { formatCurrency, getInitials } from '@/lib/utils';
-import { REVENUE_ORDER_STATUSES } from '@/lib/pricing';
+import { REVENUE_ORDER_STATUSES, TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
+import { uuidSchema } from '@/lib/validations';
 import { buttonClass } from '@/app/components/ui/Button';
+import { AdminPageHeader } from '../../_components/AdminPageHeader';
 import { CustomerOrderHistory } from './_components/CustomerOrderHistory';
+import { CustomerAccountStatusButton } from './_components/CustomerAccountStatusButton';
 
 export const metadata = {
     title: 'Customer Details - Admin',
@@ -17,6 +19,9 @@ export const metadata = {
 export default async function AdminCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
     await requireAdminPage();
     const { id } = await params;
+    if (!uuidSchema.safeParse(id).success) {
+        notFound();
+    }
     const supabase = await createClient();
 
     const [{ data: customer, error }, { data: ordersData }, { data: primaryAddress }] = await Promise.all([
@@ -49,152 +54,172 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
     }));
 
     const revenueStatuses = new Set<string>(REVENUE_ORDER_STATUSES);
+    const terminalStatuses = new Set<string>(TERMINAL_ORDER_STATUSES);
     const paidOrders = orders.filter((o) => revenueStatuses.has(o.status.toLowerCase()));
+    const activeOrderCount = orders.filter((o) => !terminalStatuses.has(o.status.toLowerCase())).length;
     const totalOrders = orders.length;
     const lifetimeValue = paidOrders.reduce((sum, order) => sum + order.total_amount, 0);
     const avgOrderValue = paidOrders.length > 0 ? lifetimeValue / paidOrders.length : 0;
+    const isDeactivated = Boolean(customer.deactivated_at);
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 pb-12">
-            <div className="border-b border-neutral-200 pb-6">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Customer Profile</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                    <Link href="/admin" className="hover:text-sai-charcoal transition-colors">
-                        Dashboard
-                    </Link>
-                    <span className="text-neutral-300">/</span>
-                    <Link href="/admin/customers" className="hover:text-sai-charcoal transition-colors">
-                        Customers
-                    </Link>
-                    <span className="text-neutral-300">/</span>
-                    <span className="text-sai-pink-dark">{displayHandle}</span>
-                </nav>
-            </div>
-
-            <div className="bg-surface rounded-2xl shadow-[var(--shadow-card)] border border-hairline overflow-hidden">
-                <div className="h-24 bg-blush border-b border-blush-border w-full" />
-
-                <div className="px-6 sm:px-8 pb-8 pt-4 relative">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 -mt-14 md:-mt-12">
-                        <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-                            <div className="h-24 w-24 rounded-full border-4 border-white bg-pink-50 shadow-sm flex items-center justify-center overflow-hidden shrink-0 relative">
-                                {customer.avatar_url ? (
-                                    <Image
-                                        src={customer.avatar_url}
-                                        alt={fullName}
-                                        fill
-                                        className="object-cover"
-                                    />
-                                ) : (
-                                    <span className="text-3xl font-serif font-bold text-sai-pink-dark">
-                                        {getInitials(customer.first_name ?? undefined, customer.last_name ?? undefined, customer.email ?? undefined)}
-                                    </span>
-                                )}
-                            </div>
-                            <div className="pb-1">
-                                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-sai-charcoal tracking-tight">
-                                    {fullName}
-                                </h2>
-                                <div className="text-sm text-neutral-600 mt-1.5 flex flex-wrap items-center gap-2">
-                                    <span className="inline-flex items-center gap-1.5 border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 rounded-md text-xs font-medium">
-                                        <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500">
-                                            Joined
-                                        </span>
-                                        {customer.created_at
-                                            ? format(new Date(customer.created_at), 'MMM yyyy')
-                                            : 'Unknown'}
-                                    </span>
-                                    {primaryAddress?.city && (
-                                        <span className="inline-flex items-center gap-1.5 border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 rounded-md text-xs font-medium">
-                                            <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500">
-                                                Location
-                                            </span>
-                                            {primaryAddress.city}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
+        <div className="max-w-7xl mx-auto space-y-6 pb-8">
+            <AdminPageHeader
+                title="Customer profile"
+                subtitle={displayHandle}
+                breadcrumbs={[
+                    { label: 'Overview', href: '/admin' },
+                    { label: 'Customers', href: '/admin/customers' },
+                    { label: displayHandle },
+                ]}
+                actions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        {customer.role !== 'admin' && (
+                            <CustomerAccountStatusButton
+                                customerId={customer.id}
+                                customerName={fullName}
+                                initialDeactivated={isDeactivated}
+                                activeOrderCount={activeOrderCount}
+                            />
+                        )}
                         {customer.email && (
                             <a
                                 href={`mailto:${customer.email}`}
-                                className={buttonClass({ variant: 'primary', size: 'md' })}
+                                className={buttonClass({ variant: 'dark', size: 'md' })}
                             >
-                                <Mail className="h-4 w-4" aria-hidden="true" />
+                                <Mail className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                                 Email customer
                             </a>
                         )}
                     </div>
+                }
+            />
+
+            <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+                <div className="h-20 bg-blush border-b border-blush-border w-full" />
+                <div className="px-5 sm:px-6 pb-6 pt-3">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
+                        <div className="h-20 w-20 rounded-full border-4 border-surface bg-blush flex items-center justify-center overflow-hidden shrink-0 relative">
+                            {customer.avatar_url ? (
+                                <Image
+                                    src={customer.avatar_url}
+                                    alt={fullName}
+                                    fill
+                                    className="object-cover"
+                                />
+                            ) : (
+                                <span className="text-2xl font-serif font-medium text-rose">
+                                    {getInitials(
+                                        customer.first_name ?? undefined,
+                                        customer.last_name ?? undefined,
+                                        customer.email ?? undefined
+                                    )}
+                                </span>
+                            )}
+                        </div>
+                        <div className="min-w-0 pb-0.5">
+                            <h2 className="text-2xl font-serif font-medium text-ink truncate">
+                                {fullName}
+                            </h2>
+                            <div className="text-xs text-ink-secondary mt-1.5 flex flex-wrap items-center gap-2">
+                                {isDeactivated && (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FDF1F0] border border-[#F0CBC6] text-[#9A2C20] font-medium">
+                                        Deactivated
+                                    </span>
+                                )}
+                                <span className="inline-flex items-center gap-1.5 border border-hairline bg-canvas px-2.5 py-0.5 rounded-full">
+                                    <Calendar className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                                    Joined{' '}
+                                    {customer.created_at
+                                        ? format(new Date(customer.created_at), 'MMM yyyy')
+                                        : 'Unknown'}
+                                </span>
+                                {primaryAddress?.city && (
+                                    <span className="inline-flex items-center gap-1.5 border border-hairline bg-canvas px-2.5 py-0.5 rounded-full">
+                                        <MapPin className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                                        {primaryAddress.city}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white rounded-2xl p-6 border border-neutral-200 shadow-sm">
-                    <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 block mb-1">
-                        Lifetime Value
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                <div className="bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
+                    <span className="text-xs font-medium text-ink-muted block mb-1">
+                        Lifetime value
                     </span>
-                    <span className="text-2xl font-serif font-bold text-sai-charcoal">
+                    <span className="text-xl sm:text-2xl font-serif font-medium text-ink tabular-nums block">
                         {formatCurrency(lifetimeValue)}
                     </span>
-                    <span className="text-xs text-neutral-500 block mt-1">
-                        Across {paidOrders.length} paid order(s)
+                    <span className="text-[11px] sm:text-xs text-ink-muted block mt-1 tabular-nums">
+                        {paidOrders.length} paid {paidOrders.length === 1 ? 'order' : 'orders'}
                     </span>
                 </div>
-                <div className="bg-white rounded-2xl p-6 border border-neutral-200 shadow-sm">
-                    <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 block mb-1">
-                        Total Orders
+                <div className="bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
+                    <span className="text-xs font-medium text-ink-muted block mb-1">
+                        Total orders
                     </span>
-                    <span className="text-2xl font-serif font-bold text-sai-charcoal">{totalOrders}</span>
-                    <span className="text-xs text-neutral-500 block mt-1">Including unpaid and cancelled</span>
+                    <span className="text-xl sm:text-2xl font-serif font-medium text-ink tabular-nums block">
+                        {totalOrders}
+                    </span>
+                    <span className="text-[11px] sm:text-xs text-ink-muted block mt-1">
+                        All statuses included
+                    </span>
                 </div>
-                <div className="bg-white rounded-2xl p-6 border border-neutral-200 shadow-sm">
-                    <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 block mb-1">
-                        Average Paid Order
+                <div className="col-span-2 sm:col-span-1 bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
+                    <span className="text-xs font-medium text-ink-muted block mb-1">
+                        Average paid order
                     </span>
-                    <span className="text-2xl font-serif font-bold text-sai-charcoal">
+                    <span className="text-xl sm:text-2xl font-serif font-medium text-ink tabular-nums block">
                         {formatCurrency(avgOrderValue)}
                     </span>
-                    <span className="text-xs text-neutral-500 block mt-1">Revenue divided by paid orders</span>
+                    <span className="text-[11px] sm:text-xs text-ink-muted block mt-1">
+                        Revenue per paid order
+                    </span>
                 </div>
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-8">
+            <div className="grid lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-4">
-                    <h2 className="text-xl font-serif font-bold text-sai-charcoal tracking-tight flex items-center gap-2 border-b border-neutral-200 pb-3">
-                        <User className="h-5 w-5 text-sai-pink-dark" aria-hidden="true" />
-                        Contact and Shipping
+                    <h2 className="text-lg font-serif font-medium text-ink flex items-center gap-2 border-b border-hairline pb-3">
+                        <User className="h-4 w-4 text-rose" strokeWidth={1.6} aria-hidden="true" />
+                        Contact and shipping
                     </h2>
 
                     <div className="grid sm:grid-cols-2 gap-4">
-                        <div className="bg-white rounded-xl p-5 border border-neutral-200">
-                            <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 mb-1 block">
-                                Email Address
+                        <div className="bg-surface rounded-xl p-4 sm:p-5 border border-hairline">
+                            <span className="text-xs font-medium text-ink-muted mb-1 block">
+                                Email address
                             </span>
-                            <span className="text-sai-charcoal font-medium break-all block">
+                            <span className="text-sm text-ink font-medium break-all block">
                                 {customer.email || 'No email on record'}
                             </span>
                         </div>
-                        <div className="bg-white rounded-xl p-5 border border-neutral-200">
-                            <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 mb-1 block">
-                                Phone Number
+                        <div className="bg-surface rounded-xl p-4 sm:p-5 border border-hairline">
+                            <span className="text-xs font-medium text-ink-muted mb-1 block">
+                                Phone number
                             </span>
-                            <span className="text-sai-charcoal font-medium block">
-                                {customer.phone || <span className="text-neutral-400">No phone number set</span>}
+                            <span className="text-sm text-ink font-medium block">
+                                {customer.phone || (
+                                    <span className="text-ink-muted font-normal">No phone number set</span>
+                                )}
                             </span>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-neutral-200 p-5 relative">
+                    <div className="bg-surface rounded-xl border border-hairline p-4 sm:p-5 relative">
                         {primaryAddress?.label && (
-                            <span className="absolute top-4 right-4 bg-neutral-100 text-neutral-700 px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase">
+                            <span className="absolute top-4 right-4 bg-canvas border border-hairline text-ink-secondary px-2.5 py-0.5 rounded-full text-xs font-medium">
                                 {primaryAddress.label}
                             </span>
                         )}
-                        <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 mb-2 block">
-                            Primary Shipping Address
+                        <span className="text-xs font-medium text-ink-muted mb-1.5 block">
+                            Primary shipping address
                         </span>
-                        <div className="text-sai-charcoal leading-relaxed text-sm">
+                        <div className="text-ink-secondary leading-relaxed text-sm">
                             {primaryAddress ? (
                                 <>
                                     {primaryAddress.address_line1}
@@ -203,21 +228,21 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
                                     {primaryAddress.city}, {primaryAddress.state} {primaryAddress.postcode}
                                 </>
                             ) : (
-                                <span className="text-neutral-400">No shipping address on file.</span>
+                                <span className="text-ink-muted">No shipping address on file.</span>
                             )}
                         </div>
                     </div>
                 </div>
 
                 <div className="space-y-4">
-                    <h2 className="text-xl font-serif font-bold text-sai-charcoal tracking-tight flex items-center gap-2 border-b border-neutral-200 pb-3">
-                        <AlertCircle className="h-5 w-5 text-sai-pink-dark" aria-hidden="true" />
-                        Dietary Restrictions
+                    <h2 className="text-lg font-serif font-medium text-ink flex items-center gap-2 border-b border-hairline pb-3">
+                        <AlertCircle className="h-4 w-4 text-rose" strokeWidth={1.6} aria-hidden="true" />
+                        Dietary preferences
                     </h2>
 
-                    <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6">
-                        <p className="text-sm text-neutral-600 mb-4 leading-relaxed">
-                            Saved dietary preferences applied to this customer profile.
+                    <div className="bg-surface rounded-xl border border-hairline p-5">
+                        <p className="text-xs text-ink-muted mb-3.5 leading-relaxed">
+                            Saved dietary preferences linked to this customer profile.
                         </p>
 
                         <div className="flex flex-wrap gap-2">
@@ -225,13 +250,13 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
                                 customer.dietary_restrictions.map((restriction) => (
                                     <span
                                         key={restriction}
-                                        className="inline-flex items-center px-3 py-1 bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-full text-xs font-semibold capitalize"
+                                        className="inline-flex items-center px-2.5 py-1 bg-canvas text-ink border border-hairline rounded-full text-xs font-medium capitalize"
                                     >
                                         {restriction}
                                     </span>
                                 ))
                             ) : (
-                                <span className="text-sm text-neutral-400">No dietary restrictions set.</span>
+                                <span className="text-sm text-ink-muted">No dietary restrictions set.</span>
                             )}
                         </div>
                     </div>

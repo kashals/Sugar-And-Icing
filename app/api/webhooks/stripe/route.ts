@@ -2,15 +2,8 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe';
+import { extractStripeChargeInfo, restoreOrderStockAtomic } from '@/lib/stripe-sync';
 import { createAdminClient } from '@/lib/supabase/admin';
-
-function extractReceiptUrl(intent: Stripe.PaymentIntent): string | null {
-    const latestCharge = intent.latest_charge;
-    if (latestCharge && typeof latestCharge !== 'string') {
-        return latestCharge.receipt_url ?? null;
-    }
-    return null;
-}
 
 export async function POST(req: Request) {
     const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -62,10 +55,16 @@ export async function POST(req: Request) {
             .from('orders')
             .select('id, user_id, status, total_amount')
             .eq('id', orderId)
-            .single();
+            .maybeSingle();
 
-        if (orderError || !order) {
-            console.error('Webhook order lookup failed:', orderId);
+        if (orderError) {
+            console.error('Webhook order lookup transient error:', orderError.message);
+            await admin.from('stripe_events').delete().eq('id', event.id);
+            return NextResponse.json({ error: 'Database lookup failed.' }, { status: 500 });
+        }
+
+        if (!order) {
+            console.error('Webhook order not found:', orderId);
             return NextResponse.json({ received: true });
         }
 
@@ -76,11 +75,14 @@ export async function POST(req: Request) {
         }
 
         let receiptUrl: string | null = null;
+        let paymentMethod: string | null = null;
         try {
             const expanded = await stripe.paymentIntents.retrieve(baseIntent.id, {
                 expand: ['latest_charge'],
             });
-            receiptUrl = extractReceiptUrl(expanded);
+            const details = extractStripeChargeInfo(expanded);
+            receiptUrl = details.receiptUrl;
+            paymentMethod = details.paymentMethod;
         } catch (err) {
             console.warn('Could not fetch expanded charge for receipt URL:', err instanceof Error ? err.message : 'unknown');
         }
@@ -90,6 +92,7 @@ export async function POST(req: Request) {
             .update({
                 status: 'paid',
                 receipt_url: receiptUrl,
+                ...(paymentMethod ? { payment_method: paymentMethod } : {}),
                 stripe_payment_intent_id: baseIntent.id,
                 updated_at: new Date().toISOString(),
             })
@@ -109,37 +112,58 @@ export async function POST(req: Request) {
             if (targetUserId) {
                 await admin.from('cart_items').delete().eq('user_id', targetUserId);
             }
+        } else {
+            const { data: latestOrder } = await admin
+                .from('orders')
+                .select('status')
+                .eq('id', orderId)
+                .maybeSingle();
+
+            if (latestOrder?.status.toLowerCase() === 'cancelled') {
+                console.error('CRITICAL: Payment succeeded on already-cancelled order, issuing auto-refund:', orderId);
+                try {
+                    await stripe.refunds.create(
+                        {
+                            payment_intent: baseIntent.id,
+                            reason: 'duplicate',
+                            metadata: { order_id: orderId, auto_refund: 'cancelled_order_race' },
+                        },
+                        { idempotencyKey: `auto-refund-cancelled-${orderId}-${baseIntent.id}` }
+                    );
+                } catch (refundErr) {
+                    console.error(
+                        'CRITICAL: Auto-refund failed for cancelled order:',
+                        orderId,
+                        refundErr instanceof Error ? refundErr.message : 'unknown'
+                    );
+                    await admin.from('stripe_events').delete().eq('id', event.id);
+                    return NextResponse.json({ error: 'Auto-refund failed.' }, { status: 500 });
+                }
+            }
         }
-    } else if (
-        event.type === 'payment_intent.payment_failed' ||
-        event.type === 'payment_intent.canceled'
-    ) {
+    } else if (event.type === 'payment_intent.canceled') {
         const intent = event.data.object as Stripe.PaymentIntent;
         const orderId = intent.metadata.order_id;
         if (orderId) {
-            const { data: transitioned } = await admin
+            const { data: transitioned, error: cancelError } = await admin
                 .from('orders')
                 .update({
                     status: 'cancelled',
                     updated_at: new Date().toISOString(),
                 })
                 .eq('id', orderId)
+                .eq('stripe_payment_intent_id', intent.id)
                 .eq('status', 'pending_payment')
                 .select('id');
 
+            if (cancelError) {
+                console.error('Webhook cancel update error:', cancelError.message);
+                await admin.from('stripe_events').delete().eq('id', event.id);
+                return NextResponse.json({ error: 'Database update failed.' }, { status: 500 });
+            }
+
             if (transitioned && transitioned.length > 0) {
-                const { data: orderItems } = await admin
-                    .from('order_items')
-                    .select('product_id, quantity')
-                    .eq('order_id', orderId);
-
-                const stockItems = (orderItems ?? [])
-                    .filter((item): item is { product_id: string; quantity: number } => Boolean(item.product_id))
-                    .map((item) => ({ id: item.product_id, quantity: item.quantity }));
-
-                if (stockItems.length > 0) {
-                    await admin.rpc('restore_stock_atomic', { order_items: stockItems });
-                }
+                await restoreOrderStockAtomic(admin, orderId);
             }
         }
     } else if (event.type === 'charge.refunded') {
@@ -148,7 +172,8 @@ export async function POST(req: Request) {
             ? charge.payment_intent
             : charge.payment_intent?.id;
 
-        if (piId) {
+        const isFullRefund = charge.refunded === true && charge.amount_refunded >= charge.amount;
+        if (piId && isFullRefund) {
             const { error: refundError } = await admin
                 .from('orders')
                 .update({
@@ -164,6 +189,9 @@ export async function POST(req: Request) {
                 return NextResponse.json({ error: 'Database update failed.' }, { status: 500 });
             }
         }
+    } else if (event.type === 'charge.dispute.created') {
+        const dispute = event.data.object as Stripe.Dispute;
+        console.error('CRITICAL: Stripe dispute opened:', dispute.id, 'charge:', dispute.charge);
     }
 
     return NextResponse.json({ received: true });

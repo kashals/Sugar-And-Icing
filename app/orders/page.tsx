@@ -2,16 +2,18 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag, ChevronDown, Loader2, RefreshCw, Star, MessageCircle, DollarSign } from 'lucide-react';
+import { ShoppingBag, ChevronDown, Loader2, RefreshCw, Star, MessageCircle, DollarSign, CheckCircle2, Clock } from 'lucide-react';
 import { useProfile } from '@/hooks/useProfile';
 import { useCart } from '@/hooks/useCart';
 import { createClient } from '@/lib/supabase/client';
-import { getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
+import { getAutoCompleteCountdown, getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
 import AuthSync from '@/app/components/AuthSync';
 import MobileTopBar from '@/app/components/MobileTopBar';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
 import SharedPagination from '@/app/components/ui/SharedPagination';
+import AlertModal from '@/app/components/AlertModal';
+import { useToast } from '@/app/components/ui/ToastProvider';
 import { buttonClass } from '@/app/components/ui/Button';
 import type { CartItem, Order, OrderItem } from '@/types';
 import LoginRequired from './_components/LoginRequired';
@@ -21,9 +23,9 @@ const TABS = [
     { id: 'to_pay', label: 'To Pay', status: 'pending_payment' },
     { id: 'paid', label: 'Paid', status: 'paid' },
     { id: 'preparing', label: 'Preparing', status: ['processing', 'preparing'] },
-    { id: 'ready', label: 'Ready', status: ['shipped', 'ready_to_pickup', 'out_for_delivery'] },
-    { id: 'completed', label: 'Completed', status: ['delivered', 'completed'] },
-    { id: 'cancelled', label: 'Cancelled', status: 'cancelled' },
+    { id: 'to_receive', label: 'To Receive', status: ['shipped', 'ready_to_pickup', 'out_for_delivery', 'delivered'] },
+    { id: 'completed', label: 'Completed', status: 'completed' },
+    { id: 'cancelled', label: 'Cancelled', status: ['cancelled', 'refunded'] },
 ];
 
 const ITEMS_PER_PAGE = 5;
@@ -179,7 +181,11 @@ export default function OrdersPage() {
                             <div className="w-12 h-12 bg-subtle border border-hairline rounded-[10px] flex items-center justify-center mb-3">
                                 <ShoppingBag className="w-5 h-5 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                             </div>
-                            <h3 className="text-lg font-serif font-medium text-ink">No orders found</h3>
+                            <h3 className="text-lg font-serif font-medium text-ink">
+                                {searchQuery.trim()
+                                    ? `No results for "${searchQuery.trim()}"`
+                                    : 'No orders found'}
+                            </h3>
                             <p className="text-sm text-ink-secondary mt-1 max-w-xs mx-auto">
                                 Adjust your filters or search to find another order.
                             </p>
@@ -210,10 +216,36 @@ export default function OrdersPage() {
 
 function MobileOrderCard({ order }: { order: Order }) {
     const router = useRouter();
+    const toast = useToast();
     const { addItems } = useCart();
-    const [expanded, setExpanded] = useState(false);
+    const [expanded, setExpanded] = useState(order.status === 'delivered');
     const [isBuyingAgain, setIsBuyingAgain] = useState(false);
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [isRated, setIsRated] = useState(false);
+
+    const autoCompleteCountdown =
+        order.status === 'delivered'
+            ? getAutoCompleteCountdown(order.delivered_at ?? order.updated_at)
+            : null;
+
+    const handleConfirmReceived = async (): Promise<boolean> => {
+        try {
+            const res = await fetch(`/api/account/orders/${order.id}/complete`, {
+                method: 'POST',
+            });
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            if (!res.ok) {
+                toast.error(data.error ?? 'Unable to confirm order receipt.');
+                return true;
+            }
+            toast.success('Order confirmed as received.');
+            window.dispatchEvent(new Event('orders-updated'));
+            return true;
+        } catch {
+            toast.error('Unable to confirm order receipt right now.');
+            return true;
+        }
+    };
 
     useEffect(() => {
         if (!['delivered', 'completed'].includes(order.status)) return;
@@ -411,7 +443,27 @@ function MobileOrderCard({ order }: { order: Order }) {
                             </button>
                         )}
 
-                        {['delivered', 'completed'].includes(order.status) && (
+                        {order.status === 'delivered' && (
+                            <div className="col-span-2 rounded-xl border border-[#C5E5D2] bg-[#EDF7F1]/70 p-3 space-y-2.5">
+                                <div className="flex items-start gap-2 text-xs text-[#15633B]">
+                                    <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                                    <span>
+                                        Confirm once you have received your items.{' '}
+                                        {autoCompleteCountdown ?? 'Auto-completes 3 days after delivery.'}
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsConfirmModalOpen(true)}
+                                    className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#15633B] text-surface text-sm font-medium hover:bg-[#125331] transition-colors"
+                                >
+                                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                                    Order received
+                                </button>
+                            </div>
+                        )}
+
+                        {order.status === 'completed' && (
                             <button
                                 type="button"
                                 onClick={handleRateOrder}
@@ -429,7 +481,7 @@ function MobileOrderCard({ order }: { order: Order }) {
                             className={buttonClass({
                                 variant: 'secondary',
                                 size: 'md',
-                                className: ['delivered', 'completed'].includes(order.status) ? '' : 'col-span-2',
+                                className: order.status === 'completed' ? '' : 'col-span-2',
                             })}
                         >
                             <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -454,6 +506,16 @@ function MobileOrderCard({ order }: { order: Order }) {
                     </div>
                 </div>
             )}
+
+            <AlertModal
+                isOpen={isConfirmModalOpen}
+                onClose={() => setIsConfirmModalOpen(false)}
+                title="Confirm order received"
+                message="Confirm that you have received your order in good condition. This marks the order as completed."
+                type="confirm"
+                confirmText="Order received"
+                onConfirm={handleConfirmReceived}
+            />
         </article>
     );
 }

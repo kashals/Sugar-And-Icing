@@ -80,7 +80,7 @@ export default function BaseCard({
                         </h3>
 
                         {description && (
-                            <p className="text-xs text-ink-secondary line-clamp-1 mt-0.5">
+                            <p className="text-xs text-ink-secondary line-clamp-1 mt-0.5 break-words [overflow-wrap:anywhere]">
                                 {description}
                             </p>
                         )}
@@ -133,11 +133,11 @@ export default function BaseCard({
                     </p>
                 )}
 
-                <h3 className="text-[22px] leading-snug font-medium text-ink font-serif mb-1.5 break-words">
+                <h3 className="text-[22px] leading-snug font-medium text-ink font-serif mb-1.5 break-words [overflow-wrap:anywhere]">
                     {name}
                 </h3>
 
-                <p className="text-sm leading-relaxed text-ink-secondary mb-4 line-clamp-2 min-h-[2.85em]">
+                <p className="text-sm leading-relaxed text-ink-secondary mb-4 line-clamp-2 min-h-[2.85em] break-words [overflow-wrap:anywhere]">
                     {description || 'Baked fresh to order in Brickfields.'}
                 </p>
 

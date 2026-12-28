@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { signOut } from '@/lib/auth';
 import { buttonClass } from '@/app/components/ui/Button';
+import { useToast } from '@/app/components/ui/ToastProvider';
 import { updateStoreSettings } from '../_actions';
 
 interface SettingsFormProps {
@@ -24,6 +25,7 @@ interface SettingsFormProps {
 
 export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProps) {
     const router = useRouter();
+    const toast = useToast();
     const [storeName, setStoreName] = useState(initialSettings.store_name);
     const [monthlyTarget, setMonthlyTarget] = useState(String(initialSettings.monthly_revenue_target));
     const [whatsappNumber, setWhatsappNumber] = useState(initialSettings.whatsapp_number);
@@ -32,12 +34,10 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
     const [slotsText, setSlotsText] = useState(initialSettings.delivery_slots.join('\n'));
     const [saving, setSaving] = useState(false);
     const [signingOut, setSigningOut] = useState(false);
-    const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setSaving(true);
-        setFeedback(null);
 
         const deliveryPostcodes = postcodesText
             .split(/[,\n]+/)
@@ -52,7 +52,7 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
         const parsedTarget = Number(monthlyTarget);
         if (!Number.isFinite(parsedTarget) || parsedTarget < 0) {
             setSaving(false);
-            setFeedback({ type: 'error', message: 'Monthly revenue target must be a valid non-negative number.' });
+            toast.error('Monthly revenue target must be a valid non-negative number.');
             return;
         }
 
@@ -67,11 +67,11 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
 
         setSaving(false);
         if (result.error) {
-            setFeedback({ type: 'error', message: result.error });
+            toast.error(result.error);
             return;
         }
 
-        setFeedback({ type: 'success', message: 'Store settings saved.' });
+        toast.success('Store settings saved.');
         router.refresh();
     };
 
@@ -83,25 +83,13 @@ export function SettingsForm({ initialSettings, adminAccount }: SettingsFormProp
             router.refresh();
         } catch {
             setSigningOut(false);
-            setFeedback({ type: 'error', message: 'Unable to sign out. Please try again.' });
+            toast.error('Unable to sign out. Please try again.');
         }
     };
 
     return (
         <div className="grid gap-8 lg:grid-cols-3">
             <form onSubmit={(e) => void handleSubmit(e)} className="lg:col-span-2 space-y-6">
-                {feedback && (
-                    <div
-                        role={feedback.type === 'error' ? 'alert' : 'status'}
-                        className={`rounded-xl border px-4 py-3 text-sm font-medium ${
-                            feedback.type === 'error'
-                                ? 'bg-red-50 border-red-200 text-red-800'
-                                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        }`}
-                    >
-                        {feedback.message}
-                    </div>
-                )}
 
                 <div className="rounded-2xl border border-hairline bg-surface shadow-[var(--shadow-card)] p-6 space-y-5">
                     <div className="border-b border-hairline pb-4">

@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
+import { AdminPageHeader } from '../_components/AdminPageHeader';
 import { SettingsForm } from './_components/SettingsForm';
 
 export const metadata = {
@@ -33,16 +33,14 @@ export default async function AdminSettingsPage() {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6">
-            <div className="border-b border-neutral-200 pb-6">
-                <h1 className="text-3xl font-serif font-bold text-sai-charcoal">Store Settings</h1>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-neutral-500">
-                    <Link href="/admin" className="hover:text-sai-charcoal transition-colors">
-                        Dashboard
-                    </Link>
-                    <span className="text-neutral-300">/</span>
-                    <span className="text-sai-pink-dark">Settings</span>
-                </nav>
-            </div>
+            <AdminPageHeader
+                title="Store settings"
+                subtitle="Configure revenue goals, WhatsApp inquiries, delivery postcodes, and time slots."
+                breadcrumbs={[
+                    { label: 'Overview', href: '/admin' },
+                    { label: 'Settings' },
+                ]}
+            />
 
             <SettingsForm
                 initialSettings={initialSettings}

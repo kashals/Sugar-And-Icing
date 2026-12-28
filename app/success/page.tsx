@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
+import MobileTopBar from '@/app/components/MobileTopBar';
 import SuccessCard from './_components/SuccessCard';
 
 function SuccessContent() {
@@ -40,8 +41,11 @@ function SuccessContent() {
     }, [clearCart, orderId, paymentIntentId, paymentStatus]);
 
     return (
-        <div className="min-h-screen bg-sai-white flex flex-col items-center justify-start md:justify-center px-4 pt-8 pb-32 md:p-4 lg:pt-20">
-            <SuccessCard orderId={orderId} paymentStatus={paymentStatus} verified={verified} />
+        <div className="min-h-screen bg-sai-white flex flex-col">
+            <MobileTopBar title="Order confirmation" backHref="/orders" backLabel="orders" />
+            <div className="flex-1 flex flex-col items-center justify-start md:justify-center px-4 pt-8 pb-32 md:p-4 lg:pt-20">
+                <SuccessCard orderId={orderId} paymentStatus={paymentStatus} verified={verified} />
+            </div>
         </div>
     );
 }

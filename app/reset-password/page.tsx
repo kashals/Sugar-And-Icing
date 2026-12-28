@@ -9,6 +9,21 @@ import { createClient } from '@/lib/supabase/client';
 import { passwordSchema } from '@/lib/validations';
 import { buttonClass } from '@/app/components/ui/Button';
 
+function isRecoverySession(accessToken: string | undefined): boolean {
+    if (!accessToken) return false;
+    try {
+        const payloadPart = accessToken.split('.')[1];
+        if (!payloadPart) return false;
+        const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+        const decoded = JSON.parse(atob(normalized)) as {
+            amr?: Array<{ method?: string }>;
+        };
+        return Array.isArray(decoded.amr) && decoded.amr.some((entry) => entry?.method === 'recovery');
+    } catch {
+        return false;
+    }
+}
+
 export default function ResetPasswordPage() {
     const supabase = createClient();
     const router = useRouter();
@@ -27,15 +42,15 @@ export default function ResetPasswordPage() {
         const checkSession = async () => {
             const { data: { session } } = await supabase.auth.getSession();
             if (!mounted) return;
-            if (session) {
+            if (session && isRecoverySession(session.access_token)) {
                 setSessionReady(true);
             }
             setCheckingSession(false);
         };
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
             if (!mounted) return;
-            if (event === 'PASSWORD_RECOVERY') {
+            if (event === 'PASSWORD_RECOVERY' || (session && isRecoverySession(session.access_token))) {
                 setSessionReady(true);
                 setCheckingSession(false);
             }

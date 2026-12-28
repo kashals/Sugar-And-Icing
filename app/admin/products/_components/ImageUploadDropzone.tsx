@@ -72,7 +72,8 @@ export default function ImageUploadDropzone({
         onUploadingChangeRef.current?.(activeCount > 0);
     }, [uploadingFiles]);
 
-    const totalSlotsTaken = keptUrls.length + uploadingFiles.filter((f) => f.progress !== 'error').length;
+    const totalSlotsTaken =
+        keptUrls.length + uploadingFiles.filter((f) => f.progress !== 'error').length;
     const slotsRemaining = maxFiles - totalSlotsTaken;
 
     const notifyParent = useCallback((kept: string[], files: UploadingFile[]) => {
@@ -93,36 +94,48 @@ export default function ImageUploadDropzone({
         return null;
     };
 
-    const uploadFile = useCallback(async (file: File, fileId: string) => {
-        const supabase = createClient();
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
-        const filePath = `products/${fileName}`;
+    const uploadFile = useCallback(
+        async (file: File, fileId: string) => {
+            const supabase = createClient();
+            const ext = (file.name.split('.').pop() || 'jpg')
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, '');
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+            const filePath = `products/${fileName}`;
 
-        const { error: uploadError } = await supabase.storage
-            .from(SUPABASE_BUCKET)
-            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+            const { error: uploadError } = await supabase.storage
+                .from(SUPABASE_BUCKET)
+                .upload(filePath, file, { cacheControl: '3600', upsert: false });
 
-        if (uploadError) {
-            setUploadingFiles((prev) =>
-                prev.map((f) =>
-                    f.id === fileId ? { ...f, progress: 'error', error: 'Upload failed' } : f
-                )
-            );
-            return;
-        }
+            if (uploadError) {
+                setUploadingFiles((prev) =>
+                    prev.map((f) =>
+                        f.id === fileId
+                            ? { ...f, progress: 'error', error: 'Upload failed' }
+                            : f
+                    )
+                );
+                setError('Upload failed. Check your connection and try again.');
+                return;
+            }
 
-        const { data: publicData } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(filePath);
-        const publicUrl = publicData.publicUrl;
+            const { data: publicData } = supabase.storage
+                .from(SUPABASE_BUCKET)
+                .getPublicUrl(filePath);
+            const publicUrl = publicData.publicUrl;
 
-        setUploadingFiles((prev) => {
-            const updated = prev.map((f) =>
-                f.id === fileId ? { ...f, progress: 'done' as const, url: publicUrl } : f
-            );
-            notifyParent(keptUrlsRef.current, updated);
-            return updated;
-        });
-    }, [notifyParent]);
+            setUploadingFiles((prev) => {
+                const updated = prev.map((f) =>
+                    f.id === fileId
+                        ? { ...f, progress: 'done' as const, url: publicUrl }
+                        : f
+                );
+                notifyParent(keptUrlsRef.current, updated);
+                return updated;
+            });
+        },
+        [notifyParent]
+    );
 
     const processFiles = useCallback(
         (files: File[]) => {
@@ -130,7 +143,9 @@ export default function ImageUploadDropzone({
             if (files.length === 0) return;
 
             if (files.length > slotsRemaining) {
-                setError(`You can only add ${slotsRemaining} more image${slotsRemaining === 1 ? '' : 's'}. Max ${maxFiles} total.`);
+                setError(
+                    `You can add ${slotsRemaining} more image${slotsRemaining === 1 ? '' : 's'} (max ${maxFiles}).`
+                );
                 return;
             }
 
@@ -154,7 +169,9 @@ export default function ImageUploadDropzone({
             });
 
             setUploadingFiles((prev) => [...prev, ...newFiles]);
-            newFiles.forEach((f) => { void uploadFile(f.file, f.id); });
+            newFiles.forEach((f) => {
+                void uploadFile(f.file, f.id);
+            });
         },
         [slotsRemaining, maxFiles, uploadFile]
     );
@@ -209,29 +226,43 @@ export default function ImageUploadDropzone({
     ];
 
     return (
-        <div className="space-y-3">
-            <div className="text-xs font-medium text-ink-secondary">
-                {label} <span className="font-normal lowercase">({totalSlotsTaken}/{maxFiles})</span>
+        <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-ink-secondary">{label}</span>
+                <span className="text-ink-muted tabular-nums">
+                    {totalSlotsTaken}/{maxFiles}
+                </span>
             </div>
 
             {allImages.length > 0 ? (
-                <div className="flex gap-3 overflow-x-auto pb-2">
-                    {allImages.map((img) => (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                    {allImages.map((img, idx) => (
                         <div
                             key={img.id}
-                            className="relative w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-50 group"
+                            className="relative aspect-square rounded-xl overflow-hidden border border-hairline bg-canvas group"
                         >
-                            <Image src={img.url} alt="Uploaded product image" fill className="object-cover" unoptimized />
+                            <Image
+                                src={img.url}
+                                alt={`${label} ${idx + 1}`}
+                                fill
+                                className="object-cover"
+                                unoptimized
+                            />
 
                             {img.type === 'uploading' && img.progress === 'uploading' && (
-                                <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                                    <Loader2 className="w-6 h-6 text-white animate-spin" aria-label="Uploading" />
+                                <div className="absolute inset-0 bg-ink/50 flex items-center justify-center">
+                                    <Loader2
+                                        className="w-5 h-5 text-white animate-spin"
+                                        aria-label="Uploading"
+                                    />
                                 </div>
                             )}
 
                             {img.type === 'uploading' && img.progress === 'error' && (
-                                <div className="absolute inset-0 bg-red-600/75 flex items-center justify-center p-2">
-                                    <span className="text-white text-[10px] font-bold text-center">Failed</span>
+                                <div className="absolute inset-0 bg-red-700/80 flex items-center justify-center p-2">
+                                    <span className="text-white text-[11px] font-medium text-center">
+                                        Failed
+                                    </span>
                                 </div>
                             )}
 
@@ -239,9 +270,11 @@ export default function ImageUploadDropzone({
                                 type="button"
                                 aria-label="Remove image"
                                 onClick={() =>
-                                    img.type === 'existing' ? removeKeptUrl(img.id) : removeUploadedFile(img.id)
+                                    img.type === 'existing'
+                                        ? removeKeptUrl(img.id)
+                                        : removeUploadedFile(img.id)
                                 }
-                                className="absolute top-1.5 right-1.5 w-6 h-6 bg-black/70 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                                className="absolute top-1.5 right-1.5 w-6 h-6 bg-ink/75 hover:bg-red-700 text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                             >
                                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -251,19 +284,22 @@ export default function ImageUploadDropzone({
                     {slotsRemaining > 0 && (
                         <button
                             type="button"
-                            onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDragOver(true);
+                            }}
                             onDragLeave={() => setIsDragOver(false)}
                             onDrop={handleDrop}
                             onClick={() => inputRef.current?.click()}
                             className={cn(
-                                'w-24 h-24 flex-shrink-0 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors',
+                                'aspect-square rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 transition-colors',
                                 isDragOver
-                                    ? 'border-sai-pink-dark bg-sai-pink-light/40'
-                                    : 'border-neutral-300 bg-neutral-50 hover:border-sai-pink-dark'
+                                    ? 'border-rose bg-blush/50'
+                                    : 'border-border-strong bg-canvas/50 hover:border-ink'
                             )}
                         >
-                            <ImagePlus className="w-5 h-5 text-neutral-500" aria-hidden="true" />
-                            <span className="text-[11px] font-semibold text-neutral-600">Add</span>
+                            <ImagePlus className="w-4 h-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+                            <span className="text-[11px] font-medium text-ink-secondary">Add</span>
                         </button>
                     )}
                 </div>
@@ -271,25 +307,28 @@ export default function ImageUploadDropzone({
                 slotsRemaining > 0 && (
                     <button
                         type="button"
-                        onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDragOver(true);
+                        }}
                         onDragLeave={() => setIsDragOver(false)}
                         onDrop={handleDrop}
                         onClick={() => inputRef.current?.click()}
                         className={cn(
-                            'w-full border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2 transition-colors',
+                            'w-full border border-dashed rounded-xl px-4 py-6 flex flex-col items-center justify-center gap-2 transition-colors',
                             isDragOver
-                                ? 'border-sai-pink-dark bg-sai-pink-light/40'
-                                : 'border-neutral-300 bg-neutral-50/70 hover:border-sai-pink-dark'
+                                ? 'border-rose bg-blush/50'
+                                : 'border-border-strong bg-canvas/50 hover:border-ink'
                         )}
                     >
-                        <div className="w-10 h-10 rounded-xl bg-neutral-100 text-neutral-500 flex items-center justify-center">
-                            <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                        <div className="w-9 h-9 rounded-xl bg-surface border border-hairline text-ink-muted flex items-center justify-center">
+                            <ImagePlus className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                         </div>
-                        <span className="text-sm font-semibold text-neutral-700">
+                        <span className="text-sm font-medium text-ink">
                             {isDragOver ? 'Drop images here' : 'Click or drag images to upload'}
                         </span>
-                        <span className="text-[11px] text-neutral-500">
-                            JPG, PNG, WebP, GIF up to {MAX_FILE_SIZE_MB} MB
+                        <span className="text-[11px] text-ink-muted">
+                            JPG, PNG, WebP, or GIF up to {MAX_FILE_SIZE_MB} MB
                         </span>
                     </button>
                 )
@@ -305,8 +344,11 @@ export default function ImageUploadDropzone({
             />
 
             {error && (
-                <div className="flex items-start gap-2 text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5" role="alert">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                <div
+                    className="flex items-start gap-2 text-red-800 bg-red-50 border border-red-200 rounded-xl px-3 py-2"
+                    role="alert"
+                >
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
                     <p className="text-xs font-medium">{error}</p>
                 </div>
             )}

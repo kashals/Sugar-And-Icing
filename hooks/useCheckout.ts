@@ -52,7 +52,7 @@ export function useCheckout(turnstileToken: string | null) {
             ? rawUrlOrderId
             : null;
 
-    const { items, subtotal } = useCart();
+    const { items, subtotal, clearCart } = useCart();
     const [clientSecret, setClientSecret] = useState<string | null>(null);
     const [userLoading, setUserLoading] = useState(true);
     const [paymentLoading, setPaymentLoading] = useState(false);
@@ -66,6 +66,8 @@ export function useCheckout(turnstileToken: string | null) {
     const [isProcessing, setIsProcessing] = useState(false);
     const [existingOrder, setExistingOrder] = useState<ExistingOrder | null>(null);
     const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+    const [snapshotItems, setSnapshotItems] = useState<CartItem[] | null>(null);
+    const [snapshotTotal, setSnapshotTotal] = useState<number | null>(null);
 
     const [contact, setContact] = useState<CheckoutContact>({
         first_name: '',
@@ -177,18 +179,23 @@ export function useCheckout(turnstileToken: string | null) {
         };
     }, [supabase, urlOrderId]);
 
-    const initializedRef = useRef<string | null>(null);
+    const inFlightRef = useRef(false);
+    const consumedTokenRef = useRef<string | null>(null);
+    const deliveryTypeRef = useRef(deliveryType);
+    deliveryTypeRef.current = deliveryType;
 
     useEffect(() => {
         if (userLoading || !user || !turnstileToken || error) return;
-
-        const initKey = urlOrderId ? `resume:${urlOrderId}` : `create:${items.length}`;
-        if (initializedRef.current === initKey && clientSecret) return;
-
+        if (clientSecret && (createdOrderId || urlOrderId)) return;
+        if (inFlightRef.current) return;
+        if (consumedTokenRef.current === turnstileToken) return;
         if (!urlOrderId && items.length === 0) return;
 
-        if (initializedRef.current === initKey) return;
-        initializedRef.current = initKey;
+        inFlightRef.current = true;
+        consumedTokenRef.current = turnstileToken;
+
+        const cartSnapshot = urlOrderId ? null : [...items];
+        const totalSnapshot = urlOrderId ? null : subtotal();
 
         async function initPayment() {
             setPaymentLoading(true);
@@ -196,13 +203,13 @@ export function useCheckout(turnstileToken: string | null) {
                 const payload = urlOrderId
                     ? {
                           orderId: urlOrderId,
-                          deliveryType,
+                          deliveryType: deliveryTypeRef.current,
                           turnstileToken,
                       }
                     : {
-                          deliveryType,
+                          deliveryType: deliveryTypeRef.current,
                           turnstileToken,
-                          items: items.map((item) => ({
+                          items: (cartSnapshot ?? []).map((item) => ({
                               productId: item.productId,
                               quantity: item.quantity,
                               metadata: item.metadata ?? {},
@@ -223,26 +230,35 @@ export function useCheckout(turnstileToken: string | null) {
 
                 if (!res.ok || data.error || !data.clientSecret || !data.orderId) {
                     setError(data.error ?? 'Failed to initialize payment.');
-                    initializedRef.current = null;
                     return;
+                }
+
+                if (!urlOrderId && cartSnapshot) {
+                    setSnapshotItems(cartSnapshot);
+                    setSnapshotTotal(totalSnapshot);
+                    void clearCart();
                 }
 
                 setClientSecret(data.clientSecret);
                 setCreatedOrderId(data.orderId);
 
-                if (!urlOrderId) {
-                    router.replace(`/checkout?orderId=${data.orderId}`);
+                if (!urlOrderId && typeof window !== 'undefined') {
+                    window.history.replaceState(
+                        null,
+                        '',
+                        `/checkout?orderId=${encodeURIComponent(data.orderId)}`
+                    );
                 }
             } catch {
                 setError('Unable to reach payment service. Please try again.');
-                initializedRef.current = null;
             } finally {
+                inFlightRef.current = false;
                 setPaymentLoading(false);
             }
         }
 
         void initPayment();
-    }, [userLoading, user, turnstileToken, urlOrderId, items, deliveryType, error, clientSecret, router]);
+    }, [userLoading, user, turnstileToken, urlOrderId, items, subtotal, clearCart, error, clientSecret, createdOrderId]);
 
     useEffect(() => {
         if (addresses.length === 0) {
@@ -276,9 +292,19 @@ export function useCheckout(turnstileToken: string | null) {
                   metadata: item.metadata ?? {},
               };
           })
-        : items;
+        : (snapshotItems ?? items);
 
-    const displayTotal = existingOrder ? Number(existingOrder.total_amount) : subtotal();
+    const displayTotal = existingOrder
+        ? Number(existingOrder.total_amount)
+        : snapshotTotal !== null
+          ? snapshotTotal
+          : subtotal();
+
+    const resetError = useCallback(() => {
+        setError(null);
+        consumedTokenRef.current = null;
+        inFlightRef.current = false;
+    }, []);
 
     return {
         loading: userLoading,
@@ -306,5 +332,6 @@ export function useCheckout(turnstileToken: string | null) {
         setDeliverySlot,
         setIsProcessing,
         refreshAddresses,
+        resetError,
     };
 }

@@ -145,6 +145,8 @@ export function useProfile() {
                     receipt_url: row.receipt_url,
                     created_at: row.created_at ?? new Date().toISOString(),
                     updated_at: row.updated_at,
+                    delivered_at: row.delivered_at,
+                    completed_at: row.completed_at,
                     order_items: rawItems,
                     items_count: rawItems.reduce((sum, item) => sum + (item.quantity || 0), 0),
                 };
@@ -213,7 +215,11 @@ export function useProfile() {
         const supabase = createClient();
 
         void loadRecentlyViewedForUser(userId);
-        void loadOrdersForUser(userId);
+        void fetch('/api/account/orders/sync-lifecycle', { method: 'POST' })
+            .catch(() => undefined)
+            .finally(() => {
+                void loadOrdersForUser(userId);
+            });
 
         const channel = supabase
             .channel(`orders-channel-${userId}`)
@@ -237,11 +243,16 @@ export function useProfile() {
         const handleProfileUpdate = () => {
             void initializeProfile(true);
         };
+        const handleOrdersUpdate = () => {
+            void loadOrdersForUser(userId);
+        };
         window.addEventListener('profile-updated', handleProfileUpdate);
+        window.addEventListener('orders-updated', handleOrdersUpdate);
 
         return () => {
             void supabase.removeChannel(channel);
             window.removeEventListener('profile-updated', handleProfileUpdate);
+            window.removeEventListener('orders-updated', handleOrdersUpdate);
         };
     }, [user?.id, initializeProfile, loadOrdersForUser, loadRecentlyViewedForUser]);
 

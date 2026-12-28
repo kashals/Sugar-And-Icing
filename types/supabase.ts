@@ -246,7 +246,9 @@ export type Database = {
       }
       orders: {
         Row: {
+          completed_at: string | null
           created_at: string
+          delivered_at: string | null
           delivery_address_snapshot: Json | null
           delivery_date: string | null
           delivery_slot: string | null
@@ -262,7 +264,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          completed_at?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_address_snapshot?: Json | null
           delivery_date?: string | null
           delivery_slot?: string | null
@@ -277,7 +281,9 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_address_snapshot?: Json | null
           delivery_date?: string | null
           delivery_slot?: string | null
@@ -290,6 +296,34 @@ export type Database = {
           total_amount?: number
           updated_at?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      product_drafts: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          payload: Json
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          payload?: Json
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          payload?: Json
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -409,6 +443,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string | null
+          deactivated_at: string | null
           default_address_id: string | null
           default_delivery_address: string | null
           dietary_restrictions: string[] | null
@@ -431,6 +466,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
+          deactivated_at?: string | null
           default_address_id?: string | null
           default_delivery_address?: string | null
           dietary_restrictions?: string[] | null
@@ -452,6 +488,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string | null
+          deactivated_at?: string | null
           default_address_id?: string | null
           default_delivery_address?: string | null
           dietary_restrictions?: string[] | null
@@ -736,12 +773,15 @@ export type Database = {
     Views: {
       admin_customers_view: {
         Row: {
+          active_orders: number | null
           avatar_url: string | null
           created_at: string | null
+          deactivated_at: string | null
           email: string | null
           first_name: string | null
           id: string | null
           last_name: string | null
+          last_order_at: string | null
           phone: string | null
           total_orders: number | null
           total_spent: number | null
@@ -793,6 +833,10 @@ export type Database = {
       announce_promotion: {
         Args: { p_message: string; p_title: string; p_type?: string }
         Returns: undefined
+      }
+      auto_complete_delivered_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       deduct_stock_atomic: { Args: { order_items: Json }; Returns: boolean }
       increment_times_sold_atomic: {

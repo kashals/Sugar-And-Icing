@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { buttonClass } from '@/app/components/ui/Button';
+import { AdminPageHeader } from '../_components/AdminPageHeader';
 import { InventoryClient, InventoryProductRow } from './_components/InventoryClient';
 
 export const metadata = {
@@ -35,26 +36,24 @@ export default async function AdminInventoryPage() {
     });
 
     return (
-        <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-hairline pb-5">
-                <div>
-                    <h1 className="text-4xl font-serif font-semibold text-ink tracking-[-0.02em]">Inventory Control</h1>
-                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 mt-1 text-sm font-medium text-ink-muted">
-                        <Link href="/admin" className="hover:text-ink transition-colors">
-                            Dashboard
-                        </Link>
-                        <span className="text-hairline" aria-hidden="true">/</span>
-                        <span className="text-rose">Inventory</span>
-                    </nav>
-                </div>
-                <Link
-                    href="/admin/products/new"
-                    className={buttonClass({ variant: 'dark', size: 'md' })}
-                >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    Add product
-                </Link>
-            </div>
+        <div className="max-w-7xl mx-auto space-y-5">
+            <AdminPageHeader
+                title="Inventory"
+                subtitle="Adjust stock counts, lead times, and storefront availability."
+                breadcrumbs={[
+                    { label: 'Dashboard', href: '/admin' },
+                    { label: 'Inventory' },
+                ]}
+                actions={
+                    <Link
+                        href="/admin/products/new"
+                        className={buttonClass({ variant: 'dark', size: 'md' })}
+                    >
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        Add product
+                    </Link>
+                }
+            />
 
             <InventoryClient initialProducts={initialProducts} />
         </div>

@@ -15,7 +15,7 @@ interface ProductInfoProps {
 export default function ProductInfo({ product }: ProductInfoProps) {
     return (
         <div>
-            <h1 className="text-3xl sm:text-4xl font-serif font-medium text-ink mb-3">
+            <h1 className="text-3xl sm:text-4xl font-serif font-medium text-ink mb-3 break-words [overflow-wrap:anywhere]">
                 {product.name}
             </h1>
 
@@ -45,7 +45,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             )}
 
             {product.description && (
-                <p className="text-ink-secondary text-sm sm:text-base leading-relaxed mt-4">
+                <p className="text-ink-secondary text-sm sm:text-base leading-relaxed mt-4 break-words [overflow-wrap:anywhere]">
                     {product.description}
                 </p>
             )}

@@ -64,10 +64,19 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
 
         const fetchOrder = async () => {
             try {
+                const { data: authData } = await supabase.auth.getUser();
+                const currentUserId = authData.user?.id;
+                if (!currentUserId) {
+                    router.replace('/login');
+                    return;
+                }
+
                 const { data, error } = await supabase
                     .from('orders')
                     .select('*, order_items(*, products(id, name, image_url, gallery_images))')
                     .eq('id', orderId)
+                    .eq('user_id', currentUserId)
+                    .in('status', ['completed', 'delivered'])
                     .single();
 
                 if (error || !data) throw error ?? new Error('Order not found');
@@ -138,27 +147,24 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
 
     const handleVideoSelect = (itemId: string, files: FileList | null) => {
         if (!files || !files[0]) return;
+        if (reviews[itemId]?.media?.video) {
+            setSubmitResult({
+                success: false,
+                message: 'Only one video is allowed per item. Remove the existing video first.',
+            });
+            return;
+        }
         const entry: MediaFileEntry = {
             file: files[0],
             previewUrl: URL.createObjectURL(files[0]),
         };
-        setReviews((r) => {
-            if (r[itemId]?.media?.video) {
-                URL.revokeObjectURL(entry.previewUrl);
-                setSubmitResult({
-                    success: false,
-                    message: 'Only one video is allowed per item. Remove the existing video first.',
-                });
-                return r;
-            }
-            return {
-                ...r,
-                [itemId]: {
-                    ...r[itemId],
-                    media: { ...(r[itemId].media ?? { images: [], video: null }), video: entry },
-                },
-            };
-        });
+        setReviews((r) => ({
+            ...r,
+            [itemId]: {
+                ...r[itemId],
+                media: { ...(r[itemId].media ?? { images: [], video: null }), video: entry },
+            },
+        }));
     };
 
     const removeImage = (itemId: string, idx: number) => {
@@ -237,7 +243,8 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
                 if (r.media) {
                     for (const img of r.media.images) {
                         try {
-                            const path = `reviews/${user?.id || 'anon'}/${orderId}/${r.itemId}/${Date.now()}-${img.file.name}`;
+                            const ext = img.file.type === 'image/png' ? 'png' : img.file.type === 'image/webp' ? 'webp' : 'jpg';
+                            const path = `reviews/${reviewerId}/${orderId}/${r.itemId}/${crypto.randomUUID()}.${ext}`;
                             const { error: upErr } = await supabase.storage
                                 .from('reviews')
                                 .upload(path, img.file, { cacheControl: '3600', upsert: false });
@@ -253,7 +260,8 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
                     if (r.media.video) {
                         try {
                             const v = r.media.video.file;
-                            const path = `reviews/${user?.id || 'anon'}/${orderId}/${r.itemId}/${Date.now()}-${v.name}`;
+                            const ext = v.type === 'video/webm' ? 'webm' : 'mp4';
+                            const path = `reviews/${reviewerId}/${orderId}/${r.itemId}/${crypto.randomUUID()}.${ext}`;
                             const { error: upErr } = await supabase.storage
                                 .from('reviews')
                                 .upload(path, v, { cacheControl: '3600', upsert: false });
@@ -267,30 +275,24 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
                     }
                 }
 
-                const { data: existing } = await supabase
-                    .from('reviews')
-                    .select('id')
-                    .eq('product_id', r.productId)
-                    .eq('order_id', orderId)
-                    .maybeSingle();
-
-                if (existing) continue;
-
-                const { error: insertErr } = await supabase.from('reviews').insert([
-                    {
-                        product_id: r.productId,
-                        user_id: reviewerId,
-                        order_id: orderId,
+                const res = await fetch('/api/reviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId,
+                        productId: r.productId,
                         rating: r.rating,
                         comment: r.text || null,
                         images: mediaUrls.images.length > 0 ? mediaUrls.images : null,
-                        video_urls: mediaUrls.video ? [mediaUrls.video] : null,
-                        is_verified_purchase: true,
-                        is_anonymous: Boolean(r.anonymous),
-                    },
-                ]);
+                        videoUrls: mediaUrls.video ? [mediaUrls.video] : null,
+                        isAnonymous: Boolean(r.anonymous),
+                    }),
+                });
 
-                if (insertErr) throw insertErr;
+                if (!res.ok) {
+                    const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+                    throw new Error(errBody?.error ?? 'Unable to submit review. Please try again.');
+                }
             }
 
             setHasSubmitted(true);
@@ -420,6 +422,7 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
 
                                 <div className="space-y-3">
                                     <textarea
+                                        maxLength={1000}
                                         placeholder="What did you like? What could be better?"
                                         value={state?.text ?? ''}
                                         onChange={(e) => handleText(id, e.target.value)}

@@ -38,6 +38,7 @@ interface ReviewItem {
     rating: number;
     comment: string | null;
     created_at: string;
+    is_anonymous?: boolean | null;
     profiles?: {
         first_name: string | null;
         username?: string | null;
@@ -170,7 +171,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
 
                 const { data: reviewsData } = await supabase
                     .from('reviews')
-                    .select('id, rating, comment, created_at, profiles:user_id(first_name, username)')
+                    .select('id, rating, comment, created_at, is_anonymous, profiles:user_id(first_name, username)')
                     .eq('product_id', productId)
                     .order('created_at', { ascending: false })
                     .range(0, REVIEWS_PAGE_SIZE - 1);
@@ -181,6 +182,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                         rating: row.rating,
                         comment: row.comment,
                         created_at: row.created_at ?? '',
+                        is_anonymous: row.is_anonymous,
                         profiles: Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null),
                     }));
                     setReviews(normalized);
@@ -213,7 +215,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
             const end = start + REVIEWS_PAGE_SIZE - 1;
             const { data } = await supabase
                 .from('reviews')
-                .select('id, rating, comment, created_at, profiles:user_id(first_name, username)')
+                .select('id, rating, comment, created_at, is_anonymous, profiles:user_id(first_name, username)')
                 .eq('product_id', product.id)
                 .order('created_at', { ascending: false })
                 .range(start, end);
@@ -224,6 +226,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                     rating: row.rating,
                     comment: row.comment,
                     created_at: row.created_at ?? '',
+                    is_anonymous: row.is_anonymous,
                     profiles: Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null),
                 }));
                 setReviews((prev) => [...prev, ...normalized]);
@@ -712,7 +715,9 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                         ))}
                                                                     </div>
                                                                     <span className="text-sm font-medium text-ink">
-                                                                        {review.profiles?.username || review.profiles?.first_name || 'Customer'}
+                                                                        {review.is_anonymous
+                                                                            ? 'Anonymous'
+                                                                            : review.profiles?.username || review.profiles?.first_name || 'Customer'}
                                                                     </span>
                                                                     <span className="text-xs text-ink-muted tabular-nums">
                                                                         {review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}

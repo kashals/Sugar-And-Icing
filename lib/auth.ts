@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { getSafeRedirectPath } from '@/lib/auth/safeRedirect';
 import { emailSchema, nameSchema, passwordSchema, phoneSchema, usernameSchema } from '@/lib/validations';
 import { getSiteUrl } from '@/lib/config';
 
@@ -172,9 +173,48 @@ export function onAuthStateChange(callback: (user: AuthUser | null) => void) {
     });
 }
 
-export async function signInWithOAuth(provider: 'google' | 'facebook'): Promise<void> {
+let cachedProviders: { google: boolean; facebook: boolean } | null = null;
+
+export async function getEnabledOAuthProviders(): Promise<{ google: boolean; facebook: boolean }> {
+    if (cachedProviders) return cachedProviders;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) {
+        return { google: true, facebook: true };
+    }
+    try {
+        const res = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+            headers: { apikey: anonKey },
+            cache: 'no-store',
+        });
+        if (!res.ok) return { google: true, facebook: true };
+        const data = (await res.json()) as { external?: Record<string, boolean> };
+        cachedProviders = {
+            google: Boolean(data.external?.google),
+            facebook: Boolean(data.external?.facebook),
+        };
+        return cachedProviders;
+    } catch {
+        return { google: true, facebook: true };
+    }
+}
+
+export async function signInWithOAuth(
+    provider: 'google' | 'facebook',
+    redirectPath = '/profile'
+): Promise<void> {
+    const enabled = await getEnabledOAuthProviders();
+    const providerLabel = provider === 'google' ? 'Google' : 'Facebook';
+    if (!enabled[provider]) {
+        throw new Error(
+            `${providerLabel} sign-in is currently unavailable. Please sign in with email.`
+        );
+    }
+
+    const safeNext = getSafeRedirectPath(redirectPath, '/profile');
+
     const redirectTo = typeof window !== 'undefined'
-        ? `${window.location.origin}/auth/callback`
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
         : undefined;
 
     const { error } = await supabase.auth.signInWithOAuth({
@@ -183,6 +223,6 @@ export async function signInWithOAuth(provider: 'google' | 'facebook'): Promise<
     });
 
     if (error) {
-        throw new Error('Unable to initialize social login. Please try again.');
+        throw new Error(`Unable to start ${providerLabel} sign-in. Please try again.`);
     }
 }

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 
@@ -53,7 +53,10 @@ function CheckoutContent() {
                     </Link>
                     <button
                         type="button"
-                        onClick={() => window.location.reload()}
+                        onClick={() => {
+                            setTurnstileToken(null);
+                            checkout.resetError();
+                        }}
                         className="min-h-[44px] px-5 py-2 bg-ink text-canvas rounded-[10px] text-sm font-medium hover:bg-rose transition-colors"
                     >
                         Try again
@@ -107,11 +110,15 @@ function CheckoutContent() {
     return (
         <div className="min-h-screen bg-canvas pb-28 lg:pb-16">
             <header className="bg-surface/95 backdrop-blur-md border-b border-hairline sticky top-0 z-30 lg:hidden">
-                <div className="max-w-7xl mx-auto px-5 h-14 flex items-center">
-                    <Link href="/cart" className="flex items-center text-sm font-medium text-ink-secondary hover:text-ink transition-colors">
-                        <ChevronLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back
+                <div className="max-w-7xl mx-auto px-4 h-14 flex items-center gap-1.5">
+                    <Link
+                        href="/cart"
+                        aria-label="Back to cart"
+                        className="w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-xl text-ink hover:text-rose hover:bg-subtle transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/25"
+                    >
+                        <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} aria-hidden="true" />
                     </Link>
-                    <span className="ml-auto font-serif text-lg font-medium text-ink">Checkout</span>
+                    <span className="font-serif text-[19px] font-semibold leading-none text-ink">Checkout</span>
                 </div>
             </header>
 

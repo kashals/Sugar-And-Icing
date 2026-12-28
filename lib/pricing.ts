@@ -204,13 +204,146 @@ export function calculateLineTotal(
     };
 }
 
-export const ORDER_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
-    pending: ['pending_payment', 'paid', 'cancelled'],
+export function validateItemOptions(
+    product: PricingProduct,
+    options: PricingOption[],
+    rawMetadata: Record<string, unknown> | null | undefined
+): string | null {
+    const meta = normalizeItemMetadata(rawMetadata);
+    const productType = product.product_type;
+    const typeOptions = options.filter((opt) => opt.product_type === productType);
+
+    if (typeOptions.length === 0) {
+        return null;
+    }
+
+    const checkSingle = (category: string, value: string | undefined): string | null => {
+        if (!value || value.toLowerCase() === 'none') return null;
+        const categoryOpts = typeOptions.filter((opt) => opt.option_category === category);
+        if (categoryOpts.length === 0) return null;
+        const match = findMatchingOption(options, productType, category, value);
+        if (!match) {
+            return `Invalid ${category} option selected for ${product.name}.`;
+        }
+        if (productType === 'cupcake_basic' && match.is_premium) {
+            return `Premium ${category} options are not available for ${product.name}.`;
+        }
+        return null;
+    };
+
+    const singleChecks = [
+        checkSingle('size', meta.size),
+        checkSingle('base', meta.base),
+        checkSingle('frosting', meta.frosting),
+        checkSingle('topping', meta.topping),
+    ];
+    for (const err of singleChecks) {
+        if (err) return err;
+    }
+
+    const dietaryOpts = typeOptions.filter((opt) => opt.option_category === 'dietary');
+    if (dietaryOpts.length > 0) {
+        for (const dietaryName of meta.dietary) {
+            const match = findMatchingOption(options, productType, 'dietary', dietaryName);
+            if (!match) {
+                return `Invalid dietary option selected for ${product.name}.`;
+            }
+        }
+    }
+
+    return null;
+}
+
+export const STRIPE_PAYMENT_METHODS = ['stripe', 'card', 'fpx', 'grabpay', 'wallet'] as const;
+export const OFFLINE_PAYMENT_METHODS = ['cash', 'bank_transfer', 'duitnow', 'manual'] as const;
+
+export function isStripeBackedOrder(order: {
+    stripe_payment_intent_id?: string | null;
+    payment_method?: string | null;
+}): boolean {
+    if (order.stripe_payment_intent_id) return true;
+    const method = (order.payment_method ?? '').toLowerCase();
+    return (STRIPE_PAYMENT_METHODS as readonly string[]).includes(method);
+}
+
+export function isSafeStripeReceiptUrl(url: string | null | undefined): boolean {
+    if (!url) return false;
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'https:') return false;
+        const host = parsed.hostname.toLowerCase();
+        return host === 'pay.stripe.com' || host === 'receipt.stripe.com';
+    } catch {
+        return false;
+    }
+}
+
+export const AUTO_COMPLETE_AFTER_DAYS = 3;
+export const AUTO_COMPLETE_AFTER_MS = AUTO_COMPLETE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+
+export function getAutoCompleteCountdown(
+    deliveredAt: string | null | undefined,
+    nowMs = Date.now()
+): string | null {
+    if (!deliveredAt) return null;
+    const deliveredMs = new Date(deliveredAt).getTime();
+    if (Number.isNaN(deliveredMs)) return null;
+    const remainingMs = deliveredMs + AUTO_COMPLETE_AFTER_MS - nowMs;
+    if (remainingMs <= 0) return 'Auto-completes soon';
+
+    const totalMinutes = Math.ceil(remainingMs / 60_000);
+    const days = Math.floor(totalMinutes / (24 * 60));
+    const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+    const minutes = totalMinutes % 60;
+
+    if (days > 0) {
+        return `Auto-completes in ${days}d ${hours}h`;
+    }
+    if (hours > 0) {
+        return `Auto-completes in ${hours}h ${minutes}m`;
+    }
+    return `Auto-completes in ${minutes}m`;
+}
+
+// Registered customer orders stop at delivered; the customer confirms receipt or auto-completion runs after 3 days.
+export const CUSTOMER_ORDER_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
+    pending: ['paid', 'cancelled'],
     pending_payment: ['paid', 'cancelled'],
     paid: ['preparing', 'processing', 'cancelled', 'refunded'],
-    processing: ['preparing', 'ready_to_pickup', 'out_for_delivery', 'completed', 'delivered', 'cancelled', 'refunded'],
-    preparing: ['ready_to_pickup', 'out_for_delivery', 'completed', 'cancelled', 'refunded'],
-    ready_to_pickup: ['completed', 'cancelled', 'refunded'],
+    processing: ['preparing', 'ready_to_pickup', 'out_for_delivery', 'delivered', 'cancelled', 'refunded'],
+    preparing: ['ready_to_pickup', 'out_for_delivery', 'delivered', 'cancelled', 'refunded'],
+    ready_to_pickup: ['delivered', 'cancelled', 'refunded'],
+    out_for_delivery: ['delivered', 'cancelled', 'refunded'],
+    shipped: ['delivered', 'refunded'],
+    delivered: ['refunded'],
+    completed: ['refunded'],
+    cancelled: [],
+    refunded: [],
+};
+
+export const STRIPE_CUSTOMER_ORDER_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
+    pending: ['cancelled'],
+    pending_payment: ['cancelled'],
+    paid: ['preparing', 'processing'],
+    processing: ['preparing', 'ready_to_pickup', 'out_for_delivery', 'delivered'],
+    preparing: ['ready_to_pickup', 'out_for_delivery', 'delivered'],
+    ready_to_pickup: ['delivered'],
+    out_for_delivery: ['delivered'],
+    shipped: ['delivered'],
+    delivered: [],
+    completed: [],
+    cancelled: [],
+    refunded: [],
+};
+
+// Walk-in / guest orders without a user account have no buyer portal, so admins may close them as completed.
+export const GUEST_ORDER_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
+    pending: ['paid', 'cancelled'],
+    pending_payment: ['paid', 'cancelled'],
+    paid: ['preparing', 'processing', 'cancelled', 'refunded'],
+    processing: ['preparing', 'ready_to_pickup', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'refunded'],
+    preparing: ['ready_to_pickup', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'refunded'],
+    ready_to_pickup: ['delivered', 'completed', 'cancelled', 'refunded'],
     out_for_delivery: ['delivered', 'completed', 'cancelled', 'refunded'],
     shipped: ['delivered', 'completed', 'refunded'],
     delivered: ['completed', 'refunded'],
@@ -218,6 +351,47 @@ export const ORDER_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
     cancelled: [],
     refunded: [],
 };
+
+export const ORDER_STATUS_TRANSITIONS = CUSTOMER_ORDER_STATUS_TRANSITIONS;
+export const STRIPE_ORDER_STATUS_TRANSITIONS = STRIPE_CUSTOMER_ORDER_STATUS_TRANSITIONS;
+
+export function getAllowedAdminOrderTransitions(
+    currentStatus: string,
+    isStripeOrder: boolean,
+    hasCustomerAccount = true
+): readonly string[] {
+    const normalized = currentStatus.toLowerCase();
+    if (!hasCustomerAccount && !isStripeOrder) {
+        return GUEST_ORDER_STATUS_TRANSITIONS[normalized] ?? [];
+    }
+    return isStripeOrder
+        ? (STRIPE_CUSTOMER_ORDER_STATUS_TRANSITIONS[normalized] ?? [])
+        : (CUSTOMER_ORDER_STATUS_TRANSITIONS[normalized] ?? []);
+}
+
+export function canRefundStripeOrder(order: {
+    status: string;
+    stripe_payment_intent_id?: string | null;
+}): boolean {
+    if (!order.stripe_payment_intent_id) return false;
+    return (REVENUE_ORDER_STATUSES as readonly string[]).includes(order.status.toLowerCase());
+}
+
+export function canSyncStripeOrder(order: {
+    status: string;
+    stripe_payment_intent_id?: string | null;
+}): boolean {
+    if (!order.stripe_payment_intent_id) return false;
+    const s = order.status.toLowerCase();
+    return s === 'pending_payment' || s === 'pending' || (REVENUE_ORDER_STATUSES as readonly string[]).includes(s);
+}
+
+export function canDeleteOrderRecord(order: {
+    status: string;
+    stripe_payment_intent_id?: string | null;
+}): boolean {
+    return !order.stripe_payment_intent_id && order.status.toLowerCase() === 'cancelled';
+}
 
 export const REVENUE_ORDER_STATUSES = [
     'paid',
