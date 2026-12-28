@@ -209,9 +209,12 @@ export async function signInWithOAuth(
 
     const safeNext = getSafeRedirectPath(redirectPath, '/profile');
 
-    const redirectTo = typeof window !== 'undefined'
-        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
-        : undefined;
+    let redirectTo: string | undefined;
+    if (typeof window !== 'undefined') {
+        const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `sai_oauth_next=${encodeURIComponent(safeNext)}; Path=/; Max-Age=600; SameSite=Lax${secureFlag}`;
+        redirectTo = `${window.location.origin}/auth/callback`;
+    }
 
     const { error } = await supabase.auth.signInWithOAuth({
         provider,
