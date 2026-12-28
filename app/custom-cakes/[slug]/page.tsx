@@ -1,88 +1,105 @@
-'use client';
+import type { Metadata } from 'next';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
+import {
+    SITE_NAME,
+    fetchPublicProductBySlug,
+    formatSeoDescription,
+    toAbsoluteUrl,
+    truncateText,
+} from '@/lib/site';
+import CustomCakeDetailClient from './_components/CustomCakeDetailClient';
 
-import { useParams, notFound, useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
-import { Product } from '@/hooks/useProductFilters';
-import CakeDetailContent from '../_components/CakeDetailContent';
-import { ProductSkeleton } from '@/app/components/skeletons/ProductSkeleton';
+export const revalidate = 60;
 
-export default function CustomCakeMobilePage() {
-    const supabase = createClient();
-    const params = useParams();
-    const router = useRouter();
-    const slug = params.slug as string;
+interface CustomCakePageProps {
+    params: Promise<{ slug: string }>;
+}
 
-    const [product, setProduct] = useState<Product | null>(null);
-    const [loading, setLoading] = useState(true);
+export async function generateMetadata({ params }: CustomCakePageProps): Promise<Metadata> {
+    const { slug } = await params;
+    const cake = await fetchPublicProductBySlug(slug, 'cake');
 
-    useEffect(() => {
-        if (!slug) return;
-
-        const fetchProduct = async () => {
-            setLoading(true);
-            try {
-                const { data, error } = await supabase
-                    .from('products')
-                    .select('*')
-                    .eq('product_type', 'cake');
-
-                if (error) throw error;
-
-                if (data) {
-                    const { generateProductSlug } = await import('@/lib/slugify');
-                    const found = data.find((p) => generateProductSlug({ id: p.id, name: p.name }) === slug);
-                    setProduct(found ? (found as Product) : null);
-                }
-            } catch (err) {
-                console.error('Error fetching cake:', err);
-            } finally {
-                setLoading(false);
-            }
+    if (!cake) {
+        return {
+            title: 'Custom Cake Details',
+            robots: { index: false, follow: false },
         };
-
-        fetchProduct();
-    }, [slug]);
-
-    if (loading) {
-        return (
-            <main className="min-h-screen bg-white">
-                <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3">
-                    <Link href="/custom-cakes" className="inline-flex items-center gap-2 text-sai-charcoal">
-                        <ArrowLeft className="w-5 h-5" />
-                        <span className="font-medium">Back</span>
-                    </Link>
-                </div>
-                <div className="max-w-4xl mx-auto p-4">
-                    <ProductSkeleton />
-                </div>
-            </main>
-        );
     }
 
-    if (!product) {
-        return notFound();
-    }
+    const title = truncateText(cake.name, 42);
+    const description = formatSeoDescription(
+        cake.description,
+        `Request a custom quote for ${cake.name} from Sugar & Icing in Brickfields, Kuala Lumpur. Local pickup and postcode 50470 delivery.`
+    );
+    const canonicalPath = `/custom-cakes/${slug}`;
+    const imageUrl = cake.image_url ? toAbsoluteUrl(cake.image_url) : undefined;
+
+    return {
+        title,
+        description,
+        alternates: { canonical: canonicalPath },
+        openGraph: {
+            type: 'website',
+            title: `${title} | ${SITE_NAME}`,
+            description,
+            url: toAbsoluteUrl(canonicalPath),
+            ...(imageUrl ? { images: [{ url: imageUrl, alt: cake.name }] } : {}),
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title: `${title} | ${SITE_NAME}`,
+            description,
+            ...(imageUrl ? { images: [imageUrl] } : {}),
+        },
+    };
+}
+
+export default async function CustomCakeMobilePage({ params }: CustomCakePageProps) {
+    const { slug } = await params;
+    const cake = await fetchPublicProductBySlug(slug, 'cake');
+
+    const breadcrumbData = buildBreadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Custom Cakes', path: '/custom-cakes' },
+        { name: cake?.name ?? 'Custom Cake', path: `/custom-cakes/${slug}` },
+    ]);
+
+    const productJsonLd: Record<string, unknown> | null = cake
+        ? {
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: cake.name,
+              description: formatSeoDescription(
+                  cake.description,
+                  `Custom celebration cake inspired by ${cake.name}, made to order by Sugar & Icing in Brickfields, Kuala Lumpur.`
+              ),
+              sku: cake.id,
+              ...(cake.image_url ? { image: [toAbsoluteUrl(cake.image_url)] } : {}),
+              brand: {
+                  '@type': 'Brand',
+                  name: SITE_NAME,
+              },
+              offers: {
+                  '@type': 'Offer',
+                  url: toAbsoluteUrl(`/custom-cakes/${slug}`),
+                  priceCurrency: 'MYR',
+                  price: cake.base_price.toFixed(2),
+                  availability: cake.is_available
+                      ? 'https://schema.org/InStock'
+                      : 'https://schema.org/OutOfStock',
+                  seller: {
+                      '@type': 'Organization',
+                      name: SITE_NAME,
+                  },
+              },
+          }
+        : null;
 
     return (
-        <main className="min-h-screen bg-white">
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3">
-                <Link href="/custom-cakes" className="inline-flex items-center gap-2 text-sai-charcoal">
-                    <ArrowLeft className="w-5 h-5" />
-                    <span className="font-medium">Back</span>
-                </Link>
-            </div>
-
-            <div className="max-w-5xl mx-auto md:py-8 md:h-[calc(100vh-60px)]">
-                <CakeDetailContent
-                    cakeName={product.name}
-                    imageUrl={product.image_url || undefined}
-                    description={product.description || undefined}
-                    onClose={() => router.push('/custom-cakes')}
-                />
-            </div>
-        </main>
+        <>
+            <JsonLd data={breadcrumbData} />
+            {productJsonLd && <JsonLd data={productJsonLd} />}
+            <CustomCakeDetailClient />
+        </>
     );
 }

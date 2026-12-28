@@ -7,6 +7,8 @@ const scriptSrc = [
     ...(isDev ? ["'unsafe-eval'"] : []),
     'https://js.stripe.com',
     'https://challenges.cloudflare.com',
+    'https://www.googletagmanager.com',
+    'https://va.vercel-scripts.com',
 ].join(' ');
 
 const nextConfig: NextConfig = {
@@ -47,10 +49,10 @@ const nextConfig: NextConfig = {
                             "default-src 'self'",
                             `script-src ${scriptSrc}`,
                             "style-src 'self' 'unsafe-inline'",
-                            "img-src 'self' blob: data: https://*.supabase.co",
+                            "img-src 'self' blob: data: https://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com",
                             "media-src 'self' blob: https://*.supabase.co",
                             "font-src 'self' data:",
-                            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://challenges.cloudflare.com",
+                            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://challenges.cloudflare.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://vitals.vercel-insights.com",
                             "frame-src 'self' https://js.stripe.com https://challenges.cloudflare.com",
                             "frame-ancestors 'none'",
                             "object-src 'none'",

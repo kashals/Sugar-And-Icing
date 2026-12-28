@@ -1,12 +1,16 @@
+import type { Metadata } from 'next';
 import { createPublicClient } from '@/lib/supabase/public';
 import type { Product } from '@/hooks/useProductFilters';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
 import OtherTreatsClient from './_components/OtherTreatsClient';
 
 export const revalidate = 60;
 
-export const metadata = {
-    title: 'Other Treats - Sugar & Icing',
-    description: 'Browse cupcakes, brownies, fruitcakes, and seasonal bakes.',
+export const metadata: Metadata = {
+    title: 'Other Treats',
+    description:
+        'Order fresh cupcakes, fudgy brownies, fruitcakes, loaves, and seasonal small-batch bakes from Brickfields, Kuala Lumpur for pickup or 50470 delivery.',
+    alternates: { canonical: '/other-treats' },
 };
 
 function formatCategoryLabel(rawType: string): string {
@@ -53,10 +57,18 @@ export default async function OtherTreatsPage() {
     }
 
     return (
-        <OtherTreatsClient
-            initialProducts={initialProducts}
-            initialCategories={initialCategories}
-            initialCategoryMap={initialCategoryMap}
-        />
+        <>
+            <JsonLd
+                data={buildBreadcrumbJsonLd([
+                    { name: 'Home', path: '/' },
+                    { name: 'Other Treats', path: '/other-treats' },
+                ])}
+            />
+            <OtherTreatsClient
+                initialProducts={initialProducts}
+                initialCategories={initialCategories}
+                initialCategoryMap={initialCategoryMap}
+            />
+        </>
     );
 }

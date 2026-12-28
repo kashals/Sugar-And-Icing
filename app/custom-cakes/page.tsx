@@ -1,12 +1,16 @@
+import type { Metadata } from 'next';
 import { createPublicClient } from '@/lib/supabase/public';
 import type { Product } from '@/hooks/useProductFilters';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
 import CustomCakesClient from './_components/CustomCakesClient';
 
 export const revalidate = 60;
 
-export const metadata = {
-    title: 'Custom Cakes - Sugar & Icing',
-    description: 'Explore custom cake creations and estimate pricing for your celebration.',
+export const metadata: Metadata = {
+    title: 'Custom Cakes',
+    description:
+        'Explore custom celebration cake designs and estimate pricing for birthdays, weddings, and events in Brickfields, Kuala Lumpur. Request a quote online.',
+    alternates: { canonical: '/custom-cakes' },
 };
 
 export default async function CustomCakesPage() {
@@ -43,10 +47,18 @@ export default async function CustomCakesPage() {
     }));
 
     return (
-        <CustomCakesClient
-            initialCakes={initialCakes}
-            initialOptions={optionsRes.data ?? []}
-            initialWhatsapp={settingsRes.data?.whatsapp_number ?? '60108091351'}
-        />
+        <>
+            <JsonLd
+                data={buildBreadcrumbJsonLd([
+                    { name: 'Home', path: '/' },
+                    { name: 'Custom Cakes', path: '/custom-cakes' },
+                ])}
+            />
+            <CustomCakesClient
+                initialCakes={initialCakes}
+                initialOptions={optionsRes.data ?? []}
+                initialWhatsapp={settingsRes.data?.whatsapp_number ?? '60108091351'}
+            />
+        </>
     );
 }

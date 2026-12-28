@@ -9,6 +9,7 @@ import { fetchUserProfile } from '@/lib/services/authService';
 import AllergenBadge from './AllergenBadge';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { useCart } from '@/hooks/useCart';
+import { trackAddToCart, trackViewItem } from '@/lib/analytics';
 import type { Product } from '@/types';
 import { Modal } from './ui/Modal';
 import {
@@ -156,6 +157,12 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                 }
 
                 setProduct(productData as unknown as Product);
+                trackViewItem({
+                    item_id: productData.id,
+                    item_name: productData.name,
+                    item_category: productData.product_type,
+                    price: Number(productData.base_price) || 0,
+                });
 
                 if (productData.customizable) {
                     const { data: optionsData } = await supabase
@@ -320,6 +327,13 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
             description: product.description,
             category: product.product_type,
             metadata: currentMetadata as unknown as Record<string, unknown>,
+        });
+        trackAddToCart({
+            item_id: product.id,
+            item_name: product.name,
+            item_category: product.product_type,
+            price: unitPrice,
+            quantity,
         });
         setIsAdded(true);
         setTimeout(() => {

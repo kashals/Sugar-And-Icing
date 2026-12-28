@@ -1,14 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPageLayout } from '@/app/components/LegalPageLayout';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
 
 export const metadata: Metadata = {
-    title: 'Privacy Policy - Sugar & Icing',
-    description: 'How Sugar & Icing collects, uses, and protects your account and order information.',
+    title: 'Privacy Policy',
+    description:
+        'Learn how Sugar & Icing collects, uses, stores, and protects your account, delivery address, and order details when ordering from our Kuala Lumpur bakery.',
+    alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPolicyPage() {
     return (
+        <>
+        <JsonLd
+            data={buildBreadcrumbJsonLd([
+                { name: 'Home', path: '/' },
+                { name: 'Privacy Policy', path: '/privacy' },
+            ])}
+        />
         <LegalPageLayout
             mobileTitle="Privacy policy"
             title="Privacy policy"
@@ -83,5 +93,6 @@ export default function PrivacyPolicyPage() {
                 },
             ]}
         />
+        </>
     );
 }

@@ -1,14 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPageLayout } from '@/app/components/LegalPageLayout';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
 
 export const metadata: Metadata = {
-    title: 'Data Deletion - Sugar & Icing',
-    description: 'Instructions for deleting your Sugar & Icing account and associated personal data.',
+    title: 'Data Deletion',
+    description:
+        'Step-by-step instructions to delete your Sugar & Icing account, saved addresses, and linked Google or Facebook sign-in data from our Kuala Lumpur bakery app.',
+    alternates: { canonical: '/data-deletion' },
 };
 
 export default function DataDeletionPage() {
     return (
+        <>
+        <JsonLd
+            data={buildBreadcrumbJsonLd([
+                { name: 'Home', path: '/' },
+                { name: 'Data Deletion', path: '/data-deletion' },
+            ])}
+        />
         <LegalPageLayout
             mobileTitle="Data deletion"
             title="User data deletion"
@@ -55,5 +65,6 @@ export default function DataDeletionPage() {
                 },
             ]}
         />
+        </>
     );
 }

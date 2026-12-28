@@ -26,7 +26,7 @@ export function LegalPageLayout({
         <div className="min-h-screen bg-canvas pb-28 lg:pb-16">
             <MobileTopBar title={mobileTitle} backHref="/" />
 
-            <main className="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 pt-6 lg:pt-28">
+            <div className="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 pt-6 lg:pt-28">
                 <div className="mb-6">
                     <p className="text-xs font-medium text-ink-muted mb-2">
                         Last updated {lastUpdated}
@@ -53,6 +53,12 @@ export function LegalPageLayout({
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-muted">
+                    <Link href="/delivery" className="hover:text-ink transition-colors">
+                        Delivery &amp; pickup
+                    </Link>
+                    <Link href="/refund-policy" className="hover:text-ink transition-colors">
+                        Refunds &amp; cancellations
+                    </Link>
                     <Link href="/privacy" className="hover:text-ink transition-colors">
                         Privacy policy
                     </Link>
@@ -63,7 +69,7 @@ export function LegalPageLayout({
                         Data deletion
                     </Link>
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

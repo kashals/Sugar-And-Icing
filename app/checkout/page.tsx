@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 
 import { useCheckout } from '@/hooks/useCheckout';
+import { trackBeginCheckout } from '@/lib/analytics';
 import ContactInfo from './_components/ContactInfo';
 import DeliveryOptions from './_components/DeliveryOptions';
 import PaymentForm from './_components/PaymentForm';
@@ -21,12 +22,29 @@ function CheckoutContent() {
     const router = useRouter();
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const checkout = useCheckout(turnstileToken);
+    const trackedBeginCheckoutRef = useRef(false);
 
     useEffect(() => {
         if (!checkout.loading && !checkout.user) {
             router.push('/login?redirect=/checkout');
         }
     }, [checkout.loading, checkout.user, router]);
+
+    useEffect(() => {
+        if (trackedBeginCheckoutRef.current) return;
+        if (!checkout.clientSecret || checkout.cartItems.length === 0) return;
+        trackedBeginCheckoutRef.current = true;
+        trackBeginCheckout(
+            checkout.cartItems.map((item) => ({
+                item_id: item.productId,
+                item_name: item.name,
+                item_category: item.category,
+                price: Number(item.price) || 0,
+                quantity: item.quantity,
+            })),
+            checkout.cartTotal
+        );
+    }, [checkout.clientSecret, checkout.cartItems, checkout.cartTotal]);
 
     if (checkout.loading) {
         return (

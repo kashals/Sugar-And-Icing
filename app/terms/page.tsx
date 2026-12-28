@@ -1,14 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPageLayout } from '@/app/components/LegalPageLayout';
+import { JsonLd, buildBreadcrumbJsonLd } from '@/app/components/JsonLd';
 
 export const metadata: Metadata = {
-    title: 'Terms of Service - Sugar & Icing',
-    description: 'Terms governing orders, custom cake quotes, delivery, and pickup from Sugar & Icing.',
+    title: 'Terms of Service',
+    description:
+        'Terms governing online treat orders, custom cake quotes, advance notice, studio pickup, local delivery, and cancellations at Sugar & Icing Kuala Lumpur.',
+    alternates: { canonical: '/terms' },
 };
 
 export default function TermsOfServicePage() {
     return (
+        <>
+        <JsonLd
+            data={buildBreadcrumbJsonLd([
+                { name: 'Home', path: '/' },
+                { name: 'Terms of Service', path: '/terms' },
+            ])}
+        />
         <LegalPageLayout
             mobileTitle="Terms of service"
             title="Terms of service"
@@ -27,7 +37,7 @@ export default function TermsOfServicePage() {
                     heading: 'Custom cake quotes',
                     body: (
                         <p>
-                            Designs shown in our Custom Cakes gallery serve as visual references. Because each custom cake varies in size, ingredients, and decoration complexity, final pricing and availability are confirmed directly with our baker via WhatsApp before payment.
+                            Designs shown in our Custom Cakes gallery serve as visual references. Because each custom cake varies in size, ingredients, and decoration complexity, final pricing and availability are confirmed directly with our baker via in-app chat or WhatsApp before payment.
                         </p>
                     ),
                 },
@@ -59,6 +69,14 @@ export default function TermsOfServicePage() {
                                 sugarandicingshop@gmail.com
                             </a>{' '}
                             as soon as possible. See also our{' '}
+                            <Link href="/delivery" className="text-rose hover:underline">
+                                Delivery &amp; pickup info
+                            </Link>
+                            ,{' '}
+                            <Link href="/refund-policy" className="text-rose hover:underline">
+                                Refund policy
+                            </Link>
+                            , and{' '}
                             <Link href="/privacy" className="text-rose hover:underline">
                                 Privacy policy
                             </Link>
@@ -68,5 +86,6 @@ export default function TermsOfServicePage() {
                 },
             ]}
         />
+        </>
     );
 }

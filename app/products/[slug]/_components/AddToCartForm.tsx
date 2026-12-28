@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useCart } from '@/hooks/useCart';
+import { trackAddToCart } from '@/lib/analytics';
 import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import type { ProductOption } from '@/hooks/useProductDetails';
@@ -162,6 +163,14 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
             description: product.description,
             category: product.product_type,
             metadata: currentMetadata as unknown as Record<string, unknown>,
+        });
+
+        trackAddToCart({
+            item_id: product.id,
+            item_name: product.name,
+            item_category: product.product_type,
+            price: unitPrice,
+            quantity,
         });
 
         setIsAdded(true);

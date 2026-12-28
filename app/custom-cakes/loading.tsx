@@ -4,7 +4,7 @@ import GalleryListItemSkeleton from '@/app/components/GalleryListItemSkeleton';
 
 export default function Loading() {
     return (
-        <main className="min-h-screen bg-canvas relative pb-32 lg:pb-12">
+        <div className="min-h-screen bg-canvas relative pb-32 lg:pb-12">
             <div className="lg:hidden sticky top-0 z-30 bg-surface/95 border-b border-hairline px-4 h-14 flex items-center justify-between">
                 <Skeleton className="h-5 w-32" />
                 <Skeleton className="w-9 h-9 rounded-[10px]" />
@@ -49,6 +49,6 @@ export default function Loading() {
                     ))}
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

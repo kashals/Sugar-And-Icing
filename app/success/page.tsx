@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
+import { trackPurchase } from '@/lib/analytics';
 import MobileTopBar from '@/app/components/MobileTopBar';
 import SuccessCard from './_components/SuccessCard';
 
@@ -18,6 +19,9 @@ function SuccessContent() {
     useEffect(() => {
         if (paymentStatus === 'succeeded') {
             clearCart();
+            if (orderId) {
+                trackPurchase(orderId);
+            }
         }
 
         if (paymentIntentId && paymentStatus !== 'failed') {
@@ -34,6 +38,9 @@ function SuccessContent() {
                     if (data.success) {
                         setVerified(true);
                         clearCart();
+                        if (orderId) {
+                            trackPurchase(orderId);
+                        }
                     }
                 })
                 .catch((err) => console.error('Verification request failed:', err));

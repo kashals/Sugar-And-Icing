@@ -119,6 +119,12 @@ export default function Footer() {
                 <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-canvas/55">
                     <p>© {currentYear} Sugar &amp; Icing. Baked in Kuala Lumpur.</p>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                        <Link href="/delivery" className="hover:text-canvas transition-colors">
+                            Delivery &amp; pickup
+                        </Link>
+                        <Link href="/refund-policy" className="hover:text-canvas transition-colors">
+                            Refunds &amp; cancellations
+                        </Link>
                         <Link href="/privacy" className="hover:text-canvas transition-colors">
                             Privacy
                         </Link>
