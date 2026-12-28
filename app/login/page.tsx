@@ -152,7 +152,6 @@ function AuthContent() {
                     fill
                     sizes="50vw"
                     className="object-cover"
-                    priority
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/20 to-transparent" />
                 <div className="absolute bottom-12 left-12 right-12 max-w-md space-y-3 text-canvas">

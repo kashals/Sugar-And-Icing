@@ -126,6 +126,7 @@ export default function CakeDetailContent({
                         alt={cakeName}
                         fill
                         sizes="(max-width: 768px) 100vw, 50vw"
+                        priority={headingLevel === 'h1'}
                         className="object-cover"
                     />
                 ) : (

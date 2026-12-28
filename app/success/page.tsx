@@ -5,22 +5,20 @@ import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { trackPurchase } from '@/lib/analytics';
+import { uuidSchema } from '@/lib/validations';
 import MobileTopBar from '@/app/components/MobileTopBar';
 import SuccessCard from './_components/SuccessCard';
 
 function SuccessContent() {
     const searchParams = useSearchParams();
-    const orderId = searchParams.get('orderId');
+    const rawOrderId = searchParams.get('orderId');
+    const orderId = rawOrderId && uuidSchema.safeParse(rawOrderId).success ? rawOrderId : null;
     const paymentStatus = searchParams.get('redirect_status');
     const paymentIntentId = searchParams.get('payment_intent');
     const { clearCart } = useCart();
     const [verified, setVerified] = useState(false);
 
     useEffect(() => {
-        if (paymentStatus === 'succeeded') {
-            clearCart();
-        }
-
         if (paymentIntentId && paymentStatus !== 'failed') {
             fetch('/api/payment/verify', {
                 method: 'POST',
@@ -34,7 +32,7 @@ function SuccessContent() {
                 .then((data: { success?: boolean; totalAmount?: number }) => {
                     if (data.success) {
                         setVerified(true);
-                        clearCart();
+                        void clearCart();
                         if (orderId) {
                             trackPurchase(orderId, data.totalAmount);
                         }

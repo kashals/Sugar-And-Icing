@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Star, Image as ImageIcon, Video, ChevronLeft, ChevronRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -8,19 +8,13 @@ import { Modal, ModalBody, ModalHeader } from './ui/Modal';
 
 interface FullReview {
     id: string;
-    product_id: string | null;
-    user_id: string | null;
     rating: number;
     comment: string | null;
+    author_name: string;
     is_anonymous?: boolean | null;
     images: string[] | null;
     video_urls: string[] | null;
     created_at: string;
-    profiles?: {
-        first_name: string | null;
-        last_name: string | null;
-        username?: string | null;
-    } | null;
 }
 
 interface ReviewsViewerModalProps {
@@ -53,22 +47,11 @@ export default function ReviewsViewerModal({
         const loadReviews = async () => {
             setLoading(true);
             try {
-                const { data, error } = await supabase
-                    .from('reviews')
-                    .select(`
-                        id,
-                        product_id,
-                        user_id,
-                        rating,
-                        comment,
-                        is_anonymous,
-                        images,
-                        video_urls,
-                        created_at,
-                        profiles:user_id (first_name, last_name, username)
-                    `)
-                    .eq('product_id', productId)
-                    .order('created_at', { ascending: false });
+                const { data, error } = await supabase.rpc('get_public_product_reviews', {
+                    p_product_id: productId,
+                    p_limit: 50,
+                    p_offset: 0,
+                });
 
                 if (!active) return;
 
@@ -77,21 +60,16 @@ export default function ReviewsViewerModal({
                     return;
                 }
 
-                const normalized: FullReview[] = data.map((row) => {
-                    const prof = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-                    return {
-                        id: row.id,
-                        product_id: row.product_id,
-                        user_id: row.user_id,
-                        rating: row.rating,
-                        comment: row.comment,
-                        is_anonymous: row.is_anonymous,
-                        images: row.images,
-                        video_urls: row.video_urls,
-                        created_at: row.created_at ?? new Date().toISOString(),
-                        profiles: prof ?? null,
-                    };
-                });
+                const normalized: FullReview[] = data.map((row) => ({
+                    id: row.id,
+                    rating: row.rating,
+                    comment: row.comment,
+                    author_name: row.author_name || 'Customer',
+                    is_anonymous: row.is_anonymous,
+                    images: row.images,
+                    video_urls: row.video_urls,
+                    created_at: row.created_at ?? new Date().toISOString(),
+                }));
                 setReviews(normalized);
             } catch {
                 if (active) setReviews([]);
@@ -106,13 +84,17 @@ export default function ReviewsViewerModal({
         };
     }, [isOpen, productId, supabase]);
 
-    const filteredReviews = reviews.filter((review) => {
-        if (!selectedRatings.includes(review.rating)) return false;
-        if (mediaOnly && !((review.images && review.images.length > 0) || (review.video_urls && review.video_urls.length > 0))) {
-            return false;
-        }
-        return true;
-    });
+    const filteredReviews = useMemo(
+        () =>
+            reviews.filter((review) => {
+                if (!selectedRatings.includes(review.rating)) return false;
+                if (mediaOnly && !((review.images && review.images.length > 0) || (review.video_urls && review.video_urls.length > 0))) {
+                    return false;
+                }
+                return true;
+            }),
+        [reviews, selectedRatings, mediaOnly]
+    );
 
     const totalPages = Math.ceil(filteredReviews.length / ITEMS_PER_PAGE);
     const paginatedReviews = filteredReviews.slice(
@@ -120,9 +102,13 @@ export default function ReviewsViewerModal({
         currentPage * ITEMS_PER_PAGE
     );
 
-    const averageRating = reviews.length > 0
-        ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-        : '0.0';
+    const averageRating = useMemo(
+        () =>
+            reviews.length > 0
+                ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+                : '0.0',
+        [reviews]
+    );
 
     const toggleRating = (rating: number) => {
         setSelectedRatings((prev) =>
@@ -247,7 +233,7 @@ export default function ReviewsViewerModal({
                                                     ))}
                                                 </div>
                                                 <span className="text-sm font-medium text-ink">
-                                                    {review.is_anonymous ? 'Anonymous' : (review.profiles?.username || review.profiles?.first_name || 'Customer')}
+                                                    {review.is_anonymous ? 'Anonymous' : (review.author_name || 'Customer')}
                                                 </span>
                                             </div>
                                             <p className="text-xs text-ink-muted tabular-nums">

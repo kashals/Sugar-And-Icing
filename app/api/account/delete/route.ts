@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getActiveUser } from '@/lib/auth/getActiveUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { deleteAccountSchema } from '@/lib/validations';
 import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
@@ -12,12 +13,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
         }
 
-        const supabase = await createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        const active = await getActiveUser();
+        if (!active) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
+        const { user } = active;
+        const supabase = await createClient();
 
         const rawBody: unknown = await request.json().catch(() => null);
         const parsed = deleteAccountSchema.safeParse(rawBody);
@@ -28,23 +29,24 @@ export async function POST(request: NextRequest) {
 
         const admin = createAdminClient();
 
-        const { data: profile, error: profileError } = await admin
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-
-        if (profileError) {
-            console.error('Error verifying account role:', profileError.message);
-            return NextResponse.json({ error: 'Unable to verify account permissions.' }, { status: 500 });
-        }
-
-        if (profile?.role === 'admin') {
+        if (active.isAdmin) {
             return NextResponse.json(
                 { error: 'Administrator accounts cannot be self-deleted.' },
                 { status: 403 }
             );
         }
+
+        const { error: tempBanError } = await admin.auth.admin.updateUserById(user.id, {
+            ban_duration: '1h',
+        });
+        if (tempBanError) {
+            console.error('Failed to lock account for deletion:', tempBanError.message);
+            return NextResponse.json({ error: 'Unable to prepare account deletion.' }, { status: 500 });
+        }
+
+        const rollbackBan = async () => {
+            await admin.auth.admin.updateUserById(user.id, { ban_duration: 'none' }).catch(() => undefined);
+        };
 
         const { data: activeOrders, error: ordersError } = await admin
             .from('orders')
@@ -53,11 +55,13 @@ export async function POST(request: NextRequest) {
             .not('status', 'in', `(${TERMINAL_ORDER_STATUSES.map((s) => `"${s}"`).join(',')})`);
 
         if (ordersError) {
+            await rollbackBan();
             console.error('Error checking active orders:', ordersError.message);
             return NextResponse.json({ error: 'Unable to verify active orders.' }, { status: 500 });
         }
 
         if (activeOrders && activeOrders.length > 0) {
+            await rollbackBan();
             return NextResponse.json(
                 {
                     error: 'Cannot delete account with active orders.',
@@ -74,11 +78,27 @@ export async function POST(request: NextRequest) {
                 delivery_address_snapshot: null,
                 updated_at: new Date().toISOString(),
             })
-            .eq('user_id', user.id);
+            .eq('user_id', user.id)
+            .in('status', [...TERMINAL_ORDER_STATUSES]);
 
         if (anonymizeError) {
+            await rollbackBan();
             console.error('Error anonymizing completed orders:', anonymizeError.message);
             return NextResponse.json({ error: 'Unable to anonymize order history.' }, { status: 500 });
+        }
+
+        const { data: remainingActive } = await admin
+            .from('orders')
+            .select('id')
+            .eq('user_id', user.id)
+            .limit(1);
+
+        if (remainingActive && remainingActive.length > 0) {
+            await rollbackBan();
+            return NextResponse.json(
+                { error: 'Active orders were detected while deleting your account. Please try again later.' },
+                { status: 409 }
+            );
         }
 
         const { data: conversations } = await admin
@@ -142,11 +162,31 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        await admin.from('cart_items').delete().eq('user_id', user.id);
-        await admin.from('addresses').delete().eq('user_id', user.id);
-        await admin.from('special_occasions').delete().eq('user_id', user.id);
-        await admin.from('notifications').delete().eq('user_id', user.id);
-        await admin.from('recently_viewed').delete().eq('user_id', user.id);
+        const { data: avatarFiles } = await admin.storage
+            .from('avatars')
+            .list(user.id, { limit: 100 });
+        if (avatarFiles && avatarFiles.length > 0) {
+            const avatarPaths = avatarFiles
+                .map((f) => f.name)
+                .filter((name) => name && !name.includes('..') && !name.includes('/'))
+                .map((name) => `${user.id}/${name}`);
+            if (avatarPaths.length > 0) {
+                const { error: avatarRemoveError } = await admin.storage
+                    .from('avatars')
+                    .remove(avatarPaths);
+                if (avatarRemoveError) {
+                    console.warn('Avatar cleanup warning:', avatarRemoveError.message);
+                }
+            }
+        }
+
+        await Promise.all([
+            admin.from('cart_items').delete().eq('user_id', user.id),
+            admin.from('addresses').delete().eq('user_id', user.id),
+            admin.from('special_occasions').delete().eq('user_id', user.id),
+            admin.from('notifications').delete().eq('user_id', user.id),
+            admin.from('recently_viewed').delete().eq('user_id', user.id),
+        ]);
         await admin.from('profiles').delete().eq('id', user.id);
 
         await supabase.auth.signOut({ scope: 'global' });

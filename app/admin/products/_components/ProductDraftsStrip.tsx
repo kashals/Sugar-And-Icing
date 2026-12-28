@@ -79,7 +79,7 @@ export function ProductDraftsStrip({
                                                 fill
                                                 sizes="44px"
                                                 className="object-cover"
-                                                unoptimized
+                                                unoptimized={thumb.startsWith('blob:') || thumb.startsWith('data:')}
                                             />
                                         ) : (
                                             <Package className="w-4 h-4 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />

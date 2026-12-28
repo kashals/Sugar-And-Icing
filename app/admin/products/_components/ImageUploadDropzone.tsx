@@ -4,12 +4,13 @@ import { useCallback, useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { X, Loader2, ImagePlus, AlertCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { detectImageFormatFromBytes } from '@/lib/chat-media';
 import { deleteUploadedProductImage } from '../_actions';
 import { cn } from '@/lib/utils';
 
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 const SUPABASE_BUCKET = 'product-images';
 
 interface ImageUploadDropzoneProps {
@@ -86,7 +87,7 @@ export default function ImageUploadDropzone({
 
     const validateFile = (file: File): string | null => {
         if (!ACCEPTED_TYPES.includes(file.type)) {
-            return `"${file.name}" is not a supported image type. Use JPG, PNG, WebP, or GIF.`;
+            return `"${file.name}" is not a supported image type. Use JPG, PNG, WebP, or AVIF.`;
         }
         if (file.size > MAX_FILE_SIZE_BYTES) {
             return `"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${MAX_FILE_SIZE_MB} MB.`;
@@ -96,16 +97,31 @@ export default function ImageUploadDropzone({
 
     const uploadFile = useCallback(
         async (file: File, fileId: string) => {
+            const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+            const detected = detectImageFormatFromBytes(headerBytes);
+            if (!detected) {
+                setUploadingFiles((prev) =>
+                    prev.map((f) =>
+                        f.id === fileId
+                            ? { ...f, progress: 'error', error: 'Invalid image file' }
+                            : f
+                    )
+                );
+                setError('Only valid JPG, PNG, WebP, or AVIF images are allowed.');
+                return;
+            }
+
             const supabase = createClient();
-            const ext = (file.name.split('.').pop() || 'jpg')
-                .toLowerCase()
-                .replace(/[^a-z0-9]/g, '');
-            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${detected.ext}`;
             const filePath = `products/${fileName}`;
 
             const { error: uploadError } = await supabase.storage
                 .from(SUPABASE_BUCKET)
-                .upload(filePath, file, { cacheControl: '3600', upsert: false });
+                .upload(filePath, file, {
+                    cacheControl: '3600',
+                    contentType: detected.mime,
+                    upsert: false,
+                });
 
             if (uploadError) {
                 setUploadingFiles((prev) =>
@@ -245,8 +261,9 @@ export default function ImageUploadDropzone({
                                 src={img.url}
                                 alt={`${label} ${idx + 1}`}
                                 fill
+                                sizes="(max-width: 640px) 33vw, 180px"
                                 className="object-cover"
-                                unoptimized
+                                unoptimized={img.url.startsWith('blob:') || img.url.startsWith('data:')}
                             />
 
                             {img.type === 'uploading' && img.progress === 'uploading' && (
@@ -328,7 +345,7 @@ export default function ImageUploadDropzone({
                             {isDragOver ? 'Drop images here' : 'Click or drag images to upload'}
                         </span>
                         <span className="text-[11px] text-ink-muted">
-                            JPG, PNG, WebP, or GIF up to {MAX_FILE_SIZE_MB} MB
+                            JPG, PNG, WebP, or AVIF up to {MAX_FILE_SIZE_MB} MB
                         </span>
                     </button>
                 )

@@ -15,9 +15,11 @@ const LIMITS = {
     account: { max: 15, windowMs: 60_000, prefix: '@sugar-icing/account' },
     reviews: { max: 10, windowMs: 60_000, prefix: '@sugar-icing/reviews' },
     chat: { max: 25, windowMs: 60_000, prefix: '@sugar-icing/chat' },
+    chatRead: { max: 120, windowMs: 60_000, prefix: '@sugar-icing/chat-read' },
     chatActivity: { max: 60, windowMs: 60_000, prefix: '@sugar-icing/chat-activity' },
     chatUpload: { max: 10, windowMs: 60_000, prefix: '@sugar-icing/chat-upload' },
     adminChat: { max: 60, windowMs: 60_000, prefix: '@sugar-icing/admin-chat' },
+    adminDrafts: { max: 30, windowMs: 60_000, prefix: '@sugar-icing/admin-drafts' },
 } as const;
 
 export type RateLimitBucket = keyof typeof LIMITS;
@@ -58,6 +60,15 @@ export const chatRatelimit = redis
       })
     : null;
 
+export const chatReadRatelimit = redis
+    ? new Ratelimit({
+          redis,
+          limiter: Ratelimit.slidingWindow(LIMITS.chatRead.max, '60 s'),
+          analytics: false,
+          prefix: LIMITS.chatRead.prefix,
+      })
+    : null;
+
 export const chatActivityRatelimit = redis
     ? new Ratelimit({
           redis,
@@ -85,6 +96,15 @@ export const adminChatRatelimit = redis
       })
     : null;
 
+export const adminDraftsRatelimit = redis
+    ? new Ratelimit({
+          redis,
+          limiter: Ratelimit.slidingWindow(LIMITS.adminDrafts.max, '60 s'),
+          analytics: false,
+          prefix: LIMITS.adminDrafts.prefix,
+      })
+    : null;
+
 export const ratelimit = paymentRatelimit;
 
 const LIMITERS: Record<RateLimitBucket, Ratelimit | null> = {
@@ -92,9 +112,11 @@ const LIMITERS: Record<RateLimitBucket, Ratelimit | null> = {
     account: accountRatelimit,
     reviews: reviewsRatelimit,
     chat: chatRatelimit,
+    chatRead: chatReadRatelimit,
     chatActivity: chatActivityRatelimit,
     chatUpload: chatUploadRatelimit,
     adminChat: adminChatRatelimit,
+    adminDrafts: adminDraftsRatelimit,
 };
 
 const REDIS_COOLDOWN_MS = 60_000;
@@ -118,8 +140,17 @@ function checkMemoryRateLimit(bucket: RateLimitBucket, key: string): boolean {
 
     active.push(now);
     if (!fallbackWindows.has(mapKey) && fallbackWindows.size >= MAX_FALLBACK_KEYS) {
-        const oldestKey = fallbackWindows.keys().next().value;
-        if (oldestKey) fallbackWindows.delete(oldestKey);
+        const pruneCutoff = now - 60_000;
+        for (const [k, timestamps] of fallbackWindows.entries()) {
+            const last = timestamps[timestamps.length - 1];
+            if (!last || last <= pruneCutoff) {
+                fallbackWindows.delete(k);
+            }
+        }
+        if (fallbackWindows.size >= MAX_FALLBACK_KEYS) {
+            const oldestKey = fallbackWindows.keys().next().value;
+            if (oldestKey) fallbackWindows.delete(oldestKey);
+        }
     }
     fallbackWindows.set(mapKey, active);
     return true;
@@ -143,11 +174,14 @@ export async function checkRateLimit(bucket: RateLimitBucket, key: string): Prom
 }
 
 export function getClientIp(headers: Headers): string {
+    const vercelForwarded = headers.get('x-vercel-forwarded-for');
+    if (vercelForwarded) {
+        const first = vercelForwarded.split(',')[0]?.trim();
+        if (first) return first;
+    }
+
     const realIp = headers.get('x-real-ip')?.trim();
     if (realIp) return realIp;
-
-    const cfIp = headers.get('cf-connecting-ip')?.trim();
-    if (cfIp) return cfIp;
 
     const forwarded = headers.get('x-forwarded-for');
     if (forwarded) {

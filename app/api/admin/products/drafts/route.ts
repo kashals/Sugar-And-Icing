@@ -43,12 +43,29 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     const admin = createAdminClient();
 
+    if (!parsed.data.draftId) {
+        const { count: draftCount, error: countError } = await admin
+            .from('product_drafts')
+            .select('id', { count: 'exact', head: true })
+            .eq('created_by', auth.session.userId);
+
+        if (countError) {
+            return NextResponse.json({ error: 'Unable to save draft' }, { status: 500 });
+        }
+        if ((draftCount ?? 0) >= 20) {
+            return NextResponse.json(
+                { error: 'Draft limit reached (20). Delete an older draft first.' },
+                { status: 409 }
+            );
+        }
+    }
+
     if (parsed.data.draftId) {
         const { data, error } = await admin
             .from('product_drafts')
             .update({
                 title,
-                payload: sanitized.data as unknown as Json,
+                payload: sanitized.data as unknown as NonNullable<Json>,
                 updated_at: now,
             })
             .eq('id', parsed.data.draftId)
@@ -71,7 +88,7 @@ export async function POST(req: NextRequest) {
         .insert({
             created_by: auth.session.userId,
             title,
-            payload: sanitized.data as unknown as Json,
+            payload: sanitized.data as unknown as NonNullable<Json>,
             updated_at: now,
         })
         .select('id, updated_at')

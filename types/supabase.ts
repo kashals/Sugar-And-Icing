@@ -106,6 +106,31 @@ export type Database = {
           },
         ]
       }
+      categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       chat_conversations: {
         Row: {
           admin_last_read_at: string | null
@@ -120,7 +145,7 @@ export type Database = {
           last_message_preview: string
           last_message_sender_role: string | null
           product_id: string | null
-          specs: Json
+          specs: NonNullable<Json>
           status: string
           subject: string
           topic: string
@@ -140,7 +165,7 @@ export type Database = {
           last_message_preview?: string
           last_message_sender_role?: string | null
           product_id?: string | null
-          specs?: Json
+          specs?: NonNullable<Json>
           status?: string
           subject: string
           topic: string
@@ -159,13 +184,108 @@ export type Database = {
           last_message_preview?: string
           last_message_sender_role?: string | null
           product_id?: string | null
-          specs?: Json
+          specs?: NonNullable<Json>
           status?: string
           subject?: string
           topic?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chat_conversations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_conversations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "admin_products_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          message_type: string
+          offer_id: string | null
+          sender_id: string
+          sender_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          message_type?: string
+          offer_id?: string | null
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          message_type?: string
+          offer_id?: string | null
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "quote_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_typing_status: {
         Row: {
@@ -193,117 +313,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      chat_messages: {
-        Row: {
-          attachments: Json
-          body: string
-          conversation_id: string
-          created_at: string
-          id: string
-          message_type: string
-          offer_id: string | null
-          sender_id: string
-          sender_role: string
-        }
-        ComputedFields: never
-        Insert: {
-          attachments?: Json
-          body?: string
-          conversation_id: string
-          created_at?: string
-          id?: string
-          message_type?: string
-          offer_id?: string | null
-          sender_id: string
-          sender_role: string
-        }
-        Update: {
-          attachments?: Json
-          body?: string
-          conversation_id?: string
-          created_at?: string
-          id?: string
-          message_type?: string
-          offer_id?: string | null
-          sender_id?: string
-          sender_role?: string
-        }
-        Relationships: []
-      }
-      quote_offers: {
-        Row: {
-          conversation_id: string
-          created_at: string
-          created_by: string
-          delivery_type: string
-          description: string
-          expires_at: string
-          id: string
-          order_id: string | null
-          quantity: number
-          quoted_price: number
-          responded_at: string | null
-          status: string
-          title: string
-        }
-        ComputedFields: never
-        Insert: {
-          conversation_id: string
-          created_at?: string
-          created_by: string
-          delivery_type?: string
-          description?: string
-          expires_at: string
-          id?: string
-          order_id?: string | null
-          quantity?: number
-          quoted_price: number
-          responded_at?: string | null
-          status?: string
-          title: string
-        }
-        Update: {
-          conversation_id?: string
-          created_at?: string
-          created_by?: string
-          delivery_type?: string
-          description?: string
-          expires_at?: string
-          id?: string
-          order_id?: string | null
-          quantity?: number
-          quoted_price?: number
-          responded_at?: string | null
-          status?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      categories: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          display_order: number | null
-          id: string
-          name: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string
-          name: string
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string
-          name?: string
-        }
-        Relationships: []
       }
       notifications: {
         Row: {
@@ -474,14 +483,22 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_quote_offer_id_fkey"
+            columns: ["quote_offer_id"]
+            isOneToOne: false
+            referencedRelation: "quote_offers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       product_drafts: {
         Row: {
           created_at: string
           created_by: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           title: string
           updated_at: string
         }
@@ -490,7 +507,7 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           title?: string
           updated_at?: string
         }
@@ -498,7 +515,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           title?: string
           updated_at?: string
         }
@@ -737,6 +754,98 @@ export type Database = {
           valid_until?: string | null
         }
         Relationships: []
+      }
+      quote_offers: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string
+          delivery_type: string
+          description: string
+          expires_at: string
+          id: string
+          order_id: string | null
+          quantity: number
+          quoted_price: number
+          responded_at: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by: string
+          delivery_type?: string
+          description?: string
+          expires_at: string
+          id?: string
+          order_id?: string | null
+          quantity?: number
+          quoted_price: number
+          responded_at?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string
+          delivery_type?: string
+          description?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          quantity?: number
+          quoted_price?: number
+          responded_at?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_offers_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders_view"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "quote_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recently_viewed: {
         Row: {
@@ -1011,6 +1120,14 @@ export type Database = {
         Args: { p_customer_id: string; p_offer_id: string }
         Returns: string
       }
+      announce_promotion: {
+        Args: { p_message: string; p_title: string; p_type?: string }
+        Returns: undefined
+      }
+      auto_complete_delivered_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       create_quote_offer: {
         Args: {
           p_admin_id: string
@@ -1028,6 +1145,34 @@ export type Database = {
           offer_id: string
         }[]
       }
+      deduct_stock_atomic: { Args: { order_items: Json }; Returns: boolean }
+      expire_abandoned_pending_orders: {
+        Args: { p_older_than_minutes?: number }
+        Returns: {
+          order_id: string
+          stripe_payment_intent_id: string
+        }[]
+      }
+      get_public_product_reviews: {
+        Args: { p_limit?: number; p_offset?: number; p_product_id: string }
+        Returns: {
+          author_name: string
+          comment: string
+          created_at: string
+          helpful_count: number
+          id: string
+          images: string[]
+          is_anonymous: boolean
+          is_verified_purchase: boolean
+          rating: number
+          video_urls: string[]
+        }[]
+      }
+      increment_times_sold_atomic: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_chat_read: {
         Args: {
           p_conversation_id: string
@@ -1036,6 +1181,8 @@ export type Database = {
         }
         Returns: string
       }
+      restore_stock_atomic: { Args: { order_items: Json }; Returns: boolean }
+      revoke_user_sessions: { Args: { p_user_id: string }; Returns: undefined }
       send_chat_message: {
         Args: {
           p_attachments?: Json
@@ -1060,21 +1207,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      announce_promotion: {
-        Args: { p_message: string; p_title: string; p_type?: string }
-        Returns: undefined
-      }
-      auto_complete_delivered_orders: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      deduct_stock_atomic: { Args: { order_items: Json }; Returns: boolean }
-      increment_times_sold_atomic: {
-        Args: { p_order_id: string }
-        Returns: undefined
-      }
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
-      restore_stock_atomic: { Args: { order_items: Json }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

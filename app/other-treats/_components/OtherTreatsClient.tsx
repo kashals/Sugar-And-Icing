@@ -1,15 +1,20 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { generateProductSlug } from '@/lib/slugify';
 import { useProductFilters, type Product } from '@/hooks/useProductFilters';
-import ProductDetailModal from '@/app/components/ProductDetailModal';
 import MobileTopBar from '@/app/components/MobileTopBar';
 import MenuHeader from './MenuHeader';
 import MenuFilterBar from './MenuFilterBar';
 import ProductGrid from './ProductGrid';
+
+const ProductDetailModal = dynamic(
+    () => import('@/app/components/ProductDetailModal'),
+    { ssr: false }
+);
 
 interface OtherTreatsClientProps {
     initialProducts: Product[];

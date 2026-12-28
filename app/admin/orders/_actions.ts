@@ -282,7 +282,7 @@ export async function refundStripeOrder(
         .from('orders')
         .update({ status: 'refunded', updated_at: new Date().toISOString() })
         .eq('id', order.id)
-        .eq('status', order.status)
+        .in('status', [...REVENUE_ORDER_STATUSES])
         .select('id')
         .maybeSingle();
 
@@ -292,8 +292,18 @@ export async function refundStripeOrder(
     }
 
     if (!updatedRow) {
+        const { data: latestOrder } = await admin
+            .from('orders')
+            .select('status')
+            .eq('id', order.id)
+            .maybeSingle();
         revalidateOrderPaths(order.id);
-        return { success: true, message: 'Order was already updated to Refunded.' };
+        if (latestOrder?.status.toLowerCase() === 'refunded') {
+            return { success: true, message: 'Order was already updated to Refunded.' };
+        }
+        return {
+            error: 'Refund succeeded in Stripe, but order status changed concurrently. Use Sync Stripe to update.',
+        };
     }
 
     revalidateOrderPaths(order.id);

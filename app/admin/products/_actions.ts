@@ -65,6 +65,7 @@ async function isProductImageReferenced(
 }
 
 function revalidateProductPaths() {
+    revalidatePath('/');
     revalidatePath('/admin/products');
     revalidatePath('/admin/inventory');
     revalidatePath('/admin');
@@ -173,8 +174,8 @@ function parseProductFormData(formData: FormData) {
         name,
         description,
         size_variant: sizeVariantRaw || null,
-        base_price: Math.round(basePriceRaw * 100) / 100,
-        premium_price: premiumPrice !== null ? Math.round(premiumPrice * 100) / 100 : null,
+        base_price: basePriceRaw,
+        premium_price: premiumPrice,
         category_id: categoryIdRaw ? categoryIdRaw : null,
         product_type: productTypeRaw || 'other',
         image_url: imageUrlRaw || null,
@@ -222,6 +223,9 @@ export async function getCategories() {
 
 export async function createCategory(name: string) {
     await requireAdminAction();
+    if (typeof name !== 'string') {
+        return { error: 'Category name is required.' };
+    }
     const parsed = categorySchema.safeParse({
         name: sanitizePlainText(name, PRODUCT_LIMITS.CATEGORY_NAME_MAX),
     });
@@ -322,7 +326,7 @@ export async function saveProductDraft(
             .from('product_drafts')
             .update({
                 title,
-                payload: sanitized.data as unknown as Json,
+                payload: sanitized.data as unknown as NonNullable<Json>,
                 updated_at: now,
             })
             .eq('id', validId.data)
@@ -347,7 +351,7 @@ export async function saveProductDraft(
         .insert({
             created_by: session.userId,
             title,
-            payload: sanitized.data as unknown as Json,
+            payload: sanitized.data as unknown as NonNullable<Json>,
             updated_at: now,
         })
         .select('id, updated_at')
@@ -655,7 +659,7 @@ export async function bulkDeleteProducts(
 
 export async function deleteUploadedProductImage(url: string): Promise<void> {
     await requireAdminAction();
-    if (!isAllowedProductImageUrl(url)) return;
+    if (typeof url !== 'string' || !isAllowedProductImageUrl(url)) return;
     const path = extractProductStoragePath(url);
     if (!path) return;
 
@@ -719,6 +723,16 @@ export async function addProductOption(
     description?: string
 ) {
     await requireAdminAction();
+    if (
+        typeof productType !== 'string' ||
+        typeof category !== 'string' ||
+        typeof name !== 'string' ||
+        typeof priceModifier !== 'number' ||
+        typeof isPremium !== 'boolean' ||
+        (description !== undefined && typeof description !== 'string')
+    ) {
+        return { error: 'Invalid choice details.' };
+    }
     const parsed = productOptionSchema.safeParse({
         product_type: productType.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_'),
         option_category: category,
@@ -754,6 +768,15 @@ export async function updateProductOption(
     description?: string
 ) {
     await requireAdminAction();
+    if (
+        typeof optionId !== 'string' ||
+        typeof name !== 'string' ||
+        typeof priceModifier !== 'number' ||
+        typeof isPremium !== 'boolean' ||
+        (description !== undefined && typeof description !== 'string')
+    ) {
+        return { error: 'Invalid choice details.' };
+    }
     const parsed = productOptionUpdateSchema.safeParse({
         optionId,
         option_name: sanitizePlainText(name, PRODUCT_LIMITS.OPTION_NAME_MAX),

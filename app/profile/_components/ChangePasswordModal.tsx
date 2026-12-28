@@ -4,6 +4,8 @@ import { useId, useState } from 'react';
 import { Eye, EyeOff, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { passwordSchema } from '@/lib/validations';
+import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/app/components/ui/Modal';
 import { buttonClass } from '@/app/components/ui/Button';
 
@@ -91,9 +93,11 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
             }
 
             setSuccess(true);
+            useCart.getState().clearLocalCart();
+            clearChatThreadCache();
+            await supabase.auth.signOut({ scope: 'global' });
 
-            setTimeout(async () => {
-                await supabase.auth.signOut({ scope: 'global' });
+            setTimeout(() => {
                 window.location.assign('/login');
             }, 2000);
         } catch {

@@ -94,6 +94,15 @@ export async function setCustomerActiveState(
         return { error: 'Unable to update sign-in access for this customer.' };
     }
 
+    if (!parsed.data.active) {
+        const { error: revokeError } = await admin.rpc('revoke_user_sessions', {
+            p_user_id: parsed.data.customerId,
+        });
+        if (revokeError) {
+            console.warn('Failed to revoke deactivated user sessions:', revokeError.message);
+        }
+    }
+
     revalidatePath('/admin');
     revalidatePath('/admin/customers');
     revalidatePath(`/admin/customers/${parsed.data.customerId}`);

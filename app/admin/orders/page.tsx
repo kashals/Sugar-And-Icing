@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
@@ -10,7 +11,9 @@ export const metadata = {
 
 export default async function AdminOrdersPage() {
     await requireAdminPage();
-    await autoCompleteOverdueOrders();
+    after(() => {
+        void autoCompleteOverdueOrders();
+    });
     const supabase = await createClient();
 
     const { data: rawOrders, error: ordersError } = await supabase

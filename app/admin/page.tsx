@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import { after } from 'next/server';
 import {
     Package,
     Plus,
@@ -19,9 +21,12 @@ import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
 import { formatCurrency } from '@/lib/utils';
 import { REVENUE_ORDER_STATUSES } from '@/lib/pricing';
 import { ExcelExportButton } from './_components/ExcelExportButton';
-import { DashboardCharts } from './_components/DashboardCharts';
 import { AdminPageHeader } from './_components/AdminPageHeader';
 import { buttonClass } from '@/app/components/ui/Button';
+
+const DashboardCharts = dynamic(
+    () => import('./_components/DashboardCharts').then((m) => m.DashboardCharts)
+);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -69,7 +74,9 @@ interface TopProductAgg {
 
 export default async function AdminDashboardPage() {
     await requireAdminPage();
-    await autoCompleteOverdueOrders();
+    after(() => {
+        void autoCompleteOverdueOrders();
+    });
     const supabase = await createClient();
 
     const [ordersRes, productsRes, customersRes, settingsRes, orderItemsRes] = await Promise.all([

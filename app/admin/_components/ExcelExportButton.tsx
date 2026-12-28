@@ -26,7 +26,7 @@ interface ExcelExportButtonProps {
 }
 
 function neutralizeFormula(value: string): string {
-    return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /^[\t\r\n]|^\s*[=+\-@]/.test(value) ? `'${value}` : value;
 }
 
 export function ExcelExportButton({

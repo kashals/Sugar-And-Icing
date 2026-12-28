@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 import {
     validateSession,
     signOut,
@@ -100,6 +102,15 @@ export function useProfile() {
 
             const [profileData, addressesData, occasionsData] = await loadAllUserData(session.user.id);
 
+            if (profileData?.deactivated_at) {
+                useCart.getState().clearLocalCart();
+                clearChatThreadCache();
+                const supabase = createClient();
+                await supabase.auth.signOut();
+                window.location.assign('/login?error=deactivated');
+                return;
+            }
+
             setProfile(profileData);
             setAddresses(addressesData);
             setOccasions(occasionsData);
@@ -126,7 +137,8 @@ export function useProfile() {
                 .select('*, order_items(*, products(id, name, image_url, gallery_images, product_type, description))', { count: 'exact' })
                 .eq('user_id', userId)
                 .order('updated_at', { ascending: false, nullsFirst: false })
-                .order('created_at', { ascending: false });
+                .order('created_at', { ascending: false })
+                .limit(50);
 
             if (error) throw error;
 
@@ -309,6 +321,8 @@ export function useProfile() {
 
     async function handleSignOut() {
         try {
+            useCart.getState().clearLocalCart();
+            clearChatThreadCache();
             await signOut();
             router.push('/login');
         } catch {

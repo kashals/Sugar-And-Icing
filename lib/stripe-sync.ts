@@ -54,17 +54,41 @@ export async function restoreOrderStockAtomic(
     admin: ReturnType<typeof createAdminClient>,
     orderId: string
 ): Promise<void> {
-    const { data: orderItems } = await admin
+    const { data: order, error: orderError } = await admin
+        .from('orders')
+        .select('quote_offer_id')
+        .eq('id', orderId)
+        .maybeSingle();
+
+    if (orderError) {
+        console.error('Failed to check order before restoring stock:', orderError.message);
+        throw new Error('Failed to check order before restoring stock.');
+    }
+
+    if (order?.quote_offer_id) {
+        return;
+    }
+
+    const { data: orderItems, error: itemsError } = await admin
         .from('order_items')
         .select('product_id, quantity')
         .eq('order_id', orderId);
+
+    if (itemsError) {
+        console.error('Failed to load order items for stock restore:', itemsError.message);
+        throw new Error('Failed to load order items for stock restore.');
+    }
 
     const stockItems = (orderItems ?? [])
         .filter((item): item is { product_id: string; quantity: number } => Boolean(item.product_id))
         .map((item) => ({ id: item.product_id, quantity: item.quantity }));
 
     if (stockItems.length > 0) {
-        await admin.rpc('restore_stock_atomic', { order_items: stockItems });
+        const { error: rpcError } = await admin.rpc('restore_stock_atomic', { order_items: stockItems });
+        if (rpcError) {
+            console.error('restore_stock_atomic failed:', rpcError.message);
+            throw new Error('Failed to restore product stock.');
+        }
     }
 }
 
@@ -72,7 +96,7 @@ export async function reconcileOrderWithStripe(orderId: string): Promise<StripeR
     const admin = createAdminClient();
     const { data: order, error: fetchError } = await admin
         .from('orders')
-        .select('id, user_id, status, total_amount, stripe_payment_intent_id, receipt_url, payment_method')
+        .select('id, user_id, status, total_amount, stripe_payment_intent_id, receipt_url, payment_method, quote_offer_id')
         .eq('id', orderId)
         .single();
 
@@ -163,8 +187,11 @@ export async function reconcileOrderWithStripe(orderId: string): Promise<StripeR
             }
 
             if (transitioned) {
-                await admin.rpc('increment_times_sold_atomic', { p_order_id: order.id });
-                if (order.user_id) {
+                const { error: soldError } = await admin.rpc('increment_times_sold_atomic', { p_order_id: order.id });
+                if (soldError) {
+                    console.error('Stripe sync increment_times_sold_atomic failed:', soldError.message);
+                }
+                if (order.user_id && !order.quote_offer_id) {
                     await admin.from('cart_items').delete().eq('user_id', order.user_id);
                 }
                 return {

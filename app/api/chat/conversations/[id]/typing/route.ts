@@ -24,14 +24,12 @@ export async function POST(
             return NextResponse.json({ error: 'Invalid conversation identifier.' }, { status: 400 });
         }
 
-        const [viewer, rawBody] = await Promise.all([
-            resolveChatViewer(),
-            request.json().catch(() => null) as Promise<unknown>,
-        ]);
-
+        const viewer = await resolveChatViewer();
         if (!viewer) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
+
+        const rawBody: unknown = await request.json().catch(() => null);
 
         const parsed = typingSchema.safeParse(rawBody);
         if (!parsed.success) {

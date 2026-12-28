@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { ArrowLeft, Eye, EyeOff, Check, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { passwordSchema } from '@/lib/validations';
+import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 import { buttonClass } from '@/app/components/ui/Button';
 
 function isRecoverySession(accessToken: string | undefined): boolean {
@@ -88,8 +90,10 @@ export default function ResetPasswordPage() {
                 setError('Unable to update password. Request a new reset link and try again.');
             } else {
                 setSuccess(true);
-                setTimeout(async () => {
-                    await supabase.auth.signOut({ scope: 'global' });
+                useCart.getState().clearLocalCart();
+                clearChatThreadCache();
+                await supabase.auth.signOut({ scope: 'global' });
+                setTimeout(() => {
                     router.push('/login');
                 }, 2000);
             }
@@ -256,7 +260,6 @@ export default function ResetPasswordPage() {
                     fill
                     sizes="50vw"
                     className="object-cover"
-                    priority
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/20 to-transparent" />
                 <div className="absolute bottom-12 left-12 right-12 max-w-md space-y-3 text-canvas">

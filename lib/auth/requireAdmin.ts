@@ -29,13 +29,18 @@ export const getAdminSession = cache(async (): Promise<{ status: 'ok'; session: 
         return { status: 'unauthenticated' };
     }
 
+    const bannedUntil = (user as { banned_until?: string | null }).banned_until;
+    if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
+        return { status: 'forbidden' };
+    }
+
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, email, avatar_url, role')
+        .select('id, first_name, last_name, email, avatar_url, role, deactivated_at')
         .eq('id', user.id)
         .single();
 
-    if (profileError || !profile || profile.role !== 'admin') {
+    if (profileError || !profile || profile.role !== 'admin' || profile.deactivated_at) {
         return { status: 'forbidden' };
     }
 

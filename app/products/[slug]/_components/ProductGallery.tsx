@@ -20,6 +20,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                                         alt={`${productName} image ${index + 1}`}
                                         fill
                                         sizes="(max-width: 768px) 100vw, 50vw"
+                                        priority={index === 0}
                                         className="object-cover"
                                     />
                                 </div>

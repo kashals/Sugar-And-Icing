@@ -100,6 +100,10 @@ export default function SignInForm({ setErrors, errors }: SignInFormProps) {
             window.location.assign(redirectPath);
         } catch {
             setErrors({ general: 'Unable to sign in right now. Please try again.' });
+            if (window.turnstile) {
+                window.turnstile.reset();
+            }
+            setTurnstileToken(null);
         } finally {
             setLoading(false);
         }

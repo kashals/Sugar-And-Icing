@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { RealtimeChannel, User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 
 const FOCUS_THROTTLE_MS = 60_000;
 
@@ -72,7 +73,15 @@ export default function AuthSync() {
                         table: 'profiles',
                         filter: `id=eq.${user.id}`,
                     },
-                    () => {
+                    async (payload) => {
+                        const next = payload.new as { deactivated_at?: string | null } | null;
+                        if (next?.deactivated_at) {
+                            useCart.getState().clearLocalCart();
+                            clearChatThreadCache();
+                            await supabase.auth.signOut();
+                            window.location.assign('/login?error=deactivated');
+                            return;
+                        }
                         window.dispatchEvent(new Event('profile-updated'));
                     }
                 )
@@ -98,7 +107,6 @@ export default function AuthSync() {
                     },
                     () => {
                         window.dispatchEvent(new Event('notifications-updated'));
-                        void syncWithUser();
                     }
                 )
                 .on(
@@ -123,8 +131,9 @@ export default function AuthSync() {
                         filter: `id=eq.${user.id}`,
                     },
                     async () => {
+                        useCart.getState().clearLocalCart();
+                        clearChatThreadCache();
                         await supabase.auth.signOut();
-                        useCart.getState().clearCart();
                         router.replace('/');
                         window.location.reload();
                     }
@@ -149,7 +158,8 @@ export default function AuthSync() {
                     void supabase.removeChannel(realtimeChannel);
                     realtimeChannel = null;
                 }
-                useCart.getState().clearCart();
+                useCart.getState().clearLocalCart();
+                clearChatThreadCache();
                 router.refresh();
                 router.push('/');
             }

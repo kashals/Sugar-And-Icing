@@ -118,6 +118,10 @@ export default function SignUpForm({ setErrors, errors, onSuccess }: SignUpFormP
             onSuccess(signUpEmail);
         } catch {
             setErrors({ general: 'Failed to create account. Please try again.' });
+            if (window.turnstile) {
+                window.turnstile.reset();
+            }
+            setTurnstileToken(null);
         } finally {
             setLoading(false);
         }

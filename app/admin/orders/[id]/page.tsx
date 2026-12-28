@@ -11,12 +11,12 @@ import {
     Package,
     ExternalLink,
 } from 'lucide-react';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
 import { formatCurrency, getInitials } from '@/lib/utils';
 import { isSafeStripeReceiptUrl } from '@/lib/pricing';
 import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
-import { reconcileOrderWithStripe } from '@/lib/stripe-sync';
 import { uuidSchema } from '@/lib/validations';
 import { AdminPageHeader } from '../../_components/AdminPageHeader';
 import { StatusSelect } from '../_components/StatusSelect';
@@ -60,7 +60,9 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
     if (!uuidSchema.safeParse(id).success) {
         notFound();
     }
-    await autoCompleteOverdueOrders();
+    after(() => {
+        void autoCompleteOverdueOrders();
+    });
     const supabase = await createClient();
 
     const { data: order, error: orderError } = await supabase
@@ -71,19 +73,6 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
     if (orderError || !order) {
         notFound();
-    }
-
-    if (
-        order.stripe_payment_intent_id &&
-        order.status.toLowerCase() !== 'cancelled' &&
-        order.status.toLowerCase() !== 'refunded'
-    ) {
-        const synced = await reconcileOrderWithStripe(order.id);
-        if (synced.success) {
-            if (synced.status) order.status = synced.status;
-            if (synced.receiptUrl) order.receipt_url = synced.receiptUrl;
-            if (synced.paymentMethod) order.payment_method = synced.paymentMethod;
-        }
     }
 
     const [{ data: profile }, { data: items }] = await Promise.all([
@@ -166,6 +155,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                                                 src={profile.avatar_url}
                                                 alt={customerName}
                                                 fill
+                                                sizes="44px"
                                                 className="object-cover"
                                             />
                                         ) : (
@@ -220,6 +210,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                                                                     src={img}
                                                                     alt={item.product_name}
                                                                     fill
+                                                                    sizes="44px"
                                                                     className="object-cover"
                                                                 />
                                                             ) : (
@@ -291,6 +282,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                                                                                 src={img}
                                                                                 alt={item.product_name}
                                                                                 fill
+                                                                                sizes="44px"
                                                                                 className="object-cover"
                                                                             />
                                                                         ) : (

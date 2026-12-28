@@ -14,7 +14,7 @@ interface SuccessCardProps {
 export default function SuccessCard({ orderId, paymentStatus, verified }: SuccessCardProps) {
     const prefersReduced = useReducedMotion();
     const isFailed = paymentStatus === 'failed';
-    const isSuccess = !isFailed && (paymentStatus === 'succeeded' || verified === true);
+    const isSuccess = !isFailed && verified === true;
 
     return (
         <motion.div
@@ -72,7 +72,7 @@ export default function SuccessCard({ orderId, paymentStatus, verified }: Succes
                 <div className="flex flex-col gap-2.5 pt-2">
                     {isFailed && orderId ? (
                         <Link
-                            href={`/checkout?orderId=${orderId}`}
+                            href={`/checkout?orderId=${encodeURIComponent(orderId)}`}
                             className="w-full min-h-[44px] bg-rose text-surface py-2.5 rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors flex items-center justify-center"
                         >
                             Retry payment

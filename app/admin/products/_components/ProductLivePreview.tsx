@@ -166,7 +166,7 @@ export default function ProductLivePreview({
                                         fill
                                         sizes="(max-width: 1024px) 100vw, 440px"
                                         className="object-cover"
-                                        unoptimized
+                                        unoptimized={imageUrl.startsWith('blob:') || imageUrl.startsWith('data:')}
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-sm text-ink-muted">
@@ -230,7 +230,7 @@ export default function ProductLivePreview({
                                                 fill
                                                 sizes="(max-width: 1024px) 100vw, 360px"
                                                 className="object-cover"
-                                                unoptimized
+                                                unoptimized={imageUrl.startsWith('blob:') || imageUrl.startsWith('data:')}
                                             />
                                         ) : (
                                             <div className="w-full h-full bg-canvas flex items-center justify-center text-sm text-ink-muted">
@@ -252,7 +252,7 @@ export default function ProductLivePreview({
                                                         fill
                                                         sizes="48px"
                                                         className="object-cover"
-                                                        unoptimized
+                                                        unoptimized={img.startsWith('blob:') || img.startsWith('data:')}
                                                     />
                                                 </div>
                                             ))}

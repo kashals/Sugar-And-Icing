@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { ArrowLeft, Star, Camera, Video, CheckCircle, AlertCircle, X, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
-import { useProfile } from '@/hooks/useProfile';
 import type { Order, OrderItem } from '@/types';
 
 const supabase = createClient();
@@ -46,7 +45,7 @@ function extractProductId(item: OrderItem): string | undefined {
 export default function RateOrderPage({ params }: { params: Promise<{ orderId: string }> }) {
     const { orderId } = use(params);
     const router = useRouter();
-    const { user } = useProfile();
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
     const [order, setOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
@@ -70,6 +69,7 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
                     router.replace('/login');
                     return;
                 }
+                setCurrentUserId(currentUserId);
 
                 const { data, error } = await supabase
                     .from('orders')
@@ -223,10 +223,10 @@ export default function RateOrderPage({ params }: { params: Promise<{ orderId: s
         if (hasSubmitted) return;
         setSubmitting(true);
         try {
-            if (!user?.id) {
+            if (!currentUserId) {
                 throw new Error('You must be signed in to submit a review.');
             }
-            const reviewerId = user.id;
+            const reviewerId = currentUserId;
 
             for (const key of Object.keys(reviews)) {
                 const res = validateMedia(reviews[key].media);

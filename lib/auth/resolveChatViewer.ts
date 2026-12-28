@@ -18,15 +18,24 @@ export const resolveChatViewer = cache(async (): Promise<ChatViewer | null> => {
         return null;
     }
 
+    const bannedUntil = (user as { banned_until?: string | null }).banned_until;
+    if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
+        return null;
+    }
+
     const admin = createAdminClient();
-    const { data: profile } = await admin
+    const { data: profile, error: profileError } = await admin
         .from('profiles')
-        .select('role')
+        .select('role, deactivated_at')
         .eq('id', user.id)
         .maybeSingle();
 
+    if (profileError || !profile || profile.deactivated_at) {
+        return null;
+    }
+
     return {
         userId: user.id,
-        role: profile?.role === 'admin' ? 'admin' : 'customer',
+        role: profile.role === 'admin' ? 'admin' : 'customer',
     };
 });

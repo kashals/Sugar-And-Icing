@@ -9,6 +9,7 @@ const supabase = createClient();
 
 interface CartState {
     items: CartItem[];
+    ownerUserId: string | null;
     isOpen: boolean;
     isLoading: boolean;
     setLoading: (loading: boolean) => void;
@@ -16,6 +17,7 @@ interface CartState {
     removeItem: (itemId: string) => Promise<void>;
     updateQuantity: (itemId: string, quantity: number) => Promise<void>;
     clearCart: () => Promise<void>;
+    clearLocalCart: () => void;
     addItems: (items: CartItem[]) => Promise<void>;
     toggleCart: () => void;
     setIsOpen: (isOpen: boolean) => void;
@@ -24,6 +26,8 @@ interface CartState {
     syncWithUser: () => Promise<void>;
     mergeLocalCart: (userId: string) => Promise<void>;
 }
+
+let activeMergePromise: Promise<void> | null = null;
 
 function getMetadataKey(meta: unknown): string {
     return createStableMetadataKey(
@@ -35,6 +39,7 @@ export const useCart = create<CartState>()(
     persist(
         (set, get) => ({
             items: [],
+            ownerUserId: null,
             isOpen: false,
             isLoading: true,
             setLoading: (isLoading) => set({ isLoading }),
@@ -193,11 +198,13 @@ export const useCart = create<CartState>()(
 
             clearCart: async () => {
                 set({ items: [] });
-                const { data: { user } } = await supabase.auth.getUser();
-                if (user) {
-                    await supabase.from('cart_items').delete().eq('user_id', user.id);
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session?.user) {
+                    await supabase.from('cart_items').delete().eq('user_id', session.user.id);
                 }
             },
+
+            clearLocalCart: () => set({ items: [], ownerUserId: null }),
 
             toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
 
@@ -241,49 +248,72 @@ export const useCart = create<CartState>()(
                                 : {}) as Record<string, unknown>,
                         });
                     }
-                    set({ items });
+                    set({ items, ownerUserId: user.id });
                 }
             },
 
             mergeLocalCart: async (userId: string) => {
-                const localItems = get().items;
-                if (localItems.length === 0) return;
-
-                set({ items: [], isLoading: true });
-                try {
-                    for (const item of localItems) {
-                        const normalizedMeta = normalizeItemMetadata(item.metadata) as unknown as Record<string, unknown>;
-                        const key = getMetadataKey(normalizedMeta);
-                        const { data: existingRows } = await supabase
-                            .from('cart_items')
-                            .select('id, quantity, metadata')
-                            .eq('user_id', userId)
-                            .eq('product_id', item.productId);
-
-                        const match = existingRows?.find((row) => getMetadataKey(row.metadata) === key);
-
-                        if (match) {
-                            await supabase
-                                .from('cart_items')
-                                .update({ quantity: match.quantity + item.quantity })
-                                .eq('id', match.id);
-                        } else {
-                            await supabase.from('cart_items').insert({
-                                user_id: userId,
-                                product_id: item.productId,
-                                quantity: item.quantity,
-                                unit_price: item.price,
-                                metadata: normalizedMeta as unknown as Json,
-                            });
-                        }
-                    }
-
-                    await get().syncWithUser();
-                } catch (error) {
-                    console.error('Error merging cart:', error instanceof Error ? error.message : 'unknown');
-                } finally {
-                    set({ isLoading: false });
+                if (activeMergePromise) {
+                    await activeMergePromise;
+                    return;
                 }
+
+                const { items: localItems, ownerUserId } = get();
+                if (ownerUserId !== null && ownerUserId !== userId) {
+                    set({ items: [], ownerUserId: userId, isLoading: true });
+                    try {
+                        await get().syncWithUser();
+                    } finally {
+                        set({ isLoading: false });
+                    }
+                    return;
+                }
+                if (localItems.length === 0 || ownerUserId === userId) {
+                    set({ ownerUserId: userId });
+                    await get().syncWithUser();
+                    return;
+                }
+
+                activeMergePromise = (async () => {
+                    set({ items: [], ownerUserId: userId, isLoading: true });
+                    try {
+                        for (const item of localItems) {
+                            const normalizedMeta = normalizeItemMetadata(item.metadata) as unknown as Record<string, unknown>;
+                            const key = getMetadataKey(normalizedMeta);
+                            const { data: existingRows } = await supabase
+                                .from('cart_items')
+                                .select('id, quantity, metadata')
+                                .eq('user_id', userId)
+                                .eq('product_id', item.productId);
+
+                            const match = existingRows?.find((row) => getMetadataKey(row.metadata) === key);
+
+                            if (match) {
+                                await supabase
+                                    .from('cart_items')
+                                    .update({ quantity: match.quantity + item.quantity })
+                                    .eq('id', match.id);
+                            } else {
+                                await supabase.from('cart_items').insert({
+                                    user_id: userId,
+                                    product_id: item.productId,
+                                    quantity: item.quantity,
+                                    unit_price: item.price,
+                                    metadata: normalizedMeta as unknown as Json,
+                                });
+                            }
+                        }
+
+                        await get().syncWithUser();
+                    } catch (error) {
+                        console.error('Error merging cart:', error instanceof Error ? error.message : 'unknown');
+                    } finally {
+                        set({ isLoading: false });
+                        activeMergePromise = null;
+                    }
+                })();
+
+                await activeMergePromise;
             },
         }),
         {

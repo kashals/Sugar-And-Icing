@@ -94,7 +94,7 @@ export const paymentSchema = z.object({
 
 export const paymentVerifySchema = z.object({
     orderId: z.string().uuid().optional(),
-    paymentIntentId: z.string().min(5).max(255),
+    paymentIntentId: z.string().regex(/^pi_[A-Za-z0-9_]{8,128}$/, 'Invalid payment reference.'),
 });
 
 export const deleteAccountSchema = z.object({

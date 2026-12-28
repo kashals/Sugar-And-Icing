@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Filter, ChevronDown, CheckCircle2, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -10,6 +10,7 @@ import { Modal, ModalHeader } from '@/app/components/ui/Modal';
 import AlertModal from '@/app/components/AlertModal';
 import { useToast } from '@/app/components/ui/ToastProvider';
 import { getAutoCompleteCountdown, getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
+import { isAllowedProductImageUrl } from '@/lib/product-media';
 
 import { CartItem, Order, OrderItem } from '@/types';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
@@ -39,51 +40,92 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
     const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(1);
     const [sortOption, setSortOption] = useState('newest');
+    const [reviewedByOrder, setReviewedByOrder] = useState<Map<string, Set<string>>>(() => new Map());
+    const [reviewsVersion, setReviewsVersion] = useState(0);
     const ITEMS_PER_PAGE = 5;
 
-    const filteredOrders = orders.filter(order => {
+    useEffect(() => {
+        const handler = () => setReviewsVersion((v) => v + 1);
+        window.addEventListener('reviews-updated', handler);
+        return () => window.removeEventListener('reviews-updated', handler);
+    }, []);
 
-        let statusMatch = true;
-
-        if (activeTab !== 'all') {
-            const currentTab = TABS.find(t => t.id === activeTab);
-            if (currentTab?.status) {
-                if (Array.isArray(currentTab.status)) {
-                    statusMatch = currentTab.status.includes(order.status);
-                } else {
-                    statusMatch = order.status === currentTab.status;
+    useEffect(() => {
+        if (!isOpen) return;
+        const orderIds = orders
+            .filter((o) => o.status === 'delivered' || o.status === 'completed')
+            .map((o) => o.id);
+        if (orderIds.length === 0) {
+            return;
+        }
+        let active = true;
+        const supabase = createClient();
+        void (async () => {
+            const { data, error } = await supabase
+                .from('reviews')
+                .select('order_id, product_id')
+                .in('order_id', orderIds);
+            if (!active || error || !data) return;
+            const next = new Map<string, Set<string>>();
+            for (const row of data) {
+                if (!row.order_id || !row.product_id) continue;
+                let set = next.get(row.order_id);
+                if (!set) {
+                    set = new Set<string>();
+                    next.set(row.order_id, set);
                 }
-            } else {
-                statusMatch = false;
+                set.add(row.product_id);
             }
-        }
+            setReviewedByOrder(next);
+        })();
+        return () => {
+            active = false;
+        };
+    }, [isOpen, orders, reviewsVersion]);
 
+    const filteredOrders = useMemo(() => {
+        const queryLower = searchQuery.toLowerCase();
+        return orders.filter(order => {
+            let statusMatch = true;
 
-        const searchMatch =
-            order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            Boolean(
-                order.order_items?.some((item) => {
-                    const prod = Array.isArray(item.products) ? item.products[0] : item.products;
-                    const pName = prod?.name ?? item.product_name ?? '';
-                    return pName.toLowerCase().includes(searchQuery.toLowerCase());
-                })
-            );
+            if (activeTab !== 'all') {
+                const currentTab = TABS.find(t => t.id === activeTab);
+                if (currentTab?.status) {
+                    if (Array.isArray(currentTab.status)) {
+                        statusMatch = currentTab.status.includes(order.status);
+                    } else {
+                        statusMatch = order.status === currentTab.status;
+                    }
+                } else {
+                    statusMatch = false;
+                }
+            }
 
-        return statusMatch && searchMatch;
-    }).sort((a, b) => {
+            const searchMatch =
+                order.id.toLowerCase().includes(queryLower) ||
+                Boolean(
+                    order.order_items?.some((item) => {
+                        const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+                        const pName = prod?.name ?? item.product_name ?? '';
+                        return pName.toLowerCase().includes(queryLower);
+                    })
+                );
 
-        switch (sortOption) {
-            case 'oldest':
-                return new Date(a.updated_at || a.created_at).getTime() - new Date(b.updated_at || b.created_at).getTime();
-            case 'price_high':
-                return b.total_amount - a.total_amount;
-            case 'price_low':
-                return a.total_amount - b.total_amount;
-            case 'newest':
-            default:
-                return new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime();
-        }
-    });
+            return statusMatch && searchMatch;
+        }).sort((a, b) => {
+            switch (sortOption) {
+                case 'oldest':
+                    return new Date(a.updated_at || a.created_at).getTime() - new Date(b.updated_at || b.created_at).getTime();
+                case 'price_high':
+                    return b.total_amount - a.total_amount;
+                case 'price_low':
+                    return a.total_amount - b.total_amount;
+                case 'newest':
+                default:
+                    return new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime();
+            }
+        });
+    }, [orders, activeTab, searchQuery, sortOption]);
 
     // Pagination logic
     const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
@@ -163,7 +205,13 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
                 {paginatedOrders.length > 0 ? (
                     paginatedOrders.map(order => (
-                        <HistoryOrderCard key={order.id} order={order} router={router} onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }} />
+                        <HistoryOrderCard
+                            key={order.id}
+                            order={order}
+                            router={router}
+                            reviewedProductIds={reviewedByOrder.get(order.id)}
+                            onOpenRate={() => { onClose(); window.dispatchEvent(new CustomEvent('open-rate', { detail: order })); }}
+                        />
                     ))
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-ink-muted text-center px-6">
@@ -202,12 +250,39 @@ export default function OrderHistoryModal({ isOpen, onClose, orders }: OrderHist
     );
 }
 
-function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router: AppRouterInstance, onOpenRate?: () => void }) {
+function HistoryOrderCard({
+    order,
+    router,
+    reviewedProductIds,
+    onOpenRate,
+}: {
+    order: Order;
+    router: AppRouterInstance;
+    reviewedProductIds?: Set<string>;
+    onOpenRate?: () => void;
+}) {
     const toast = useToast();
     const { addItems } = useCart();
     const [isBuyingAgain, setIsBuyingAgain] = useState(false);
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-    const [isRated, setIsRated] = useState(false);
+
+    const isRated = useMemo(() => {
+        if (!reviewedProductIds || reviewedProductIds.size === 0) return false;
+        const distinctProductIds = Array.from(
+            new Set(
+                (order.order_items ?? [])
+                    .map((it) => {
+                        if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
+                        if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
+                        if (it.product_id) return it.product_id;
+                        if (it.productId) return it.productId;
+                        return null;
+                    })
+                    .filter((id): id is string => id !== null)
+            )
+        );
+        return distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.has(pid));
+    }, [order.order_items, reviewedProductIds]);
 
     const autoCompleteCountdown =
         order.status === 'delivered'
@@ -233,62 +308,16 @@ function HistoryOrderCard({ order, router, onOpenRate }: { order: Order, router:
         }
     };
 
-    const supabase = createClient();
-
-    const checkRated = async () => {
-        try {
-            const productIds = (order.order_items ?? [])
-                .map((it) => {
-                    if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
-                    if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
-                    if (it.product_id) return it.product_id;
-                    if (it.productId) return it.productId;
-                    return null;
-                })
-                .filter((id): id is string => id !== null);
-
-            if (productIds.length === 0) {
-                setIsRated(false);
-                return;
-            }
-
-            const { data, error } = await supabase
-                .from('reviews')
-                .select('product_id')
-                .in('product_id', productIds)
-                .eq('order_id', order.id);
-
-            if (error) {
-                setIsRated(false);
-                return;
-            }
-
-            const reviewedProductIds = (data ?? [])
-                .map((r) => r.product_id)
-                .filter((id): id is string => Boolean(id));
-
-            const allReviewed = productIds.length > 0 && productIds.every((pid) => reviewedProductIds.includes(pid));
-            setIsRated(allReviewed);
-        } catch {
-            setIsRated(false);
-        }
-    };
-
-    useEffect(() => {
-        void checkRated();
-        const handler = () => {
-            void checkRated();
-        };
-        window.addEventListener('reviews-updated', handler);
-        return () => window.removeEventListener('reviews-updated', handler);
-    }, [order.id, supabase]);
-
     const getImageUrl = (item: OrderItem): string | null => {
         const product = Array.isArray(item.products) ? item.products[0] : item.products;
         if (product?.image_url) return product.image_url;
         if (product?.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
-        if (typeof item.metadata?.image_url === 'string') return item.metadata.image_url;
-        if (typeof item.metadata?.image === 'string') return item.metadata.image;
+        if (typeof item.metadata?.image_url === 'string' && isAllowedProductImageUrl(item.metadata.image_url)) {
+            return item.metadata.image_url;
+        }
+        if (typeof item.metadata?.image === 'string' && isAllowedProductImageUrl(item.metadata.image)) {
+            return item.metadata.image;
+        }
         return null;
     };
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { getActiveUser } from '@/lib/auth/getActiveUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSameOrigin } from '@/lib/security/origin';
 import { uuidSchema } from '@/lib/validations';
@@ -19,15 +19,11 @@ export async function POST(
             return NextResponse.json({ error: 'Invalid order identifier.' }, { status: 400 });
         }
 
-        const supabase = await createClient();
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        const active = await getActiveUser();
+        if (!active) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
+        const { user } = active;
 
         const admin = createAdminClient();
         const { data: order, error: fetchError } = await admin

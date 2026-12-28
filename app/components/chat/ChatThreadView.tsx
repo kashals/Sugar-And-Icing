@@ -88,6 +88,10 @@ function syncTextareaHeight(el: HTMLTextAreaElement | null): void {
 
 const threadCache = new Map<string, ChatThreadDetail>();
 
+export function clearChatThreadCache(): void {
+    threadCache.clear();
+}
+
 function getCacheKey(viewerRole: 'customer' | 'admin', conversationId: string): string {
     return `${viewerRole}:${conversationId}`;
 }
@@ -357,7 +361,6 @@ export function ChatThreadView({
                     { method: 'POST' }
                 );
                 if (res.ok) {
-                    window.dispatchEvent(new Event('notifications-updated'));
                     window.dispatchEvent(new Event('chat-unread-updated'));
                 }
             } catch {
@@ -413,7 +416,6 @@ export function ChatThreadView({
                 }
                 if (!hasUnreadResetRef.current) {
                     hasUnreadResetRef.current = true;
-                    window.dispatchEvent(new Event('notifications-updated'));
                     window.dispatchEvent(new Event('chat-unread-updated'));
                 }
             } catch {

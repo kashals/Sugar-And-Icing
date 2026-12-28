@@ -40,11 +40,8 @@ interface ReviewItem {
     rating: number;
     comment: string | null;
     created_at: string;
+    author_name: string;
     is_anonymous?: boolean | null;
-    profiles?: {
-        first_name: string | null;
-        username?: string | null;
-    } | null;
 }
 
 interface ProductDetailModalProps {
@@ -164,46 +161,55 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                     price: Number(productData.base_price) || 0,
                 });
 
-                if (productData.customizable) {
-                    const { data: optionsData } = await supabase
-                        .from('product_options')
-                        .select('id, product_type, option_category, option_name, is_premium, price_modifier, description')
-                        .eq('product_type', productData.product_type);
+                const [optionsRes, reviewsRes] = await Promise.all([
+                    productData.customizable
+                        ? supabase
+                              .from('product_options')
+                              .select('id, product_type, option_category, option_name, is_premium, price_modifier, description')
+                              .eq('product_type', productData.product_type)
+                        : Promise.resolve({ data: [] as ProductOption[] }),
+                    supabase.rpc('get_public_product_reviews', {
+                        p_product_id: productId,
+                        p_limit: REVIEWS_PAGE_SIZE,
+                        p_offset: 0,
+                    }),
+                ]);
 
-                    if (!active) return;
-                    const loaded = (optionsData ?? []) as ProductOption[];
+                if (!active) return;
+
+                if (productData.customizable) {
+                    const loaded = (optionsRes.data ?? []) as ProductOption[];
                     setOptions(loaded);
-                    await applyUserPreferences(loaded, productData.product_type);
+                    void applyUserPreferences(loaded, productData.product_type);
                 } else {
                     setOptions([]);
                 }
 
-                const { data: reviewsData } = await supabase
-                    .from('reviews')
-                    .select('id, rating, comment, created_at, is_anonymous, profiles:user_id(first_name, username)')
-                    .eq('product_id', productId)
-                    .order('created_at', { ascending: false })
-                    .range(0, REVIEWS_PAGE_SIZE - 1);
-
-                if (active && reviewsData) {
+                const reviewsData = reviewsRes.data;
+                if (reviewsData) {
                     const normalized: ReviewItem[] = reviewsData.map((row) => ({
                         id: row.id,
                         rating: row.rating,
                         comment: row.comment,
                         created_at: row.created_at ?? '',
+                        author_name: row.author_name || 'Customer',
                         is_anonymous: row.is_anonymous,
-                        profiles: Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null),
                     }));
                     setReviews(normalized);
                     setReviewsPage(1);
                     setReviewsHasMore(reviewsData.length === REVIEWS_PAGE_SIZE);
+                } else {
+                    setReviews([]);
+                    setReviewsPage(0);
+                    setReviewsHasMore(false);
                 }
 
-                const { data: { user } } = await supabase.auth.getUser();
-                if (user) {
+                void (async () => {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    if (!user) return;
                     const { trackProductView } = await import('@/lib/services/recentlyViewedService');
                     await trackProductView(user.id, productData.id);
-                }
+                })().catch(() => {});
             } catch (err) {
                 console.error('Error fetching product details:', err instanceof Error ? err.message : 'unknown');
                 if (active) setProduct(null);
@@ -221,13 +227,11 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
         setLoadingMoreReviews(true);
         try {
             const start = reviewsPage * REVIEWS_PAGE_SIZE;
-            const end = start + REVIEWS_PAGE_SIZE - 1;
-            const { data } = await supabase
-                .from('reviews')
-                .select('id, rating, comment, created_at, is_anonymous, profiles:user_id(first_name, username)')
-                .eq('product_id', product.id)
-                .order('created_at', { ascending: false })
-                .range(start, end);
+            const { data } = await supabase.rpc('get_public_product_reviews', {
+                p_product_id: product.id,
+                p_limit: REVIEWS_PAGE_SIZE,
+                p_offset: start,
+            });
 
             if (data && data.length > 0) {
                 const normalized: ReviewItem[] = data.map((row) => ({
@@ -235,8 +239,8 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                     rating: row.rating,
                     comment: row.comment,
                     created_at: row.created_at ?? '',
+                    author_name: row.author_name || 'Customer',
                     is_anonymous: row.is_anonymous,
-                    profiles: Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null),
                 }));
                 setReviews((prev) => [...prev, ...normalized]);
                 setReviewsPage((prev) => prev + 1);
@@ -734,7 +738,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                                     <span className="text-sm font-medium text-ink">
                                                                         {review.is_anonymous
                                                                             ? 'Anonymous'
-                                                                            : review.profiles?.username || review.profiles?.first_name || 'Customer'}
+                                                                            : review.author_name || 'Customer'}
                                                                     </span>
                                                                     <span className="text-xs text-ink-muted tabular-nums">
                                                                         {review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}

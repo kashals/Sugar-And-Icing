@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
-import { createClient } from '@/lib/supabase/server';
+import { getActiveUser } from '@/lib/auth/getActiveUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { paymentSchema } from '@/lib/validations';
 import { verifyTurnstileToken } from '@/lib/turnstile';
-import { getClientIp } from '@/lib/ratelimit';
+import { checkRateLimit, getClientIp } from '@/lib/ratelimit';
 import {
     OFFLINE_PAYMENT_METHODS,
     calculateLineTotal,
@@ -22,11 +22,18 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
         }
 
-        const supabase = await createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        const active = await getActiveUser();
+        if (!active) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+        }
+        const { user } = active;
+
+        const userAllowed = await checkRateLimit('payment', user.id);
+        if (!userAllowed) {
+            return NextResponse.json(
+                { error: 'Too many requests. Please wait a moment and try again.' },
+                { status: 429 }
+            );
         }
 
         const rawBody: unknown = await req.json().catch(() => null);
@@ -132,8 +139,11 @@ export async function POST(req: Request) {
                             .maybeSingle();
 
                         if (synced) {
-                            await admin.rpc('increment_times_sold_atomic', { p_order_id: existingOrder.id });
-                            await admin.from('cart_items').delete().eq('user_id', user.id);
+                            const { error: soldErr } = await admin.rpc('increment_times_sold_atomic', { p_order_id: existingOrder.id });
+                            if (soldErr) console.error('increment_times_sold_atomic failed:', soldErr.message);
+                            if (!existingOrder.quote_offer_id) {
+                                await admin.from('cart_items').delete().eq('user_id', user.id);
+                            }
                         }
 
                         return NextResponse.json(
@@ -161,12 +171,6 @@ export async function POST(req: Request) {
                             orderId: existingOrder.id,
                         });
                     }
-
-                    if (existingIntent.status !== 'canceled') {
-                        await stripe.paymentIntents.cancel(existingIntent.id, {
-                            cancellation_reason: 'abandoned',
-                        });
-                    }
                 } catch (err) {
                     console.warn('Could not reuse existing PaymentIntent:', err instanceof Error ? err.message : 'unknown');
                     return NextResponse.json(
@@ -190,7 +194,7 @@ export async function POST(req: Request) {
                 { idempotencyKey: `order-pi-retry-${existingOrder.id}-${Math.floor(Date.now() / 60000)}` }
             );
 
-            const { data: boundOrder, error: bindError } = await admin
+            let bindQuery = admin
                 .from('orders')
                 .update({
                     stripe_payment_intent_id: paymentIntent.id,
@@ -198,9 +202,13 @@ export async function POST(req: Request) {
                 })
                 .eq('id', existingOrder.id)
                 .eq('user_id', user.id)
-                .eq('status', 'pending_payment')
-                .select('id')
-                .maybeSingle();
+                .eq('status', 'pending_payment');
+
+            bindQuery = existingOrder.stripe_payment_intent_id
+                ? bindQuery.eq('stripe_payment_intent_id', existingOrder.stripe_payment_intent_id)
+                : bindQuery.is('stripe_payment_intent_id', null);
+
+            const { data: boundOrder, error: bindError } = await bindQuery.select('id').maybeSingle();
 
             if (bindError) {
                 await stripe.paymentIntents.cancel(paymentIntent.id).catch(() => undefined);
@@ -213,6 +221,17 @@ export async function POST(req: Request) {
                     { error: 'This order is no longer awaiting payment.' },
                     { status: 409 }
                 );
+            }
+
+            if (
+                existingOrder.stripe_payment_intent_id &&
+                existingOrder.stripe_payment_intent_id !== paymentIntent.id
+            ) {
+                await stripe.paymentIntents
+                    .cancel(existingOrder.stripe_payment_intent_id, {
+                        cancellation_reason: 'abandoned',
+                    })
+                    .catch(() => undefined);
             }
 
             return NextResponse.json({

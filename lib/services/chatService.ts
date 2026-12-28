@@ -378,7 +378,7 @@ export async function createConversation(input: {
             topic: input.topic,
             subject: cleanSubject || 'Quote request',
             product_id: validProductId,
-            specs: cleanSpecs as unknown as Json,
+            specs: cleanSpecs as unknown as NonNullable<Json>,
             status: 'open',
             last_message_at: nowIso,
             last_message_preview: preview,
@@ -507,7 +507,7 @@ export async function getConversationDetail(input: {
         }
     }
 
-    const [signedMap, customerRes, expireRes, markReadRes] = await Promise.all([
+    const [signedMap, customerRes, expireRes] = await Promise.all([
         allPaths.length > 0 ? signChatAttachmentPaths(admin, allPaths) : Promise.resolve({} as Record<string, string>),
         input.viewerRole === 'admin'
             ? admin
@@ -523,20 +523,10 @@ export async function getConversationDetail(input: {
                   .in('id', expiredIds)
                   .eq('status', 'pending')
             : Promise.resolve({ error: null }),
-        needsMarkRead
-            ? admin.rpc('mark_chat_read', {
-                  p_conversation_id: convo.id,
-                  p_viewer_id: input.viewerId,
-                  p_viewer_role: input.viewerRole,
-              })
-            : Promise.resolve({ error: null }),
     ]);
 
     if (expireRes.error) {
         console.error('Failed to expire overdue offers:', expireRes.error.message);
-    }
-    if (markReadRes.error) {
-        console.error('Failed to mark chat read:', markReadRes.error.message);
     }
 
     const messages: ChatMessageDTO[] = (messagesRes.data ?? []).map((msg) => {
@@ -1025,6 +1015,31 @@ export async function convertOfferToOfflineOrder(input: {
                 };
             }
 
+            if (input.markPaid) {
+                const { error: soldErr } = await admin.rpc('increment_times_sold_atomic', {
+                    p_order_id: updatedOrder.id,
+                });
+                if (soldErr) {
+                    console.error('increment_times_sold_atomic failed on offline order:', soldErr.message);
+                }
+            }
+
+            const existingMethodLabel =
+                input.paymentMethod === 'duitnow'
+                    ? 'DuitNow'
+                    : input.paymentMethod === 'bank_transfer'
+                      ? 'Bank transfer'
+                      : 'Cash';
+            await admin.from('chat_messages').insert({
+                conversation_id: convo.id,
+                sender_id: input.adminId,
+                sender_role: 'admin',
+                message_type: 'system',
+                body: `Offline order #${updatedOrder.id.slice(0, 8).toUpperCase()} updated (${existingMethodLabel}, ${input.markPaid ? 'Paid' : 'To Pay'}).`,
+                offer_id: offer.id,
+                attachments: [],
+            });
+
             return { data: { orderId: updatedOrder.id } };
         }
     }
@@ -1101,6 +1116,15 @@ export async function convertOfferToOfflineOrder(input: {
         await admin.from('order_items').delete().eq('order_id', order.id);
         await admin.from('orders').delete().eq('id', order.id);
         return { error: 'Offer status changed while saving order. Please refresh.', status: 409 };
+    }
+
+    if (input.markPaid) {
+        const { error: soldErr } = await admin.rpc('increment_times_sold_atomic', {
+            p_order_id: order.id,
+        });
+        if (soldErr) {
+            console.error('increment_times_sold_atomic failed on new offline order:', soldErr.message);
+        }
     }
 
     const methodLabel =

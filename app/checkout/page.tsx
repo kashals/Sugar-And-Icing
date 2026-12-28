@@ -107,7 +107,10 @@ function CheckoutContent() {
                     <p className="text-sm text-ink-secondary">Complete verification to continue to payment.</p>
                 </div>
                 <div className="w-full max-w-md space-y-4">
-                    <TurnstileWidget onVerify={(token) => setTurnstileToken(token)} />
+                    <TurnstileWidget
+                        onVerify={(token) => setTurnstileToken(token)}
+                        onExpire={() => setTurnstileToken(null)}
+                    />
                 </div>
                 <Link href="/cart" className="text-rose hover:underline text-sm font-medium">
                     Return to cart

@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/client';
 import { getSafeRedirectPath } from '@/lib/auth/safeRedirect';
 import { emailSchema, nameSchema, passwordSchema, phoneSchema, usernameSchema } from '@/lib/validations';
 import { getSiteUrl } from '@/lib/config';
+import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 
 const supabase = createClient();
 
@@ -123,6 +125,9 @@ export async function signIn(
         });
 
         if (error) {
+            if (error.message.toLowerCase().includes('banned')) {
+                return { success: false, error: 'This account has been deactivated. Contact support for help.' };
+            }
             if (error.message.includes('Email not confirmed')) {
                 return { success: false, error: 'Please verify your email before signing in.' };
             }
@@ -143,6 +148,8 @@ export async function signIn(
 }
 
 export async function signOut(): Promise<void> {
+    useCart.getState().clearLocalCart();
+    clearChatThreadCache();
     const { error } = await supabase.auth.signOut();
     if (error) {
         throw new Error('Failed to sign out. Please try again.');

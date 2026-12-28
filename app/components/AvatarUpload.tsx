@@ -147,8 +147,9 @@ export default function AvatarUpload({ userId, currentAvatarUrl, onAvatarUpdate 
                             src={preview}
                             alt="Profile"
                             fill
+                            sizes="128px"
                             className="object-cover"
-                            unoptimized
+                            unoptimized={preview.startsWith('blob:') || preview.startsWith('data:')}
                         />
                     ) : (
                         <div className="w-full h-full flex items-center justify-center bg-blush text-rose">

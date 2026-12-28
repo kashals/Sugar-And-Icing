@@ -114,6 +114,7 @@ export default async function AdminCustomerDetailPage({
                                     src={customer.avatar_url}
                                     alt={fullName}
                                     fill
+                                    sizes="80px"
                                     className="object-cover"
                                 />
                             ) : (

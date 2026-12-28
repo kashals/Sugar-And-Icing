@@ -86,7 +86,6 @@ export function AdminShell({
             void refreshUnreadMessages();
         };
 
-        handleRefresh();
         window.addEventListener('chat-unread-updated', handleRefresh);
         window.addEventListener('notifications-updated', handleRefresh);
 

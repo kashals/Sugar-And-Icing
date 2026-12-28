@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createPublicClient } from '@/lib/supabase/public';
 
 export const SITE_NAME = 'Sugar & Icing';
@@ -75,7 +76,7 @@ export interface PublicProductSeo {
     reviewCount: number;
 }
 
-export async function fetchPublicProductBySlug(
+export const fetchPublicProductBySlug = cache(async function fetchPublicProductBySlug(
     slug: string,
     expectedKind?: 'cake' | 'treat'
 ): Promise<PublicProductSeo | null> {
@@ -84,23 +85,27 @@ export async function fetchPublicProductBySlug(
 
     try {
         const supabase = createPublicClient();
-        const { data: product, error } = await supabase
-            .from('products')
-            .select('id, name, description, image_url, base_price, product_type, is_available, updated_at, created_at')
-            .eq('id', uuid)
-            .eq('is_available', true)
-            .maybeSingle();
+        const [productRes, reviewRes] = await Promise.all([
+            supabase
+                .from('products')
+                .select('id, name, description, image_url, base_price, product_type, is_available, updated_at, created_at')
+                .eq('id', uuid)
+                .eq('is_available', true)
+                .maybeSingle(),
+            expectedKind === 'cake'
+                ? Promise.resolve({ data: null })
+                : supabase
+                      .from('reviews')
+                      .select('rating')
+                      .eq('product_id', uuid),
+        ]);
 
+        const { data: product, error } = productRes;
         if (error || !product) return null;
         if (expectedKind === 'cake' && product.product_type !== 'cake') return null;
         if (expectedKind === 'treat' && product.product_type === 'cake') return null;
 
-        const { data: reviewRows } = await supabase
-            .from('reviews')
-            .select('rating')
-            .eq('product_id', product.id);
-
-        const ratings = (reviewRows ?? [])
+        const ratings = (reviewRes.data ?? [])
             .map((r) => Number(r.rating))
             .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
         const reviewCount = ratings.length;
@@ -129,4 +134,4 @@ export async function fetchPublicProductBySlug(
         );
         return null;
     }
-}
+});

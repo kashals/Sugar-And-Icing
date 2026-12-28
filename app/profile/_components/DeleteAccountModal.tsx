@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useId } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
+import { useCart } from '@/hooks/useCart';
+import { clearChatThreadCache } from '@/app/components/chat/ChatThreadView';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/app/components/ui/Modal';
 import { buttonClass } from '@/app/components/ui/Button';
 
@@ -75,6 +77,8 @@ export default function DeleteAccountModal({ isOpen, onClose }: DeleteAccountMod
                 return;
             }
 
+            useCart.getState().clearLocalCart();
+            clearChatThreadCache();
             await supabase.auth.signOut({ scope: 'global' });
             window.location.assign('/');
         } catch {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe';
-import { createClient } from '@/lib/supabase/server';
+import { getActiveUser } from '@/lib/auth/getActiveUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { paymentVerifySchema } from '@/lib/validations';
 import { isSameOrigin } from '@/lib/security/origin';
@@ -28,12 +28,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
         }
 
-        const supabase = await createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        const active = await getActiveUser();
+        if (!active) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
+        const { user } = active;
 
         const rawBody: unknown = await req.json().catch(() => null);
         const parsed = paymentVerifySchema.safeParse(rawBody);
@@ -43,23 +42,45 @@ export async function POST(req: Request) {
         }
 
         const { orderId, paymentIntentId } = parsed.data;
-        const intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
-            expand: ['latest_charge'],
-        });
+        const admin = createAdminClient();
+
+        if (orderId) {
+            const { data: ownedOrder, error: ownedError } = await admin
+                .from('orders')
+                .select('id, user_id, stripe_payment_intent_id')
+                .eq('id', orderId)
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+            if (ownedError || !ownedOrder) {
+                return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+            }
+            if (ownedOrder.stripe_payment_intent_id && ownedOrder.stripe_payment_intent_id !== paymentIntentId) {
+                return NextResponse.json({ error: 'Payment reference does not match this order.' }, { status: 400 });
+            }
+        }
+
+        let intent: Stripe.PaymentIntent;
+        try {
+            intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+                expand: ['latest_charge'],
+            });
+        } catch {
+            return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+        }
 
         const derivedOrderId = intent.metadata.order_id;
         if (!derivedOrderId || (orderId && orderId !== derivedOrderId)) {
-            return NextResponse.json({ error: 'Payment does not match this order.' }, { status: 400 });
+            return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
         }
 
         if (intent.metadata.user_id && intent.metadata.user_id !== user.id) {
-            return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
+            return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
         }
 
-        const admin = createAdminClient();
         const { data: order, error: orderError } = await admin
             .from('orders')
-            .select('id, user_id, status, total_amount, stripe_payment_intent_id')
+            .select('id, user_id, status, total_amount, stripe_payment_intent_id, quote_offer_id')
             .eq('id', derivedOrderId)
             .single();
 
@@ -116,8 +137,11 @@ export async function POST(req: Request) {
         }
 
         if (transitioned && transitioned.length > 0) {
-            await admin.rpc('increment_times_sold_atomic', { p_order_id: order.id });
-            await admin.from('cart_items').delete().eq('user_id', user.id);
+            const { error: soldErr } = await admin.rpc('increment_times_sold_atomic', { p_order_id: order.id });
+            if (soldErr) console.error('increment_times_sold_atomic failed during verify:', soldErr.message);
+            if (!order.quote_offer_id) {
+                await admin.from('cart_items').delete().eq('user_id', user.id);
+            }
         }
 
         return NextResponse.json({

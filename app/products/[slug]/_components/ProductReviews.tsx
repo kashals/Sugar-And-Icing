@@ -5,7 +5,7 @@ import { Star } from 'lucide-react';
 
 interface FullReview extends Review {
     is_anonymous?: boolean;
-    images?: string[];
+    images?: string[] | null;
 }
 
 import { Review } from '@/hooks/useProductDetails';
@@ -86,7 +86,7 @@ export default function ProductReviews({ reviews, product }: ProductReviewsProps
                                         ))}
                                     </div>
                                     <span className="text-sm font-medium">
-                                        {review.is_anonymous ? 'Anonymous' : (review.profiles?.username || review.profiles?.first_name || 'Anonymous')}
+                                        {review.is_anonymous ? 'Anonymous' : (review.author_name || 'Customer')}
                                     </span>
                                 </div>
                                 <p className="text-sm text-gray-600 whitespace-pre-wrap break-words break-all">

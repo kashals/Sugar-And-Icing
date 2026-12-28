@@ -7,7 +7,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useCart } from '@/hooks/useCart';
 import { createClient } from '@/lib/supabase/client';
 import { getAutoCompleteCountdown, getOrderStatusBadgeClass, getOrderStatusLabel } from '@/lib/pricing';
-import AuthSync from '@/app/components/AuthSync';
+import { isAllowedProductImageUrl } from '@/lib/product-media';
 import MobileTopBar from '@/app/components/MobileTopBar';
 import SharedSearchBar from '@/app/components/ui/SharedSearchBar';
 import SharedFilterDropdown from '@/app/components/ui/SharedFilterDropdown';
@@ -37,6 +37,46 @@ export default function OrdersPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [sortOption, setSortOption] = useState('newest');
     const [page, setPage] = useState(1);
+    const [reviewedByOrder, setReviewedByOrder] = useState<Map<string, Set<string>>>(() => new Map());
+    const [reviewsVersion, setReviewsVersion] = useState(0);
+
+    useEffect(() => {
+        const handler = () => setReviewsVersion((v) => v + 1);
+        window.addEventListener('reviews-updated', handler);
+        return () => window.removeEventListener('reviews-updated', handler);
+    }, []);
+
+    useEffect(() => {
+        const orderIds = orders
+            .filter((o) => o.status === 'delivered' || o.status === 'completed')
+            .map((o) => o.id);
+        if (orderIds.length === 0) {
+            return;
+        }
+        let active = true;
+        const supabase = createClient();
+        void (async () => {
+            const { data, error } = await supabase
+                .from('reviews')
+                .select('order_id, product_id')
+                .in('order_id', orderIds);
+            if (!active || error || !data) return;
+            const next = new Map<string, Set<string>>();
+            for (const row of data) {
+                if (!row.order_id || !row.product_id) continue;
+                let set = next.get(row.order_id);
+                if (!set) {
+                    set = new Set<string>();
+                    next.set(row.order_id, set);
+                }
+                set.add(row.product_id);
+            }
+            setReviewedByOrder(next);
+        })();
+        return () => {
+            active = false;
+        };
+    }, [orders, reviewsVersion]);
 
     useEffect(() => {
         const handleResize = () => {
@@ -133,7 +173,6 @@ export default function OrdersPage() {
 
     return (
         <div className="min-h-screen bg-canvas pb-32 lg:pt-12">
-            <AuthSync />
             <MobileTopBar title="Order history" backHref="/profile" />
 
             <div className="max-w-2xl mx-auto space-y-5 px-4 pt-6 lg:pt-0">
@@ -199,7 +238,11 @@ export default function OrdersPage() {
                         </div>
                     ) : (
                         paginatedOrders.map((order) => (
-                            <MobileOrderCard key={order.id} order={order} />
+                            <MobileOrderCard
+                                key={order.id}
+                                order={order}
+                                reviewedProductIds={reviewedByOrder.get(order.id)}
+                            />
                         ))
                     )}
                 </div>
@@ -214,14 +257,37 @@ export default function OrdersPage() {
     );
 }
 
-function MobileOrderCard({ order }: { order: Order }) {
+function MobileOrderCard({
+    order,
+    reviewedProductIds,
+}: {
+    order: Order;
+    reviewedProductIds?: Set<string>;
+}) {
     const router = useRouter();
     const toast = useToast();
     const { addItems } = useCart();
     const [expanded, setExpanded] = useState(order.status === 'delivered');
     const [isBuyingAgain, setIsBuyingAgain] = useState(false);
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-    const [isRated, setIsRated] = useState(false);
+
+    const isRated = useMemo(() => {
+        if (!reviewedProductIds || reviewedProductIds.size === 0) return false;
+        const distinctProductIds = Array.from(
+            new Set(
+                (order.order_items ?? [])
+                    .map((it) => {
+                        if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
+                        if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
+                        if (it.product_id) return it.product_id;
+                        if (it.productId) return it.productId;
+                        return null;
+                    })
+                    .filter((id): id is string => id !== null)
+            )
+        );
+        return distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.has(pid));
+    }, [order.order_items, reviewedProductIds]);
 
     const autoCompleteCountdown =
         order.status === 'delivered'
@@ -247,55 +313,16 @@ function MobileOrderCard({ order }: { order: Order }) {
         }
     };
 
-    useEffect(() => {
-        if (!['delivered', 'completed'].includes(order.status)) return;
-        const supabase = createClient();
-
-        const checkRated = async () => {
-            try {
-                const productIds = (order.order_items ?? [])
-                    .map((it) => {
-                        if (Array.isArray(it.products) && it.products[0]?.id) return it.products[0].id;
-                        if (it.products && !Array.isArray(it.products) && it.products.id) return it.products.id;
-                        if (it.product_id) return it.product_id;
-                        if (it.productId) return it.productId;
-                        return null;
-                    })
-                    .filter((id): id is string => id !== null);
-
-                if (productIds.length === 0) {
-                    setIsRated(false);
-                    return;
-                }
-
-                const { data, error } = await supabase
-                    .from('reviews')
-                    .select('product_id')
-                    .in('product_id', productIds)
-                    .eq('order_id', order.id);
-
-                if (error) throw error;
-
-                const reviewedProductIds = (data ?? []).map((r) => r.product_id).filter((id): id is string => Boolean(id));
-                const distinctProductIds = Array.from(new Set(productIds));
-                setIsRated(distinctProductIds.length > 0 && distinctProductIds.every((pid) => reviewedProductIds.includes(pid)));
-            } catch {
-                setIsRated(false);
-            }
-        };
-
-        void checkRated();
-        const handler = () => { void checkRated(); };
-        window.addEventListener('reviews-updated', handler);
-        return () => window.removeEventListener('reviews-updated', handler);
-    }, [order.id, order.status, order.order_items]);
-
     const getImageUrl = (item: OrderItem): string | null => {
         const product = Array.isArray(item.products) ? item.products[0] : item.products;
         if (product?.image_url) return product.image_url;
         if (product?.gallery_images && product.gallery_images.length > 0) return product.gallery_images[0];
-        if (typeof item.metadata?.image_url === 'string') return item.metadata.image_url;
-        if (typeof item.metadata?.image === 'string') return item.metadata.image;
+        if (typeof item.metadata?.image_url === 'string' && isAllowedProductImageUrl(item.metadata.image_url)) {
+            return item.metadata.image_url;
+        }
+        if (typeof item.metadata?.image === 'string' && isAllowedProductImageUrl(item.metadata.image)) {
+            return item.metadata.image;
+        }
         return null;
     };
 

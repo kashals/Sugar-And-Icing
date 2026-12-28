@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { autoCompleteOverdueOrders } from '@/lib/order-lifecycle';
+import {
+    autoCompleteOverdueOrders,
+    expireAbandonedPendingOrders,
+} from '@/lib/order-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +23,15 @@ export async function GET(request: Request) {
     }
 
     try {
-        const completedCount = await autoCompleteOverdueOrders(true);
-        return NextResponse.json({ success: true, completedCount });
+        const [completedCount, expiredPendingCount] = await Promise.all([
+            autoCompleteOverdueOrders(true),
+            expireAbandonedPendingOrders(60),
+        ]);
+        return NextResponse.json({
+            success: true,
+            completedCount,
+            expiredPendingCount,
+        });
     } catch (error) {
         console.error(
             'Cron auto-complete-orders failed:',

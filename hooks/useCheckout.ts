@@ -94,17 +94,18 @@ export function useCheckout(turnstileToken: string | null) {
         let active = true;
         async function loadInitialData() {
             try {
-                const { data: { user: currentUser } } = await supabase.auth.getUser();
+                const [{ data: { user: currentUser } }, settingsRes] = await Promise.all([
+                    supabase.auth.getUser(),
+                    supabase
+                        .from('store_settings')
+                        .select('delivery_postcodes, delivery_slots')
+                        .eq('id', 1)
+                        .maybeSingle(),
+                ]);
                 if (!active) return;
                 setUser(currentUser);
 
-                const settingsRes = await supabase
-                    .from('store_settings')
-                    .select('delivery_postcodes, delivery_slots')
-                    .eq('id', 1)
-                    .maybeSingle();
-
-                if (active && settingsRes.data) {
+                if (settingsRes.data) {
                     const settings = settingsRes.data as {
                         delivery_postcodes?: string[] | null;
                         delivery_slots?: string[] | null;
@@ -118,13 +119,21 @@ export function useCheckout(turnstileToken: string | null) {
                 }
 
                 if (currentUser) {
-                    const [loadedProfile, addrRes] = await Promise.all([
+                    const [loadedProfile, addrRes, orderRes] = await Promise.all([
                         fetchUserProfile(currentUser.id).catch(() => null),
                         supabase
                             .from('addresses')
                             .select('*')
                             .eq('user_id', currentUser.id)
                             .order('is_default', { ascending: false }),
+                        urlOrderId
+                            ? supabase
+                                  .from('orders')
+                                  .select('id, status, total_amount, delivery_type, delivery_date, delivery_slot, order_items(id, product_id, product_name, price_at_purchase, quantity, metadata, products(image_url, description, product_type))')
+                                  .eq('id', urlOrderId)
+                                  .eq('user_id', currentUser.id)
+                                  .single()
+                            : Promise.resolve(null),
                     ]);
 
                     if (!active) return;
@@ -136,34 +145,26 @@ export function useCheckout(turnstileToken: string | null) {
                         email: currentUser.email ?? '',
                         phone: loadedProfile?.phone ?? '',
                     });
-                }
 
-                if (urlOrderId && currentUser) {
-                    const { data: orderData, error: orderError } = await supabase
-                        .from('orders')
-                        .select('id, status, total_amount, delivery_type, delivery_date, delivery_slot, order_items(id, product_id, product_name, price_at_purchase, quantity, metadata, products(image_url, description, product_type))')
-                        .eq('id', urlOrderId)
-                        .eq('user_id', currentUser.id)
-                        .single();
-
-                    if (!active) return;
-
-                    if (orderError || !orderData) {
-                        setError('Order not found.');
-                    } else {
-                        const typedOrder = orderData as unknown as ExistingOrder;
-                        setExistingOrder(typedOrder);
-                        if (typedOrder.delivery_type === 'delivery' || typedOrder.delivery_type === 'pickup') {
-                            setDeliveryType(typedOrder.delivery_type);
-                        }
-                        if (typedOrder.delivery_date) {
-                            setDeliveryDate(typedOrder.delivery_date.split('T')[0] ?? '');
-                        }
-                        if (typedOrder.delivery_slot) {
-                            setDeliverySlot(typedOrder.delivery_slot);
-                        }
-                        if ((TERMINAL_ORDER_STATUSES as readonly string[]).includes(typedOrder.status) || typedOrder.status === 'paid' || typedOrder.status === 'preparing' || typedOrder.status === 'ready_to_pickup' || typedOrder.status === 'out_for_delivery' || typedOrder.status === 'shipped' || typedOrder.status === 'delivered') {
-                            setError(`This order is already ${typedOrder.status.replace(/_/g, ' ')}.`);
+                    if (orderRes) {
+                        const { data: orderData, error: orderError } = orderRes;
+                        if (orderError || !orderData) {
+                            setError('Order not found.');
+                        } else {
+                            const typedOrder = orderData as unknown as ExistingOrder;
+                            setExistingOrder(typedOrder);
+                            if (typedOrder.delivery_type === 'delivery' || typedOrder.delivery_type === 'pickup') {
+                                setDeliveryType(typedOrder.delivery_type);
+                            }
+                            if (typedOrder.delivery_date) {
+                                setDeliveryDate(typedOrder.delivery_date.split('T')[0] ?? '');
+                            }
+                            if (typedOrder.delivery_slot) {
+                                setDeliverySlot(typedOrder.delivery_slot);
+                            }
+                            if ((TERMINAL_ORDER_STATUSES as readonly string[]).includes(typedOrder.status) || typedOrder.status === 'paid' || typedOrder.status === 'preparing' || typedOrder.status === 'ready_to_pickup' || typedOrder.status === 'out_for_delivery' || typedOrder.status === 'shipped' || typedOrder.status === 'delivered') {
+                                setError(`This order is already ${typedOrder.status.replace(/_/g, ' ')}.`);
+                            }
                         }
                     }
                 }

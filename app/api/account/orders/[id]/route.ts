@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { getActiveUser } from '@/lib/auth/getActiveUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { orderUpdateSchema, uuidSchema } from '@/lib/validations';
 import { isSameOrigin } from '@/lib/security/origin';
 import { OFFLINE_PAYMENT_METHODS } from '@/lib/pricing';
+import { sanitizePlainText } from '@/lib/input-guards';
 import type { Json } from '@/types/supabase';
 
 function getMalaysiaStartOfDayUtc(offsetDays: number): Date {
@@ -29,12 +30,11 @@ export async function PATCH(
             return NextResponse.json({ error: 'Invalid order identifier.' }, { status: 400 });
         }
 
-        const supabase = await createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        const active = await getActiveUser();
+        if (!active) {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
+        const { user } = active;
 
         const rawBody: unknown = await request.json().catch(() => null);
         const parsed = orderUpdateSchema.safeParse(rawBody);
@@ -116,6 +116,7 @@ export async function PATCH(
                 return Math.max(max, notice);
             }, 0);
             const earliestAllowed = getMalaysiaStartOfDayUtc(maxNoticeDays);
+            const latestAllowed = getMalaysiaStartOfDayUtc(180);
             if (isoDate.getTime() < earliestAllowed.getTime()) {
                 return NextResponse.json(
                     {
@@ -124,6 +125,12 @@ export async function PATCH(
                                 ? `Selected date must be at least ${maxNoticeDays} day(s) in advance.`
                                 : 'Selected delivery or pickup date cannot be in the past.',
                     },
+                    { status: 400 }
+                );
+            }
+            if (isoDate.getTime() > latestAllowed.getTime()) {
+                return NextResponse.json(
+                    { error: 'Selected date cannot be more than 180 days in advance.' },
                     { status: 400 }
                 );
             }
@@ -156,11 +163,28 @@ export async function PATCH(
             }
         }
 
+        const sanitizedAddressSnapshot =
+            deliveryType === 'delivery' && deliveryAddressSnapshot
+                ? {
+                      ...deliveryAddressSnapshot,
+                      address_line1: sanitizePlainText(deliveryAddressSnapshot.address_line1, 200),
+                      ...(deliveryAddressSnapshot.address_line2
+                          ? { address_line2: sanitizePlainText(deliveryAddressSnapshot.address_line2, 200) }
+                          : {}),
+                      city: sanitizePlainText(deliveryAddressSnapshot.city, 100),
+                      state: sanitizePlainText(deliveryAddressSnapshot.state, 100),
+                      postcode: sanitizePlainText(deliveryAddressSnapshot.postcode, 16),
+                      ...(deliveryAddressSnapshot.label
+                          ? { label: sanitizePlainText(deliveryAddressSnapshot.label, 60) }
+                          : {}),
+                  }
+                : null;
+
         const { data: updated, error } = await admin
             .from('orders')
             .update({
                 delivery_type: deliveryType,
-                delivery_address_snapshot: (deliveryType === 'delivery' ? deliveryAddressSnapshot ?? null : null) as unknown as Json,
+                delivery_address_snapshot: sanitizedAddressSnapshot as unknown as Json,
                 delivery_date: isoDate ? isoDate.toISOString() : null,
                 delivery_slot: deliverySlot ?? null,
                 ...(paymentMethod ? { payment_method: paymentMethod } : {}),

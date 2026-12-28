@@ -17,10 +17,9 @@ export interface ProductReview {
     rating: number;
     comment: string | null;
     created_at: string;
-    profiles?: {
-        first_name: string | null;
-        username?: string | null;
-    } | null;
+    author_name: string;
+    is_anonymous?: boolean;
+    images?: string[] | null;
 }
 
 export type Review = ProductReview;
@@ -43,7 +42,7 @@ export function useProductDetails(slug: string) {
         try {
             const { data: productData, error: productError } = await supabase
                 .from('products')
-                .select('*')
+                .select('id, name, description, base_price, premium_price, product_type, category_id, image_url, gallery_images, tags, size_variant, customizable, is_available, stock_quantity, min_notice_days, average_rating, review_count, times_sold, created_at, updated_at')
                 .eq('id', pid)
                 .eq('is_available', true)
                 .single();
@@ -57,39 +56,35 @@ export function useProductDetails(slug: string) {
 
             setProduct(productData as unknown as Product);
 
-            if (productData.customizable) {
-                const { data: optionsData } = await supabase
-                    .from('product_options')
-                    .select('id, product_type, option_category, option_name, is_premium, price_modifier, description')
-                    .eq('product_type', productData.product_type);
+            const [optionsRes, reviewsRes] = await Promise.all([
+                productData.customizable
+                    ? supabase
+                          .from('product_options')
+                          .select('id, product_type, option_category, option_name, is_premium, price_modifier, description')
+                          .eq('product_type', productData.product_type)
+                    : Promise.resolve({ data: [] as ProductOption[] }),
+                supabase.rpc('get_public_product_reviews', {
+                    p_product_id: pid,
+                    p_limit: 5,
+                    p_offset: 0,
+                }),
+            ]);
 
-                setOptions((optionsData ?? []) as ProductOption[]);
-            } else {
-                setOptions([]);
-            }
+            setOptions((optionsRes.data ?? []) as ProductOption[]);
 
-            const { data: reviewsData } = await supabase
-                .from('reviews')
-                .select('id, rating, comment, created_at, profiles(first_name, username)')
-                .eq('product_id', pid)
-                .order('created_at', { ascending: false })
-                .limit(5);
-
-            if (reviewsData) {
-                const normalized: ProductReview[] = reviewsData.map((row) => ({
+            if (reviewsRes.data) {
+                const normalized: ProductReview[] = reviewsRes.data.map((row) => ({
                     id: row.id,
                     rating: row.rating,
                     comment: row.comment,
                     created_at: row.created_at ?? '',
-                    profiles: Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null),
+                    author_name: row.author_name || 'Customer',
+                    is_anonymous: row.is_anonymous,
+                    images: row.images,
                 }));
                 setReviews(normalized);
-            }
-
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user) {
-                const { trackProductView } = await import('@/lib/services/recentlyViewedService');
-                await trackProductView(user.id, pid);
+            } else {
+                setReviews([]);
             }
         } catch (error) {
             console.error('Error fetching product:', error instanceof Error ? error.message : 'unknown');
@@ -107,6 +102,21 @@ export function useProductDetails(slug: string) {
         }
         void fetchProductDetails(productId);
     }, [productId, fetchProductDetails]);
+
+    useEffect(() => {
+        if (!product?.id) return;
+        const pid = product.id;
+        let active = true;
+        void (async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!active || !user) return;
+            const { trackProductView } = await import('@/lib/services/recentlyViewedService');
+            await trackProductView(user.id, pid);
+        })().catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, [product?.id, supabase]);
 
     return { product, options, reviews, loading };
 }
