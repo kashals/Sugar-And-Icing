@@ -8,6 +8,7 @@ import {
     LayoutDashboard,
     Cake,
     ShoppingBag,
+    MessageSquare,
     Users,
     BarChart3,
     Settings,
@@ -29,6 +30,7 @@ export interface AdminIdentity {
 export const ADMIN_OPERATIONS_NAV_ITEMS = [
     { name: 'Overview', href: '/admin', icon: LayoutDashboard },
     { name: 'Orders', href: '/admin/orders', icon: ShoppingBag },
+    { name: 'Messages', href: '/admin/messages', icon: MessageSquare },
     { name: 'Products', href: '/admin/products', icon: Cake },
     { name: 'Inventory', href: '/admin/inventory', icon: Package },
     { name: 'Customers', href: '/admin/customers', icon: Users },
@@ -38,11 +40,13 @@ export const ADMIN_OPERATIONS_NAV_ITEMS = [
 export function AdminSidebar({
     admin,
     pendingOrdersCount = 0,
+    unreadMessagesCount = 0,
     onClose,
     onNavigate,
 }: {
     admin: AdminIdentity;
     pendingOrdersCount?: number;
+    unreadMessagesCount?: number;
     onClose?: () => void;
     onNavigate?: () => void;
 }) {
@@ -102,6 +106,8 @@ export function AdminSidebar({
                     const isActive =
                         pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}`));
                     const showOrdersBadge = item.href === '/admin/orders' && pendingOrdersCount > 0;
+                    const showMessagesBadge = item.href === '/admin/messages' && unreadMessagesCount > 0;
+                    const badgeCount = showOrdersBadge ? pendingOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
                     return (
                         <Link
                             key={item.href}
@@ -120,12 +126,16 @@ export function AdminSidebar({
                                 aria-hidden="true"
                             />
                             <span className="flex-1 truncate">{item.name}</span>
-                            {showOrdersBadge && (
+                            {badgeCount > 0 && (
                                 <span
-                                    aria-label={`${pendingOrdersCount} pending orders`}
+                                    aria-label={
+                                        showOrdersBadge
+                                            ? `${badgeCount} pending orders`
+                                            : `${badgeCount} unread messages`
+                                    }
                                     className="bg-rose text-surface text-[11px] font-semibold min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center tabular-nums"
                                 >
-                                    {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                                    {badgeCount > 99 ? '99+' : badgeCount}
                                 </span>
                             )}
                         </Link>

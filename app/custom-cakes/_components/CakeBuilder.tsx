@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ChevronRight, Loader2, MessageSquare } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/app/components/ui/ToastProvider';
 import { CAKE_SIZES, CAKE_BASES, CAKE_FROSTINGS, CAKE_DIETARY_OPTIONS } from '../constants';
 
 interface CakeOptionItem {
@@ -97,11 +99,14 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
     const [frostings, setFrostings] = useState<CakeOptionItem[]>(initialState.frostings);
     const [dietaryList, setDietaryList] = useState<CakeOptionItem[]>(initialState.dietary);
 
+    const router = useRouter();
+    const toast = useToast();
     const [selectedSizeId, setSelectedSizeId] = useState(initialState.sizes[1]?.id ?? initialState.sizes[0].id);
     const [selectedBaseId, setSelectedBaseId] = useState(initialState.bases[0].id);
     const [selectedFrostingId, setSelectedFrostingId] = useState(initialState.frostings[0].id);
     const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
     const [designNotes, setDesignNotes] = useState('');
+    const [startingChat, setStartingChat] = useState(false);
 
     useEffect(() => {
         if (hasInitial) return;
@@ -166,6 +171,47 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
         selectedBase.price +
         selectedFrosting.price +
         dietaryTotal;
+
+    const handleChatQuote = async () => {
+        setStartingChat(true);
+        try {
+            const res = await fetch('/api/chat/conversations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    topic: 'custom_cake',
+                    subject: `Custom ${selectedSize.label} cake`,
+                    specs: {
+                        size: selectedSize.weight ? `${selectedSize.label} (${selectedSize.weight})` : selectedSize.label,
+                        base: selectedBase.label,
+                        frosting: selectedFrosting.label,
+                        dietary: selectedDietary,
+                        designNotes: designNotes.trim() || undefined,
+                        estimatedPrice,
+                    },
+                    message: designNotes.trim()
+                        ? `Hi, I would like a custom cake quote.\n${designNotes.trim()}`
+                        : `Hi, I would like a custom ${selectedSize.label} cake quote.`,
+                }),
+            });
+
+            if (res.status === 401) {
+                router.push('/login?redirect=%2Fcustom-cakes');
+                return;
+            }
+
+            const payload = (await res.json()) as { conversationId?: string; error?: string };
+            if (!res.ok || !payload.conversationId) {
+                toast.error(payload.error ?? 'Unable to start chat right now.');
+                return;
+            }
+            router.push(`/messages?chat=${encodeURIComponent(payload.conversationId)}`);
+        } catch {
+            toast.error('Network error while starting chat.');
+        } finally {
+            setStartingChat(false);
+        }
+    };
 
     const handleWhatsAppRedirect = () => {
         const message = [
@@ -328,7 +374,7 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                                 className="w-full rounded-[10px] border border-border-strong bg-surface focus:border-rose focus-visible:ring-2 focus-visible:ring-rose/25 outline-none text-sm text-ink placeholder:text-ink-muted min-h-[104px] resize-none p-3.5 transition-colors"
                             />
                             <p className="text-xs text-ink-muted mt-2">
-                                Share reference photos in WhatsApp after sending your quote request.
+                                You can attach reference photos in chat after sending your quote request.
                             </p>
                         </div>
                     </div>
@@ -395,14 +441,29 @@ export default function CakeBuilder({ initialOptions, initialWhatsapp }: CakeBui
                                 Final quote depends on custom decoration complexity.
                             </p>
 
-                            <button
-                                type="button"
-                                onClick={handleWhatsAppRedirect}
-                                className="w-full min-h-[48px] py-3.5 px-5 bg-rose text-surface rounded-[10px] text-sm font-medium hover:bg-rose-hover transition-colors flex items-center justify-center gap-2 mb-4"
-                            >
-                                Request quote on WhatsApp
-                                <ChevronRight className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-                            </button>
+                            <div className="space-y-2.5 mb-4">
+                                <button
+                                    type="button"
+                                    disabled={startingChat}
+                                    onClick={() => void handleChatQuote()}
+                                    className="w-full min-h-[48px] py-3.5 px-5 bg-ink text-surface rounded-[10px] text-sm font-medium hover:bg-rose transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    {startingChat ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                        <MessageSquare className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+                                    )}
+                                    Chat for quote in app
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleWhatsAppRedirect}
+                                    className="w-full min-h-[44px] py-3 px-5 border border-border-strong bg-surface text-ink rounded-[10px] text-sm font-medium hover:bg-subtle transition-colors flex items-center justify-center gap-2"
+                                >
+                                    Request quote on WhatsApp
+                                    <ChevronRight className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                                </button>
+                            </div>
 
                             <div className="bg-surface rounded-xl p-4 border border-hairline flex items-center justify-between gap-3">
                                 <p className="text-xs text-ink-secondary">Planning a multi-tier cake?</p>

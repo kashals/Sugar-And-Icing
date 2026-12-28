@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import ChatTrigger from './ChatTrigger';
 import InboxTrigger from './InboxTrigger';
 
 interface MobileTopBarProps {
@@ -71,6 +72,7 @@ export default function MobileTopBar({
             )}
 
             <div className="flex items-center gap-1 shrink-0">
+                <ChatTrigger />
                 <InboxTrigger />
             </div>
         </header>

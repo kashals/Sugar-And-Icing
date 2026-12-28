@@ -287,13 +287,13 @@ export default function InboxTrigger({ userId: propUserId, className = '' }: Inb
                 )}
 
                 {activeUserId && (
-                    <div className="px-4 py-2.5 border-t border-hairline bg-canvas/70 flex justify-center">
+                    <div className="px-4 py-2.5 border-t border-hairline bg-canvas/70 text-center">
                         <Link
                             href="/inbox"
                             onClick={() => setOpen(false)}
                             className="text-xs font-medium text-rose hover:text-rose-hover hover:underline"
                         >
-                            Open full inbox
+                            View all notifications
                         </Link>
                     </div>
                 )}

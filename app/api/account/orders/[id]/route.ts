@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { orderUpdateSchema, uuidSchema } from '@/lib/validations';
 import { isSameOrigin } from '@/lib/security/origin';
+import { OFFLINE_PAYMENT_METHODS } from '@/lib/pricing';
 import type { Json } from '@/types/supabase';
 
 function getMalaysiaStartOfDayUtc(offsetDays: number): Date {
@@ -60,7 +61,7 @@ export async function PATCH(
 
         const { data: order, error: orderFetchError } = await admin
             .from('orders')
-            .select('id, user_id, status')
+            .select('id, user_id, status, quote_offer_id, delivery_type, payment_method')
             .eq('id', parsedId.data)
             .eq('user_id', user.id)
             .maybeSingle();
@@ -77,6 +78,21 @@ export async function PATCH(
         if (order.status !== 'pending_payment') {
             return NextResponse.json(
                 { error: 'Order can no longer be modified.' },
+                { status: 409 }
+            );
+        }
+
+        const existingMethod = (order.payment_method ?? '').toLowerCase();
+        if ((OFFLINE_PAYMENT_METHODS as readonly string[]).includes(existingMethod)) {
+            return NextResponse.json(
+                { error: 'Offline orders cannot be modified online.' },
+                { status: 409 }
+            );
+        }
+
+        if (order.quote_offer_id && deliveryType !== order.delivery_type) {
+            return NextResponse.json(
+                { error: 'Delivery option is locked to the accepted quote offer.' },
                 { status: 409 }
             );
         }
@@ -153,6 +169,7 @@ export async function PATCH(
             .eq('id', parsedId.data)
             .eq('user_id', user.id)
             .eq('status', 'pending_payment')
+            .or(`payment_method.is.null,payment_method.not.in.(${OFFLINE_PAYMENT_METHODS.join(',')})`)
             .select('id');
 
         if (error) {

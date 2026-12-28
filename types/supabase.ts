@@ -106,6 +106,180 @@ export type Database = {
           },
         ]
       }
+      chat_conversations: {
+        Row: {
+          admin_last_read_at: string | null
+          admin_unread_count: number
+          created_at: string
+          customer_id: string
+          customer_last_read_at: string | null
+          customer_unread_count: number
+          id: string
+          last_message_at: string
+          last_message_attachment_count: number
+          last_message_preview: string
+          last_message_sender_role: string | null
+          product_id: string | null
+          specs: Json
+          status: string
+          subject: string
+          topic: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_last_read_at?: string | null
+          admin_unread_count?: number
+          created_at?: string
+          customer_id: string
+          customer_last_read_at?: string | null
+          customer_unread_count?: number
+          id?: string
+          last_message_at?: string
+          last_message_attachment_count?: number
+          last_message_preview?: string
+          last_message_sender_role?: string | null
+          product_id?: string | null
+          specs?: Json
+          status?: string
+          subject: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          admin_last_read_at?: string | null
+          admin_unread_count?: number
+          created_at?: string
+          customer_id?: string
+          customer_last_read_at?: string | null
+          customer_unread_count?: number
+          id?: string
+          last_message_at?: string
+          last_message_attachment_count?: number
+          last_message_preview?: string
+          last_message_sender_role?: string | null
+          product_id?: string | null
+          specs?: Json
+          status?: string
+          subject?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_typing_status: {
+        Row: {
+          admin_typing_at: string | null
+          conversation_id: string
+          customer_typing_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_typing_at?: string | null
+          conversation_id: string
+          customer_typing_at?: string | null
+        }
+        Update: {
+          admin_typing_at?: string | null
+          conversation_id?: string
+          customer_typing_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_typing_status_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: true
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          attachments: Json
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          message_type: string
+          offer_id: string | null
+          sender_id: string
+          sender_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: Json
+          body?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          message_type?: string
+          offer_id?: string | null
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          attachments?: Json
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          message_type?: string
+          offer_id?: string | null
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: []
+      }
+      quote_offers: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string
+          delivery_type: string
+          description: string
+          expires_at: string
+          id: string
+          order_id: string | null
+          quantity: number
+          quoted_price: number
+          responded_at: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by: string
+          delivery_type?: string
+          description?: string
+          expires_at: string
+          id?: string
+          order_id?: string | null
+          quantity?: number
+          quoted_price: number
+          responded_at?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string
+          delivery_type?: string
+          description?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          quantity?: number
+          quoted_price?: number
+          responded_at?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string | null
@@ -255,6 +429,7 @@ export type Database = {
           delivery_type: string | null
           id: string
           payment_method: string | null
+          quote_offer_id: string | null
           receipt_url: string | null
           status: string
           stripe_payment_intent_id: string | null
@@ -273,6 +448,7 @@ export type Database = {
           delivery_type?: string | null
           id?: string
           payment_method?: string | null
+          quote_offer_id?: string | null
           receipt_url?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
@@ -290,6 +466,7 @@ export type Database = {
           delivery_type?: string | null
           id?: string
           payment_method?: string | null
+          quote_offer_id?: string | null
           receipt_url?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
@@ -830,6 +1007,59 @@ export type Database = {
       }
     }
     Functions: {
+      accept_quote_offer: {
+        Args: { p_customer_id: string; p_offer_id: string }
+        Returns: string
+      }
+      create_quote_offer: {
+        Args: {
+          p_admin_id: string
+          p_conversation_id: string
+          p_delivery_type: string
+          p_description: string
+          p_expires_at: string
+          p_quantity: number
+          p_quoted_price: number
+          p_title: string
+        }
+        Returns: {
+          created_at: string
+          message_id: string
+          offer_id: string
+        }[]
+      }
+      mark_chat_read: {
+        Args: {
+          p_conversation_id: string
+          p_viewer_id: string
+          p_viewer_role: string
+        }
+        Returns: string
+      }
+      send_chat_message: {
+        Args: {
+          p_attachments?: Json
+          p_body: string
+          p_conversation_id: string
+          p_max_per_minute?: number
+          p_sender_id: string
+          p_sender_role: string
+        }
+        Returns: {
+          created_at: string
+          message_id: string
+          preview: string
+        }[]
+      }
+      set_chat_typing: {
+        Args: {
+          p_conversation_id: string
+          p_is_typing: boolean
+          p_viewer_id: string
+          p_viewer_role: string
+        }
+        Returns: undefined
+      }
       announce_promotion: {
         Args: { p_message: string; p_title: string; p_type?: string }
         Returns: undefined

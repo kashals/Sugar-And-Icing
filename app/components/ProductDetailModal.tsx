@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
-import { X, Star, ShoppingCart, ChevronDown, Check, Info } from 'lucide-react';
+import { X, Star, ShoppingCart, ChevronDown, Check, Info, MessageSquare } from 'lucide-react';
+import { StartQuoteModal } from './chat/StartQuoteModal';
 import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import AllergenBadge from './AllergenBadge';
@@ -71,6 +72,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
     const [selectedDietaryOptions, setSelectedDietaryOptions] = useState<string[]>([]);
     const [isAdded, setIsAdded] = useState(false);
     const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
+    const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
     const applyUserPreferences = useCallback(async (loadedOptions: ProductOption[], productType: string) => {
         try {
@@ -327,6 +329,7 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
     };
 
     return (
+        <>
         <Modal
             isOpen={Boolean(isOpen && productId)}
             onClose={onClose}
@@ -791,10 +794,31 @@ export default function ProductDetailModal({ productId, isOpen, onClose }: Produ
                                                 </>
                                             )}
                                         </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuoteModalOpen(true)}
+                                            className="w-full min-h-[38px] mt-1.5 text-xs font-medium text-ink-secondary hover:text-rose transition-colors inline-flex items-center justify-center gap-1.5"
+                                        >
+                                            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.7} aria-hidden="true" />
+                                            Need a custom design or bulk quote? Chat with us
+                                        </button>
                                     </div>
                                 </div>
                             </div>
                         )}
         </Modal>
+
+        {product && (
+            <StartQuoteModal
+                isOpen={quoteModalOpen}
+                onClose={() => setQuoteModalOpen(false)}
+                topic="treat_quote"
+                productId={product.id}
+                defaultSubject={`Custom quote: ${product.name}`}
+                referenceImageUrl={images[0] ?? null}
+            />
+        )}
+        </>
     );
 }

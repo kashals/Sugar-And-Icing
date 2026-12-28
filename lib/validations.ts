@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ALL_ORDER_STATUSES } from '@/lib/pricing';
-import { PRODUCT_LIMITS, hasAtMostTwoDecimals } from '@/lib/input-guards';
+import { CHAT_LIMITS, PRODUCT_LIMITS, hasAtMostTwoDecimals } from '@/lib/input-guards';
 
 export const emailSchema = z.string().trim().toLowerCase().email('Please enter a valid email address.').max(254);
 
@@ -116,6 +116,31 @@ export const categorySchema = z.object({
 });
 
 const LOCAL_IMAGE_PATH_REGEX = /^\/images\/[a-zA-Z0-9/_-]+\.(?:png|jpe?g|webp|gif|avif)$/i;
+
+export function isAllowedChatReferenceImageUrl(val: string): boolean {
+    if (LOCAL_IMAGE_PATH_REGEX.test(val) && !val.includes('..')) return true;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl) return false;
+    try {
+        const expectedOrigin = new URL(supabaseUrl).origin;
+        const parsed = new URL(val);
+        return (
+            parsed.protocol === 'https:' &&
+            parsed.origin === expectedOrigin &&
+            parsed.pathname.startsWith('/storage/v1/object/public/')
+        );
+    } catch {
+        return false;
+    }
+}
+
+export const chatReferenceImageUrlSchema = z
+    .string()
+    .trim()
+    .max(500, 'Image URL is too long.')
+    .refine(isAllowedChatReferenceImageUrl, {
+        message: 'Reference image must be a valid bakery or uploaded image URL.',
+    });
 
 export const productImageUrlSchema = z
     .string()
@@ -328,4 +353,105 @@ export const inventoryUpdateSchema = z.object({
     stock_quantity: z.number().int().min(0).max(100000).nullable(),
     min_notice_days: z.number().int().min(0).max(365),
     is_available: z.boolean(),
+});
+
+export const chatTopicSchema = z.enum(['custom_cake', 'treat_quote', 'general']);
+
+export const chatAttachmentKeySchema = z
+    .string()
+    .trim()
+    .min(10)
+    .max(200)
+    .regex(/^[0-9a-f-]{36}\/[a-zA-Z0-9_-]+\.(jpg|png|webp|avif)$/i, 'Invalid attachment reference.');
+
+export const chatSpecsSchema = z
+    .object({
+        size: z.string().trim().max(60).optional(),
+        base: z.string().trim().max(80).optional(),
+        frosting: z.string().trim().max(80).optional(),
+        dietary: z.array(z.string().trim().max(40)).max(8).optional(),
+        cakeMessage: z.string().trim().max(60).optional(),
+        designNotes: z.string().trim().max(500).optional(),
+        quantity: z.number().int().min(1).max(100).optional(),
+        estimatedPrice: z.number().finite().min(0).max(10000).optional(),
+        referenceImageUrl: chatReferenceImageUrlSchema.optional(),
+    })
+    .optional();
+
+export const createConversationSchema = z.object({
+    topic: chatTopicSchema,
+    subject: z
+        .string()
+        .trim()
+        .min(2, 'Please add a short subject.')
+        .max(CHAT_LIMITS.SUBJECT_MAX, `Subject must be ${CHAT_LIMITS.SUBJECT_MAX} characters or fewer.`),
+    productId: z.string().uuid().nullable().optional(),
+    specs: chatSpecsSchema,
+    message: z
+        .string()
+        .trim()
+        .min(1, 'Please enter a message.')
+        .max(CHAT_LIMITS.MESSAGE_MAX, `Message must be ${CHAT_LIMITS.MESSAGE_MAX} characters or fewer.`),
+});
+
+export const sendChatMessageSchema = z
+    .object({
+        body: z
+            .string()
+            .trim()
+            .max(CHAT_LIMITS.MESSAGE_MAX, `Message must be ${CHAT_LIMITS.MESSAGE_MAX} characters or fewer.`)
+            .optional()
+            .default(''),
+        attachments: z
+            .array(chatAttachmentKeySchema)
+            .max(CHAT_LIMITS.MAX_ATTACHMENTS_PER_MESSAGE, `You can send up to ${CHAT_LIMITS.MAX_ATTACHMENTS_PER_MESSAGE} photos per message.`)
+            .optional()
+            .default([]),
+    })
+    .refine((data) => data.body.length > 0 || data.attachments.length > 0, {
+        message: 'Type a message or attach a photo before sending.',
+    });
+
+export const createQuoteOfferSchema = z.object({
+    title: z
+        .string()
+        .trim()
+        .min(2, 'Item name is required.')
+        .max(CHAT_LIMITS.OFFER_TITLE_MAX, `Item name must be ${CHAT_LIMITS.OFFER_TITLE_MAX} characters or fewer.`),
+    description: z
+        .string()
+        .trim()
+        .max(CHAT_LIMITS.OFFER_DESCRIPTION_MAX, `Notes must be ${CHAT_LIMITS.OFFER_DESCRIPTION_MAX} characters or fewer.`)
+        .optional()
+        .default(''),
+    quantity: z
+        .number()
+        .int('Quantity must be a whole number.')
+        .min(CHAT_LIMITS.OFFER_QTY_MIN)
+        .max(CHAT_LIMITS.OFFER_QTY_MAX),
+    quotedPrice: z
+        .number()
+        .finite('Enter a valid price.')
+        .min(CHAT_LIMITS.OFFER_PRICE_MIN, `Minimum offer price is RM ${CHAT_LIMITS.OFFER_PRICE_MIN}.00.`)
+        .max(CHAT_LIMITS.OFFER_PRICE_MAX, `Maximum offer price is RM ${CHAT_LIMITS.OFFER_PRICE_MAX.toLocaleString()}.`)
+        .refine(hasAtMostTwoDecimals, 'Price can have at most 2 decimal places.'),
+    deliveryType: z.enum(['pickup', 'delivery']),
+    expiresInHours: z.number().int().refine((v) => v === 24 || v === 72 || v === 168, {
+        message: 'Select a valid offer expiry.',
+    }),
+});
+
+export const respondOfferSchema = z.object({
+    action: z.enum(['accept', 'decline']),
+});
+
+export const updateConversationStatusSchema = z.object({
+    status: z.enum(['open', 'closed']),
+});
+
+export const convertOfferOfflineSchema = z.object({
+    paymentMethod: z.enum(['cash', 'duitnow', 'bank_transfer']),
+    deliveryDate: z.string().min(1).max(64),
+    deliverySlot: z.string().min(1).max(64),
+    markPaid: z.boolean().optional().default(false),
 });

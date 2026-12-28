@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { X, MessageCircle, Info } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { X, MessageCircle, MessageSquare, Info, Loader2 } from 'lucide-react';
 import { CAKE_SIZES, CAKE_BASES, CAKE_FROSTINGS, CAKE_DIETARY_OPTIONS } from '../constants';
+import { useToast } from '@/app/components/ui/ToastProvider';
 
 interface CakeDetailContentProps {
     cakeName: string;
@@ -20,6 +22,8 @@ export default function CakeDetailContent({
     className = '',
     onClose,
 }: CakeDetailContentProps) {
+    const router = useRouter();
+    const toast = useToast();
     const [selectedSize, setSelectedSize] = useState(CAKE_SIZES[1]);
     const [selectedBase, setSelectedBase] = useState(CAKE_BASES[0]);
     const [selectedFrosting, setSelectedFrosting] = useState(CAKE_FROSTINGS[0]);
@@ -27,6 +31,63 @@ export default function CakeDetailContent({
     const [message, setMessage] = useState('');
     const [designNotes, setDesignNotes] = useState('');
     const [quantity, setQuantity] = useState(1);
+    const [startingChat, setStartingChat] = useState(false);
+
+    const handleChatInApp = async () => {
+        const dietaryLabels = selectedDietaryOptions
+            .map((id) => CAKE_DIETARY_OPTIONS.find((opt) => opt.id === id)?.label)
+            .filter((l): l is string => Boolean(l));
+
+        const summaryText = [
+            `Hi, I would like a quote based on ${cakeName}.`,
+            designNotes.trim() ? `Design notes: ${designNotes.trim()}` : null,
+            message.trim() ? `Message on cake: ${message.trim()}` : null,
+        ]
+            .filter(Boolean)
+            .join('\n');
+
+        setStartingChat(true);
+        try {
+            const res = await fetch('/api/chat/conversations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    topic: 'custom_cake',
+                    subject: cakeName.slice(0, 100) || 'Custom cake quote',
+                    specs: {
+                        size: `${selectedSize.weight} (${selectedSize.serves} pax)`,
+                        base: selectedBase.label,
+                        frosting: selectedFrosting.label,
+                        dietary: dietaryLabels,
+                        cakeMessage: message.trim() || undefined,
+                        designNotes: designNotes.trim() || undefined,
+                        quantity,
+                        referenceImageUrl: imageUrl || undefined,
+                    },
+                    message: summaryText,
+                }),
+            });
+
+            if (res.status === 401) {
+                onClose?.();
+                router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+                return;
+            }
+
+            const payload = (await res.json()) as { conversationId?: string; error?: string };
+            if (!res.ok || !payload.conversationId) {
+                toast.error(payload.error ?? 'Unable to start chat right now.');
+                return;
+            }
+
+            onClose?.();
+            router.push(`/messages?chat=${encodeURIComponent(payload.conversationId)}`);
+        } catch {
+            toast.error('Network error while starting chat.');
+        } finally {
+            setStartingChat(false);
+        }
+    };
 
     const handleRequestQuote = () => {
         const dietaryLabels = selectedDietaryOptions
@@ -244,17 +305,30 @@ export default function CakeDetailContent({
                     </div>
                 </div>
 
-                <div className="p-5 sm:p-6 border-t border-hairline bg-surface flex-shrink-0 pb-24 md:pb-6">
-                    <p className="text-xs text-ink-muted mb-3">
-                        Final pricing depends on design complexity and is confirmed on WhatsApp.
+                <div className="p-5 sm:p-6 border-t border-hairline bg-surface flex-shrink-0 pb-24 md:pb-6 space-y-2.5">
+                    <p className="text-xs text-ink-muted">
+                        Final pricing depends on design complexity and is confirmed before payment.
                     </p>
                     <button
                         type="button"
-                        onClick={handleRequestQuote}
-                        className="w-full min-h-[48px] px-5 rounded-[10px] bg-rose hover:bg-rose-hover text-surface text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                        disabled={startingChat}
+                        onClick={() => void handleChatInApp()}
+                        className="w-full min-h-[46px] px-5 rounded-[10px] bg-ink hover:bg-rose text-surface text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                        <MessageCircle className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
-                        Request quote on WhatsApp
+                        {startingChat ? (
+                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                            <MessageSquare className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+                        )}
+                        Chat for quote in app
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleRequestQuote}
+                        className="w-full min-h-[44px] px-5 rounded-[10px] border border-border-strong bg-surface hover:bg-subtle text-ink text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                    >
+                        <MessageCircle className="w-4 h-4 text-rose" strokeWidth={1.7} aria-hidden="true" />
+                        Ask on WhatsApp instead
                     </button>
                 </div>
             </div>

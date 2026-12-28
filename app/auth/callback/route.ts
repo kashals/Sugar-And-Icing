@@ -9,6 +9,11 @@ export async function GET(request: Request) {
     const next = getSafeRedirectPath(searchParams.get('next') ?? searchParams.get('redirect'), '/profile');
 
     if (oauthError) {
+        const cleanErr = oauthError.replace(/[\r\n]/g, ' ').slice(0, 120);
+        const cleanDesc = (searchParams.get('error_description') ?? '')
+            .replace(/[\r\n]/g, ' ')
+            .slice(0, 120);
+        console.error('OAuth callback error:', cleanErr, cleanDesc);
         const errorCode = oauthError === 'access_denied' ? 'oauth_cancelled' : 'oauth_failed';
         return NextResponse.redirect(`${origin}/login?error=${errorCode}`);
     }
@@ -19,7 +24,8 @@ export async function GET(request: Request) {
         if (!error) {
             return NextResponse.redirect(`${origin}${next}`);
         }
-        return NextResponse.redirect(`${origin}/login?error=link_expired`);
+        console.error('OAuth code exchange failed:', error.message);
+        return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
     }
 
     return NextResponse.redirect(`${origin}/login?error=link_expired`);

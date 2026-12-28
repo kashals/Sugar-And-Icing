@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { Mail, User, AlertCircle, Calendar, MapPin } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminPage } from '@/lib/auth/requireAdmin';
-import { formatCurrency, getInitials } from '@/lib/utils';
+import { formatCurrency, getInitials, getSafeAdminReturnPath } from '@/lib/utils';
 import { REVENUE_ORDER_STATUSES, TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
 import { uuidSchema } from '@/lib/validations';
 import { buttonClass } from '@/app/components/ui/Button';
@@ -16,9 +16,16 @@ export const metadata = {
     title: 'Customer Details - Admin',
 };
 
-export default async function AdminCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminCustomerDetailPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ from?: string }>;
+}) {
     await requireAdminPage();
-    const { id } = await params;
+    const [{ id }, { from }] = await Promise.all([params, searchParams]);
+    const safeFrom = getSafeAdminReturnPath(from);
     if (!uuidSchema.safeParse(id).success) {
         notFound();
     }
@@ -69,7 +76,9 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
                 subtitle={displayHandle}
                 breadcrumbs={[
                     { label: 'Overview', href: '/admin' },
-                    { label: 'Customers', href: '/admin/customers' },
+                    safeFrom?.startsWith('/admin/messages')
+                        ? { label: 'Messages', href: safeFrom }
+                        : { label: 'Customers', href: '/admin/customers' },
                     { label: displayHandle },
                 ]}
                 actions={

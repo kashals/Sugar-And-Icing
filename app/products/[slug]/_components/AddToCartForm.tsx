@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/client';
 import { fetchUserProfile } from '@/lib/services/authService';
 import type { ProductOption } from '@/hooks/useProductDetails';
 import type { Product } from '@/types';
-import { ChevronDown, Check, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Check, MessageSquare, ShoppingCart } from 'lucide-react';
+import { StartQuoteModal } from '@/app/components/chat/StartQuoteModal';
 import {
     calculateLineTotal,
     createStableMetadataKey,
@@ -37,6 +38,7 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
     const [selectedTopping, setSelectedTopping] = useState<string>('None');
     const [selectedDietaryOptions, setSelectedDietaryOptions] = useState<string[]>([]);
     const [isAdded, setIsAdded] = useState(false);
+    const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
     const sizeOptions = useMemo(() => options.filter((opt) => opt.option_category === 'size'), [options]);
     const baseOptions = useMemo(() => options.filter((opt) => opt.option_category === 'base'), [options]);
@@ -426,7 +428,25 @@ export default function AddToCartForm({ product, options }: AddToCartFormProps) 
                         </>
                     )}
                 </button>
+
+                <button
+                    type="button"
+                    onClick={() => setQuoteModalOpen(true)}
+                    className="w-full min-h-[40px] text-xs font-medium text-ink-secondary hover:text-rose transition-colors inline-flex items-center justify-center gap-1.5"
+                >
+                    <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.7} aria-hidden="true" />
+                    Need a custom design or bulk quote? Chat with us
+                </button>
             </div>
+
+            <StartQuoteModal
+                isOpen={quoteModalOpen}
+                onClose={() => setQuoteModalOpen(false)}
+                topic="treat_quote"
+                productId={product.id}
+                defaultSubject={`Custom quote: ${product.name}`}
+                referenceImageUrl={product.image_url}
+            />
         </div>
     );
 }

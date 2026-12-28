@@ -17,6 +17,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
     }
 
-    const completedCount = await autoCompleteOverdueOrders();
-    return NextResponse.json({ completedCount });
+    try {
+        await autoCompleteOverdueOrders();
+        return NextResponse.json({ synced: true });
+    } catch (error) {
+        console.error(
+            'POST /api/account/orders/sync-lifecycle error:',
+            error instanceof Error ? error.message : 'unknown'
+        );
+        return NextResponse.json({ error: 'Unable to sync order status.' }, { status: 500 });
+    }
 }

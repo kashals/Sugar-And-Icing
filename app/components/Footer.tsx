@@ -13,6 +13,7 @@ export default function Footer() {
         pathname === '/login' ||
         pathname === '/forgot-password' ||
         pathname === '/reset-password' ||
+        pathname?.startsWith('/messages') ||
         pathname?.startsWith('/admin')
     ) {
         return null;

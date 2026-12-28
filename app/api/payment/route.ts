@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         if (orderId) {
             const { data: existingOrder, error: orderError } = await admin
                 .from('orders')
-                .select('id, user_id, status, total_amount, payment_method, stripe_payment_intent_id')
+                .select('id, user_id, status, total_amount, payment_method, stripe_payment_intent_id, quote_offer_id')
                 .eq('id', orderId)
                 .eq('user_id', user.id)
                 .single();
@@ -80,6 +80,27 @@ export async function POST(req: Request) {
             const amountCents = Math.round(Number(existingOrder.total_amount) * 100);
             if (!Number.isFinite(amountCents) || amountCents < 50) {
                 return NextResponse.json({ error: 'Invalid order total.' }, { status: 400 });
+            }
+
+            if (existingOrder.quote_offer_id) {
+                const { data: linkedOffer, error: offerCheckError } = await admin
+                    .from('quote_offers')
+                    .select('id, status, order_id, quoted_price')
+                    .eq('id', existingOrder.quote_offer_id)
+                    .maybeSingle();
+
+                if (
+                    offerCheckError ||
+                    !linkedOffer ||
+                    linkedOffer.status !== 'accepted' ||
+                    linkedOffer.order_id !== existingOrder.id ||
+                    Math.round(Number(linkedOffer.quoted_price) * 100) !== amountCents
+                ) {
+                    return NextResponse.json(
+                        { error: 'Order price does not match the accepted quote offer.' },
+                        { status: 409 }
+                    );
+                }
             }
 
             if (existingOrder.stripe_payment_intent_id) {

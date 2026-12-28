@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { deleteAccountSchema } from '@/lib/validations';
 import { TERMINAL_ORDER_STATUSES } from '@/lib/pricing';
 import { isSameOrigin } from '@/lib/security/origin';
+import { CHAT_BUCKET, isValidChatAttachmentPath } from '@/lib/chat-media';
 
 export async function POST(request: NextRequest) {
     try {
@@ -78,6 +79,67 @@ export async function POST(request: NextRequest) {
         if (anonymizeError) {
             console.error('Error anonymizing completed orders:', anonymizeError.message);
             return NextResponse.json({ error: 'Unable to anonymize order history.' }, { status: 500 });
+        }
+
+        const { data: conversations } = await admin
+            .from('chat_conversations')
+            .select('id')
+            .eq('customer_id', user.id);
+
+        if (conversations && conversations.length > 0) {
+            const convIds = conversations.map((c) => c.id);
+            const { data: chatMessages } = await admin
+                .from('chat_messages')
+                .select('conversation_id, attachments')
+                .in('conversation_id', convIds);
+
+            const paths = new Set<string>();
+            if (chatMessages && chatMessages.length > 0) {
+                for (const msg of chatMessages) {
+                    if (!Array.isArray(msg.attachments)) continue;
+                    for (const entry of msg.attachments) {
+                        const rawPath =
+                            typeof entry === 'string'
+                                ? entry
+                                : entry && typeof entry === 'object' && 'path' in entry && typeof entry.path === 'string'
+                                  ? entry.path
+                                  : null;
+                        if (rawPath && isValidChatAttachmentPath(rawPath, msg.conversation_id)) {
+                            paths.add(rawPath);
+                        }
+                    }
+                }
+            }
+
+            for (const convId of convIds) {
+                let offset = 0;
+                for (let page = 0; page < 20; page++) {
+                    const { data: listed, error: listError } = await admin.storage
+                        .from(CHAT_BUCKET)
+                        .list(convId, { limit: 100, offset });
+                    if (listError || !listed || listed.length === 0) break;
+                    for (const item of listed) {
+                        if (!item.name) continue;
+                        const candidate = `${convId}/${item.name}`;
+                        if (isValidChatAttachmentPath(candidate, convId)) {
+                            paths.add(candidate);
+                        }
+                    }
+                    if (listed.length < 100) break;
+                    offset += listed.length;
+                }
+            }
+
+            const pathList = Array.from(paths);
+            for (let i = 0; i < pathList.length; i += 100) {
+                const chunk = pathList.slice(i, i + 100);
+                const { error: removeError } = await admin.storage
+                    .from(CHAT_BUCKET)
+                    .remove(chunk);
+                if (removeError) {
+                    console.warn('Chat attachment cleanup warning:', removeError.message);
+                }
+            }
         }
 
         await admin.from('cart_items').delete().eq('user_id', user.id);

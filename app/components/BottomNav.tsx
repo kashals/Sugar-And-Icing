@@ -74,7 +74,11 @@ export default function BottomNav() {
 
     const itemCount = mounted && !isLoading ? count : 0;
 
-    if (pathname?.startsWith('/rate-order') || pathname?.startsWith('/admin')) {
+    if (
+        pathname?.startsWith('/rate-order') ||
+        pathname?.startsWith('/admin') ||
+        pathname?.startsWith('/messages')
+    ) {
         return null;
     }
 

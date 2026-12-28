@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { accountRatelimit, getClientIp, paymentRatelimit } from '@/lib/ratelimit';
+import { checkRateLimit, getClientIp } from '@/lib/ratelimit';
 
-const PROTECTED_PREFIXES = ['/profile', '/orders', '/account', '/checkout', '/inbox', '/rate-order'];
+const PROTECTED_PREFIXES = ['/profile', '/orders', '/account', '/checkout', '/inbox', '/messages', '/rate-order'];
 
 export async function middleware(request: NextRequest) {
     let response = NextResponse.next({
@@ -17,34 +17,67 @@ export async function middleware(request: NextRequest) {
         return response;
     }
 
-    if (pathname.startsWith('/api/payment') && paymentRatelimit) {
-        const ip = getClientIp(request.headers);
-        try {
-            const { success } = await paymentRatelimit.limit(`payment:${ip}`);
-            if (!success) {
-                return NextResponse.json(
-                    { error: 'Too many requests. Please wait a moment and try again.' },
-                    { status: 429 }
-                );
-            }
-        } catch (error) {
-            console.error('Payment rate limit error:', error instanceof Error ? error.message : 'unknown');
+    if (pathname.startsWith('/api/payment')) {
+        const allowed = await checkRateLimit('payment', getClientIp(request.headers));
+        if (!allowed) {
+            return NextResponse.json(
+                { error: 'Too many requests. Please wait a moment and try again.' },
+                { status: 429 }
+            );
         }
     }
 
-    if (pathname.startsWith('/api/account') && accountRatelimit) {
-        const ip = getClientIp(request.headers);
-        try {
-            const { success } = await accountRatelimit.limit(`account:${ip}`);
-            if (!success) {
+    if (pathname.startsWith('/api/account')) {
+        const allowed = await checkRateLimit('account', getClientIp(request.headers));
+        if (!allowed) {
+            return NextResponse.json(
+                { error: 'Too many requests. Please wait a moment and try again.' },
+                { status: 429 }
+            );
+        }
+    }
+
+    if (pathname.startsWith('/api/reviews')) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+            const allowed = await checkRateLimit('reviews', getClientIp(request.headers));
+            if (!allowed) {
                 return NextResponse.json(
                     { error: 'Too many requests. Please wait a moment and try again.' },
                     { status: 429 }
                 );
             }
-        } catch (error) {
-            console.error('Account rate limit error:', error instanceof Error ? error.message : 'unknown');
         }
+    }
+
+    if (pathname.startsWith('/api/chat')) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+            const isActivityPing =
+                pathname.endsWith('/typing') || pathname.endsWith('/read');
+            const allowed = await checkRateLimit(
+                isActivityPing ? 'chatActivity' : 'chat',
+                getClientIp(request.headers)
+            );
+            if (!allowed) {
+                return NextResponse.json(
+                    { error: 'Too many requests. Please wait a moment and try again.' },
+                    { status: 429 }
+                );
+            }
+        }
+        return response;
+    }
+
+    if (pathname.startsWith('/api/admin/chat')) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+            const allowed = await checkRateLimit('adminChat', getClientIp(request.headers));
+            if (!allowed) {
+                return NextResponse.json(
+                    { error: 'Too many requests. Please wait a moment and try again.' },
+                    { status: 429 }
+                );
+            }
+        }
+        return response;
     }
 
     const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));

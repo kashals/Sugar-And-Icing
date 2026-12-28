@@ -9,6 +9,7 @@ import type { User } from '@supabase/supabase-js';
 import { motion, useReducedMotion } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/hooks/useCart';
+import ChatTrigger from './ChatTrigger';
 import InboxTrigger from './InboxTrigger';
 import { EASE_EDITORIAL } from './ui/MotionPrimitives';
 
@@ -191,6 +192,7 @@ export default function Navbar() {
                 </nav>
 
                 <div className="flex items-center gap-3 shrink-0">
+                    <ChatTrigger userId={user?.id} />
                     <InboxTrigger userId={user?.id} />
                     <CartTriggerButton pathname={pathname} />
 

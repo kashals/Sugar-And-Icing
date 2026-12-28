@@ -433,8 +433,8 @@ export function ManualOrderForm({
                             value={deliveryType}
                             onChange={(val) => setDeliveryType(val as 'pickup' | 'delivery')}
                             options={[
-                                { value: 'pickup', label: 'Store pickup' },
-                                { value: 'delivery', label: 'Home delivery' },
+                                { value: 'pickup', label: 'Pickup' },
+                                { value: 'delivery', label: 'Delivery' },
                             ]}
                             ariaLabel="Fulfillment type"
                             searchable={false}

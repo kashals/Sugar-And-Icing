@@ -13,6 +13,7 @@ interface AdminMobileMenuProps {
     onClose: () => void;
     admin: AdminIdentity;
     pendingOrdersCount: number;
+    unreadMessagesCount?: number;
 }
 
 const MENU_ITEMS = [
@@ -25,6 +26,7 @@ export function AdminMobileMenu({
     onClose,
     admin,
     pendingOrdersCount,
+    unreadMessagesCount = 0,
 }: AdminMobileMenuProps) {
     const pathname = usePathname();
     const router = useRouter();
@@ -150,6 +152,13 @@ export function AdminMobileMenu({
                                     : pathname.startsWith(item.href);
                             const isOrdersWithBadge =
                                 item.href === '/admin/orders' && pendingOrdersCount > 0;
+                            const isMessagesWithBadge =
+                                item.href === '/admin/messages' && unreadMessagesCount > 0;
+                            const badgeCount = isOrdersWithBadge
+                                ? pendingOrdersCount
+                                : isMessagesWithBadge
+                                  ? unreadMessagesCount
+                                  : 0;
                             const isSettings = item.href === '/admin/settings';
 
                             return (
@@ -175,12 +184,16 @@ export function AdminMobileMenu({
                                                 : 'text-ink/40 hover:text-ink'
                                         }`}
                                     >
-                                        {isOrdersWithBadge && (
+                                        {badgeCount > 0 && (
                                             <span
-                                                aria-label={`${pendingOrdersCount} pending orders`}
+                                                aria-label={
+                                                    isOrdersWithBadge
+                                                        ? `${badgeCount} pending orders`
+                                                        : `${badgeCount} unread messages`
+                                                }
                                                 className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose text-surface text-xs font-semibold tracking-normal tabular-nums"
                                             >
-                                                {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                                                {badgeCount > 99 ? '99+' : badgeCount}
                                             </span>
                                         )}
                                         {isActive && (

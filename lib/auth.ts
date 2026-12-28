@@ -173,10 +173,7 @@ export function onAuthStateChange(callback: (user: AuthUser | null) => void) {
     });
 }
 
-let cachedProviders: { google: boolean; facebook: boolean } | null = null;
-
 export async function getEnabledOAuthProviders(): Promise<{ google: boolean; facebook: boolean }> {
-    if (cachedProviders) return cachedProviders;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!supabaseUrl || !anonKey) {
@@ -189,11 +186,10 @@ export async function getEnabledOAuthProviders(): Promise<{ google: boolean; fac
         });
         if (!res.ok) return { google: true, facebook: true };
         const data = (await res.json()) as { external?: Record<string, boolean> };
-        cachedProviders = {
+        return {
             google: Boolean(data.external?.google),
             facebook: Boolean(data.external?.facebook),
         };
-        return cachedProviders;
     } catch {
         return { google: true, facebook: true };
     }
