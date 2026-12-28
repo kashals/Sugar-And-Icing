@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, MessageCircle } from 'lucide-react';
@@ -8,6 +9,10 @@ import { EditorialReveal, StaggerList, StaggerItem } from './components/ui/Motio
 import HomeHero from './_components/HomeHero';
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+    alternates: { canonical: '/' },
+};
 
 function formatCategoryLabel(rawType: string): string {
     return rawType

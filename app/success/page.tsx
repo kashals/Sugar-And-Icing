@@ -19,9 +19,6 @@ function SuccessContent() {
     useEffect(() => {
         if (paymentStatus === 'succeeded') {
             clearCart();
-            if (orderId) {
-                trackPurchase(orderId);
-            }
         }
 
         if (paymentIntentId && paymentStatus !== 'failed') {
@@ -34,12 +31,12 @@ function SuccessContent() {
                 }),
             })
                 .then((res) => res.json())
-                .then((data: { success?: boolean }) => {
+                .then((data: { success?: boolean; totalAmount?: number }) => {
                     if (data.success) {
                         setVerified(true);
                         clearCart();
                         if (orderId) {
-                            trackPurchase(orderId);
+                            trackPurchase(orderId, data.totalAmount);
                         }
                     }
                 })

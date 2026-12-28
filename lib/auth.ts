@@ -222,6 +222,10 @@ export async function signInWithOAuth(
     });
 
     if (error) {
+        if (typeof window !== 'undefined') {
+            const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = `sai_oauth_next=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+        }
         throw new Error(`Unable to start ${providerLabel} sign-in. Please try again.`);
     }
 }

@@ -12,6 +12,7 @@ interface CakeDetailContentProps {
     imageUrl?: string;
     description?: string;
     className?: string;
+    headingLevel?: 'h1' | 'h2';
     onClose?: () => void;
 }
 
@@ -20,8 +21,10 @@ export default function CakeDetailContent({
     imageUrl,
     description,
     className = '',
+    headingLevel = 'h2',
     onClose,
 }: CakeDetailContentProps) {
+    const HeadingTag = headingLevel;
     const router = useRouter();
     const toast = useToast();
     const [selectedSize, setSelectedSize] = useState(CAKE_SIZES[1]);
@@ -145,7 +148,7 @@ export default function CakeDetailContent({
                 )}
 
                 <div className="p-6 pb-4 flex-shrink-0 border-b border-hairline">
-                    <h2 className="text-3xl font-serif font-medium text-ink mb-2 pr-10">{cakeName}</h2>
+                    <HeadingTag className="text-3xl font-serif font-medium text-ink mb-2 pr-10">{cakeName}</HeadingTag>
                     {description && <p className="text-ink-secondary leading-relaxed text-sm mb-3">{description}</p>}
                     <div className="bg-blush rounded-[10px] p-3 border border-blush-border flex gap-2 items-start">
                         <Info className="w-4 h-4 text-rose shrink-0 mt-0.5" strokeWidth={1.6} aria-hidden="true" />

@@ -89,7 +89,11 @@ export async function POST(req: Request) {
                     { status: 409 }
                 );
             }
-            return NextResponse.json({ success: true, status: order.status });
+            return NextResponse.json({
+                success: true,
+                status: order.status,
+                totalAmount: Number(order.total_amount),
+            });
         }
 
         const { receiptUrl, paymentMethod } = extractChargeDetails(intent);
@@ -116,7 +120,11 @@ export async function POST(req: Request) {
             await admin.from('cart_items').delete().eq('user_id', user.id);
         }
 
-        return NextResponse.json({ success: true, status: 'paid' });
+        return NextResponse.json({
+            success: true,
+            status: 'paid',
+            totalAmount: Number(order.total_amount),
+        });
     } catch (error) {
         console.error('Payment verification error:', error instanceof Error ? error.message : 'unknown');
         return NextResponse.json({ error: 'Unable to verify payment.' }, { status: 500 });

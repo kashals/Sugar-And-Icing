@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -18,9 +18,12 @@ export default function ProductPageClient() {
 
     const { product, options, reviews, loading } = useProductDetails(slug);
     const router = useRouter();
+    const trackedIdRef = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!product) return;
+        if (!product || window.innerWidth >= 1024) return;
+        if (trackedIdRef.current === product.id) return;
+        trackedIdRef.current = product.id;
         trackViewItem({
             item_id: product.id,
             item_name: product.name,

@@ -2,21 +2,21 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
 const DISALLOWED_PATHS = [
-    '/api/',
-    '/admin/',
-    '/account/',
-    '/profile/',
-    '/orders/',
-    '/cart/',
-    '/checkout/',
-    '/inbox/',
-    '/messages/',
-    '/login/',
-    '/forgot-password/',
-    '/reset-password/',
-    '/success/',
-    '/rate-order/',
-    '/auth/',
+    '/api',
+    '/admin',
+    '/account',
+    '/profile',
+    '/orders',
+    '/cart',
+    '/checkout',
+    '/inbox',
+    '/messages',
+    '/login',
+    '/forgot-password',
+    '/reset-password',
+    '/success',
+    '/rate-order',
+    '/auth',
 ];
 
 export default function robots(): MetadataRoute.Robots {

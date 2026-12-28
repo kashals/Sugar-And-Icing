@@ -16,6 +16,7 @@ export interface AnalyticsItem {
 
 declare global {
     interface Window {
+        dataLayer?: unknown[];
         gtag?: (
             command: 'config' | 'event' | 'js',
             targetOrEvent: string | Date,
@@ -24,9 +25,24 @@ declare global {
     }
 }
 
-function emitEvent(eventName: string, params: Record<string, unknown>): void {
-    if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
-    window.gtag('event', eventName, params);
+function enqueueGtag(..._args: unknown[]): void {
+    void _args;
+    window.dataLayer = window.dataLayer || [];
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer.push(arguments);
+}
+
+function emitEvent(eventName: string, params: Record<string, unknown>): boolean {
+    if (typeof window === 'undefined') return false;
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, params);
+        return true;
+    }
+    if (getGaMeasurementId()) {
+        enqueueGtag('event', eventName, params);
+        return true;
+    }
+    return false;
 }
 
 export function trackViewItem(item: AnalyticsItem): void {
@@ -78,17 +94,14 @@ export function trackBeginCheckout(items: AnalyticsItem[], value: number): void 
 }
 
 export function trackPurchase(transactionId: string, value?: number, items?: AnalyticsItem[]): void {
-    if (!transactionId) return;
-    if (typeof window !== 'undefined') {
-        try {
-            const key = `ga_purchase_${transactionId}`;
-            if (window.sessionStorage.getItem(key) === '1') return;
-            window.sessionStorage.setItem(key, '1');
-        } catch {
-            // Ignore storage access errors in private browsing
-        }
+    if (!transactionId || typeof window === 'undefined') return;
+    const key = `ga_purchase_${transactionId}`;
+    try {
+        if (window.sessionStorage.getItem(key) === '1') return;
+    } catch {
+        // Ignore storage access errors in private browsing
     }
-    emitEvent('purchase', {
+    const sent = emitEvent('purchase', {
         transaction_id: transactionId,
         currency: 'MYR',
         ...(typeof value === 'number' && Number.isFinite(value)
@@ -106,4 +119,11 @@ export function trackPurchase(transactionId: string, value?: number, items?: Ana
               }
             : {}),
     });
+    if (sent) {
+        try {
+            window.sessionStorage.setItem(key, '1');
+        } catch {
+            // Ignore storage access errors in private browsing
+        }
+    }
 }

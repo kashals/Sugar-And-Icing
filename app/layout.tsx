@@ -44,9 +44,6 @@ export const metadata: Metadata = {
     template: '%s | Sugar & Icing',
   },
   description: SITE_DESCRIPTION,
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_MY',

@@ -20,6 +20,9 @@ export async function autoCompleteOverdueOrders(force = false): Promise<number> 
             lastSweepAt = Date.now();
             if (error) {
                 console.warn('Auto-complete delivered orders check failed:', error.message);
+                if (force) {
+                    throw new Error('Auto-complete RPC failed.');
+                }
                 return 0;
             }
             return typeof data === 'number' ? data : 0;
@@ -28,6 +31,9 @@ export async function autoCompleteOverdueOrders(force = false): Promise<number> 
                 'Auto-complete delivered orders threw:',
                 err instanceof Error ? err.message : 'unknown'
             );
+            if (force) {
+                throw err;
+            }
             return 0;
         } finally {
             inFlightSweep = null;

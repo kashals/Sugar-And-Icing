@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import './globals.css';
 
 interface GlobalErrorProps {
     error: Error & { digest?: string };
@@ -15,7 +16,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     return (
         <html lang="en">
             <body className="min-h-screen bg-[#F7F2EC] text-[#241C1B] flex flex-col items-center justify-center px-5 py-16 text-center font-sans">
-                <div className="max-w-md space-y-4">
+                <main className="max-w-md space-y-4">
                     <h1 className="text-3xl font-semibold">Something went wrong</h1>
                     <p className="text-sm text-[#5C504F]">
                         An unexpected error occurred. Refresh the page or try again.
@@ -27,7 +28,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                     >
                         Try again
                     </button>
-                </div>
+                </main>
             </body>
         </html>
     );

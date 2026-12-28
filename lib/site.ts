@@ -82,42 +82,51 @@ export async function fetchPublicProductBySlug(
     const uuid = extractUuidFromSlug(slug);
     if (!uuid) return null;
 
-    const supabase = createPublicClient();
-    const { data: product, error } = await supabase
-        .from('products')
-        .select('id, name, description, image_url, base_price, product_type, is_available, updated_at, created_at')
-        .eq('id', uuid)
-        .maybeSingle();
+    try {
+        const supabase = createPublicClient();
+        const { data: product, error } = await supabase
+            .from('products')
+            .select('id, name, description, image_url, base_price, product_type, is_available, updated_at, created_at')
+            .eq('id', uuid)
+            .eq('is_available', true)
+            .maybeSingle();
 
-    if (error || !product) return null;
-    if (expectedKind === 'cake' && product.product_type !== 'cake') return null;
-    if (expectedKind === 'treat' && product.product_type === 'cake') return null;
+        if (error || !product) return null;
+        if (expectedKind === 'cake' && product.product_type !== 'cake') return null;
+        if (expectedKind === 'treat' && product.product_type === 'cake') return null;
 
-    const { data: reviewRows } = await supabase
-        .from('reviews')
-        .select('rating')
-        .eq('product_id', product.id);
+        const { data: reviewRows } = await supabase
+            .from('reviews')
+            .select('rating')
+            .eq('product_id', product.id);
 
-    const ratings = (reviewRows ?? [])
-        .map((r) => Number(r.rating))
-        .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
-    const reviewCount = ratings.length;
-    const averageRating =
-        reviewCount > 0
-            ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / reviewCount) * 10) / 10
-            : null;
+        const ratings = (reviewRows ?? [])
+            .map((r) => Number(r.rating))
+            .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
+        const reviewCount = ratings.length;
+        const averageRating =
+            reviewCount > 0
+                ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / reviewCount) * 10) / 10
+                : null;
 
-    return {
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        image_url: product.image_url,
-        base_price: Number(product.base_price) || 0,
-        product_type: product.product_type,
-        is_available: product.is_available,
-        updated_at: product.updated_at,
-        created_at: product.created_at,
-        averageRating,
-        reviewCount,
-    };
+        return {
+            id: product.id,
+            name: product.name,
+            description: product.description,
+            image_url: product.image_url,
+            base_price: Number(product.base_price) || 0,
+            product_type: product.product_type,
+            is_available: product.is_available,
+            updated_at: product.updated_at,
+            created_at: product.created_at,
+            averageRating,
+            reviewCount,
+        };
+    } catch (err) {
+        console.error(
+            'fetchPublicProductBySlug error:',
+            err instanceof Error ? err.message : 'unknown'
+        );
+        return null;
+    }
 }

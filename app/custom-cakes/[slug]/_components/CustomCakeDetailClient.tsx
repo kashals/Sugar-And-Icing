@@ -1,10 +1,11 @@
 'use client';
 
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { extractUuidFromSlug } from '@/lib/site';
 import { trackViewItem } from '@/lib/analytics';
 import type { Product } from '@/hooks/useProductFilters';
 import CakeDetailContent from '../../_components/CakeDetailContent';
@@ -17,9 +18,17 @@ export default function CustomCakeDetailClient() {
 
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState(true);
+    const trackedIdRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (!slug) return;
+        const uuid = extractUuidFromSlug(slug);
+        if (!uuid) {
+            setProduct(null);
+            setLoading(false);
+            return;
+        }
+
         let active = true;
         const supabase = createClient();
 
@@ -28,17 +37,19 @@ export default function CustomCakeDetailClient() {
             try {
                 const { data, error } = await supabase
                     .from('products')
-                    .select('*')
-                    .eq('product_type', 'cake');
+                    .select('id, name, base_price, description, image_url, is_available, tags, product_type')
+                    .eq('id', uuid)
+                    .eq('product_type', 'cake')
+                    .eq('is_available', true)
+                    .maybeSingle();
 
                 if (error) throw error;
 
-                if (data && active) {
-                    const { generateProductSlug } = await import('@/lib/slugify');
-                    const found = data.find((p) => generateProductSlug({ id: p.id, name: p.name }) === slug);
-                    const nextProduct = found ? (found as Product) : null;
+                if (active) {
+                    const nextProduct = data ? (data as Product) : null;
                     setProduct(nextProduct);
-                    if (nextProduct) {
+                    if (nextProduct && trackedIdRef.current !== nextProduct.id) {
+                        trackedIdRef.current = nextProduct.id;
                         trackViewItem({
                             item_id: nextProduct.id,
                             item_name: nextProduct.name,
@@ -49,6 +60,7 @@ export default function CustomCakeDetailClient() {
                 }
             } catch (err) {
                 console.error('Error fetching cake:', err instanceof Error ? err.message : 'unknown');
+                if (active) setProduct(null);
             } finally {
                 if (active) setLoading(false);
             }
@@ -94,6 +106,7 @@ export default function CustomCakeDetailClient() {
                     cakeName={product.name}
                     imageUrl={product.image_url || undefined}
                     description={product.description || undefined}
+                    headingLevel="h1"
                     onClose={() => router.push('/custom-cakes')}
                 />
             </div>

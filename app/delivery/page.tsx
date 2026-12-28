@@ -21,12 +21,23 @@ export const metadata: Metadata = {
 };
 
 export default async function DeliveryInfoPage() {
-    const supabase = createPublicClient();
-    const { data: settings } = await supabase
-        .from('store_settings')
-        .select('business_hours, delivery_postcodes, delivery_slots, whatsapp_number')
-        .eq('id', 1)
-        .maybeSingle();
+    let settings: {
+        business_hours: string | null;
+        delivery_postcodes: string[] | null;
+        delivery_slots: string[] | null;
+        whatsapp_number: string | null;
+    } | null = null;
+    try {
+        const supabase = createPublicClient();
+        const { data } = await supabase
+            .from('store_settings')
+            .select('business_hours, delivery_postcodes, delivery_slots, whatsapp_number')
+            .eq('id', 1)
+            .maybeSingle();
+        settings = data ?? null;
+    } catch (err) {
+        console.error('Delivery page settings error:', err instanceof Error ? err.message : 'unknown');
+    }
 
     const businessHours = settings?.business_hours?.trim() || 'Daily by appointment and pre-order';
     const postcodes =
